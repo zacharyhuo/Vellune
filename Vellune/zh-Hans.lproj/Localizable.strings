@@ -156,3 +156,11 @@
 "Save" = "存储";
 "Based on Maccy" = "基于 Maccy";
 "Third-party notices" = "第三方许可";
+"%lld seconds" = "%lld 秒";
+"Custom…" = "自定…";
+"Seconds" = "秒数";
+"Apply" = "应用";
+"Enter a whole number of seconds." = "请输入正整数秒数。";
+"Remove older unpinned items now?" = "立即移除已过期的未固定项目？";
+"Apply and remove" = "应用并移除";
+"Some items are already older than this limit. This action can’t be undone." = "部分记录已经超过所选时限。移除后无法撤销。";

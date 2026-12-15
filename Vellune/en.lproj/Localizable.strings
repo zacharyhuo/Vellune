@@ -149,3 +149,11 @@
 "Save" = "Save";
 "Based on Maccy" = "Based on Maccy";
 "Third-party notices" = "Third-party notices";
+"%lld seconds" = "%lld seconds";
+"Custom…" = "Custom…";
+"Seconds" = "Seconds";
+"Apply" = "Apply";
+"Enter a whole number of seconds." = "Enter a whole number of seconds.";
+"Remove older unpinned items now?" = "Remove older unpinned items now?";
+"Apply and remove" = "Apply and remove";
+"Some items are already older than this limit. This action can’t be undone." = "Some items are already older than this limit. This action can’t be undone.";

@@ -33,6 +33,12 @@ nonisolated struct ClipboardDeadline: Equatable, Sendable {
   let changeCount: Int
   let expires: Date
 
+  static func customSeconds(_ input: String) -> Int? {
+    let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let seconds = Int32(text), seconds > 0 else { return nil }
+    return Int(seconds)
+  }
+
   init?(changeCount: Int, copiedAt: Date, interval: Int) {
     guard interval > 0 else { return nil }
     self.changeCount = changeCount

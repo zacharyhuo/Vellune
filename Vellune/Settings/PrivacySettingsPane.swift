@@ -71,23 +71,8 @@ struct PrivacySettingsPane: View {
       }
 
       Section {
-        Picker("Clear system clipboard", selection: $clipboardExpiry) {
-          Text("Off").tag(0)
-          Text("After 15 seconds").tag(15)
-          Text("After 30 seconds").tag(30)
-          Text("After 1 minute").tag(60)
-          Text("After 5 minutes").tag(300)
-          Text("After 15 minutes").tag(900)
-          Text("After 1 hour").tag(3600)
-        }
-        Picker("Remove unpinned history", selection: $historyExpiry) {
-          Text("Off").tag(0)
-          Text("After 5 minutes").tag(300)
-          Text("After 1 hour").tag(3600)
-          Text("After 1 day").tag(86400)
-          Text("After 7 days").tag(604800)
-          Text("After 30 days").tag(2592000)
-        }
+        ExpiryPicker(history: false, interval: $clipboardExpiry)
+        ExpiryPicker(history: true, interval: $historyExpiry)
       } header: {
         Text("Automatic clearing")
       } footer: {
@@ -133,6 +118,76 @@ struct PrivacySettingsPane: View {
       } catch {
         failed = true
       }
+    }
+  }
+}
+
+private struct ExpiryPicker: View {
+  let history: Bool
+  @Binding var interval: Int
+  @State private var editing = false
+  @State private var draft = ""
+  @State private var pending = 0
+  @State private var confirming = false
+
+  private var choices: [(Int, LocalizedStringKey)] {
+    if history {
+      return [
+        (300, "After 5 minutes"), (3600, "After 1 hour"), (86400, "After 1 day"),
+        (604800, "After 7 days"), (2592000, "After 30 days")
+      ]
+    }
+    return [
+      (15, "After 15 seconds"), (30, "After 30 seconds"), (60, "After 1 minute"),
+      (300, "After 5 minutes"), (900, "After 15 minutes"), (3600, "After 1 hour")
+    ]
+  }
+
+  private var title: LocalizedStringKey {
+    history ? "Remove unpinned history" : "Clear system clipboard"
+  }
+
+  var body: some View {
+    Picker(title, selection: Binding(get: { interval }, set: select)) {
+      Text("Off").tag(0)
+      ForEach(choices, id: \.0) { entry in
+        Text(entry.1).tag(entry.0)
+      }
+      if interval > 0 && !choices.contains(where: { $0.0 == interval }) {
+        Text("\(interval) seconds").tag(interval)
+      }
+      Divider()
+      Text("Custom…").tag(-1)
+    }
+    .accessibilityIdentifier(history ? "history-expiry" : "clipboard-expiry")
+    .alert(title, isPresented: $editing) {
+      TextField("Seconds", text: $draft)
+      Button("Cancel", role: .cancel) {}
+      Button("Apply") {
+        if let seconds = ClipboardDeadline.customSeconds(draft) { select(seconds) }
+      }
+      .disabled(ClipboardDeadline.customSeconds(draft) == nil)
+    } message: {
+      Text("Enter a whole number of seconds.")
+    }
+    .confirmationDialog("Remove older unpinned items now?", isPresented: $confirming, titleVisibility: .visible) {
+      Button("Apply and remove", role: .destructive) { interval = pending }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Some items are already older than this limit. This action can’t be undone.")
+    }
+  }
+
+  private func select(_ value: Int) {
+    guard value != interval else { return }
+    if value == -1 {
+      draft = interval == 0 ? "" : String(interval)
+      editing = true
+    } else if history, value > 0, let next = History.shared.nextExpiry(interval: value), next <= .now {
+      pending = value
+      confirming = true
+    } else {
+      interval = value
     }
   }
 }

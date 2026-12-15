@@ -34,6 +34,15 @@ import Testing
   #expect(ClipboardDeadline.expired(lastCopy: now, pinned: false, interval: 10, now: now + 10))
 }
 
+@Test func customClearingDelayRequiresWholePositiveSeconds() {
+  #expect(ClipboardDeadline.customSeconds(" 45 ") == 45)
+  #expect(ClipboardDeadline.customSeconds("1") == 1)
+  #expect(ClipboardDeadline.customSeconds("43200") == 43_200)
+  for value in ["", "0", "15 seconds", "2.5", "-1", "2147483648", String(repeating: "1", count: 512)] {
+    #expect(ClipboardDeadline.customSeconds(value) == nil)
+  }
+}
+
 @Test func filterKinds() {
   func classify(_ value: String) -> ClipKind {
     ClipKind.classify(hasFiles: false, hasImage: false, text: value)
