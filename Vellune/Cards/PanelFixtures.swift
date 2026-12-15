@@ -13,6 +13,11 @@ enum PanelFixtures {
 
   static func configure() {
     guard let placement else { return }
+    if CommandLine.arguments.contains("dark-cards") {
+      NSApp.appearance = NSAppearance(named: .darkAqua)
+    } else {
+      NSApp.appearance = NSAppearance(named: .aqua)
+    }
     Defaults[.useCards] = true
     Defaults[.placement] = placement
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")

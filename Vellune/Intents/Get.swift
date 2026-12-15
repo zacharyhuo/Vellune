@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 import AppIntents
 
 private nonisolated struct ItemContents: Sendable {
@@ -78,9 +80,10 @@ struct Get: AppIntent, CustomIntentMigratedAppIntent {
     }
 
     if let imageData = contents.image {
-      let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
-      try imageData.write(to: file, options: [.atomic, .completeFileProtection])
-      intentItem.image = file
+      let source = CGImageSourceCreateWithData(imageData as CFData, nil)
+      let type = source.flatMap { CGImageSourceGetType($0) }.flatMap { UTType($0 as String) } ?? .image
+      let suffix = type.preferredFilenameExtension ?? "image"
+      intentItem.image = IntentFile(data: imageData, filename: "Vellune." + suffix, type: type)
     }
 
     if let rtf = contents.rtf {

@@ -162,3 +162,40 @@ private struct Fixture {
   #expect(try fixture.files().isEmpty)
   #expect(fixture.store.accounts().count == 2)
 }
+
+@Test func migrationVerifiesMetadataAndDuplicateRepresentations() {
+  let fixture = Fixture()
+  var original = fixture.record("full representation")
+  original.contents.append(original.contents[0])
+  var reordered = original
+  reordered.contents.swapAt(0, 1)
+  #expect(ClipRecord.sameHistory([original], [reordered]))
+  #expect(!ClipRecord.sameHistory([original, original], [original, original]))
+  reordered.pin = nil
+  #expect(!ClipRecord.sameHistory([original], [reordered]))
+  reordered.pin = original.pin
+  reordered.contents.removeLast()
+  #expect(!ClipRecord.sameHistory([original], [reordered]))
+  reordered.contents.append(.init(type: "optional", value: nil))
+  #expect(!ClipRecord.sameHistory([original], [reordered]))
+  reordered = original
+  reordered.contents[1].value = Data()
+  #expect(!ClipRecord.sameHistory([original], [reordered]))
+}
+
+@Test func failedLargeIndexUpdateDoesNotLeakStagedObjects() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  let vault = fixture.vault
+  let kept = (0..<200).map { fixture.record("entry-\($0)") }
+  try await vault.initialize(with: kept)
+  let files = try Set(fixture.files())
+  let accounts = Set(fixture.store.accounts())
+  let next = kept.dropFirst() + [fixture.record("replacement", bytes: 100_000)]
+  fixture.store.failNextCommit()
+  await #expect(throws: Fault.unavailable) { try await vault.save(Array(next)) }
+  #expect(try Set(fixture.files()) == files)
+  #expect(Set(fixture.store.accounts()) == accounts)
+  let current = try await fixture.vault.load()
+  #expect(current == kept)
+}

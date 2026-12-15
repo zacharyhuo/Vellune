@@ -26,7 +26,7 @@ struct CardPanel: View {
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        if showFooter || state.navigator.isMultiSelectInProgress || Storage.shared.writeFailed {
+        if showFooter || state.navigator.isMultiSelectInProgress || Storage.shared.writeFailed || Storage.shared.cleanupPending {
           CardFooter(width: bounds.size.width)
         }
       }
@@ -182,6 +182,7 @@ private struct CardFooter: View {
           iconButton("Type text", symbol: "keyboard") { state.typeSelection(state.navigator.selection.items) }
         }
         iconButton("Show preview", symbol: "sidebar.right") { state.preview.togglePreview() }
+          .accessibilityIdentifier("card-preview")
       }
     }
     .foregroundStyle(.secondary)

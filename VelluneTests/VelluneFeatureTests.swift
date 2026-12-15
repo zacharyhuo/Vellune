@@ -43,6 +43,8 @@ extension SharedStateTests {
       #expect(!Defaults[.typingEnabled])
       #expect(!Defaults[.batchEnabled])
       #expect(!Defaults[.automaticUpdates])
+      #expect(!Defaults[.notificationsEnabled])
+      #expect(!Defaults[.notificationPreviews])
       #expect(Defaults[.clipboardExpiry] == 0)
       #expect(Defaults[.historyExpiry] == 0)
       #expect(!Storage.shared.isProtected)
@@ -98,6 +100,45 @@ extension SharedStateTests {
       #expect(NSPasteboard.general.string(forType: .string) == "🌿\t" + long)
       Clipboard.shared.checkForChangesInPasteboard()
       #expect(history.items.count == 2)
+    }
+
+    @Test func timerClearsAnUnchangedPasteboardButLeavesANewerWrite() {
+      defer { cleanUp() }
+      let original = Defaults[.clipboardExpiry]
+      let pasteboard = NSPasteboard.general
+      let retention = Retention.shared
+      defer {
+        retention.invalidatePasteboard()
+        Defaults[.clipboardExpiry] = original
+      }
+      Defaults[.clipboardExpiry] = 15
+      pasteboard.clearContents()
+      pasteboard.setString("old", forType: .string)
+      let counter = pasteboard.changeCount
+      pasteboard.clearContents()
+      pasteboard.setString("latest", forType: .string)
+      retention.observedCopy(changeCount: counter, date: .now - 20)
+      #expect(pasteboard.string(forType: .string) == "latest")
+      retention.observedCopy(changeCount: pasteboard.changeCount, date: .now - 20)
+      #expect(pasteboard.string(forType: .string) == nil)
+    }
+
+    @Test func nativeBatchPreservesFileOrderAndOtherRepresentations() throws {
+      defer { cleanUp() }
+      let history = History.shared
+      let file = HistoryItem()
+      Storage.shared.context.insert(file)
+      let url = URL(fileURLWithPath: "/tmp/Vellune example.pdf")
+      file.contents = [HistoryItemContent(type: NSPasteboard.PasteboardType.fileURL.rawValue,
+                                          value: url.dataRepresentation)]
+      file.title = file.generateTitle()
+      let first = history.add(file)
+      let second = add("Second")
+      #expect(Clipboard.shared.copyBatch([first, second], plain: false))
+      let written = try #require(NSPasteboard.general.pasteboardItems)
+      try #require(written.count == 2)
+      #expect(written[0].string(forType: .fileURL) == url.absoluteString)
+      #expect(written[1].string(forType: .string) == "Second")
     }
 
     @Test func realKeychainMigrationAndReopen() async throws {

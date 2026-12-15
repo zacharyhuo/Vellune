@@ -2,46 +2,38 @@ import AppKit
 import Defaults
 import UserNotifications
 
-class Notifier {
-  nonisolated private static var center: UNUserNotificationCenter { UNUserNotificationCenter.current() }
+enum Notifier {
+  private static var center: UNUserNotificationCenter { .current() }
 
   static func authorize() {
-    center.requestAuthorization(options: [.alert, .sound]) { _, error in
-      if error != nil {
-        NSLog("Failed to authorize notifications: \(String(describing: error))")
-      }
-    }
+    guard !AppDelegate.isTesting else { return }
+    center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+  }
+
+  static func redact() {
+    guard !AppDelegate.isTesting else { return }
+    center.removeAllPendingNotificationRequests()
+    center.removeAllDeliveredNotifications()
   }
 
   static func notify(body: String?, sound: NSSound?) {
-    guard !AppDelegate.isTesting, let body else { return }
+    guard !AppDelegate.isTesting, Defaults[.notificationsEnabled], let body else { return }
+    Task {
+      let settings = await center.notificationSettings()
+      guard Defaults[.notificationsEnabled],
+            settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
 
-    let redact = !Defaults[.notificationPreviews] || Defaults[.unlockWithTouchID]
-      || Defaults[.hideFromCapture] || Storage.shared.isProtected
-    let message = redact ? String(localized: "Clipboard updated") : body
-    authorize()
-
-    center.getNotificationSettings { settings in
-      guard (settings.authorizationStatus == .authorized) ||
-            (settings.authorizationStatus == .provisional) else { return }
-
-      let isAlertEnabled = settings.alertSetting == .enabled
-      let isSoundEnabled = settings.soundSetting == .enabled
-
-      let content = UNMutableNotificationContent()
-      if isAlertEnabled {
-        content.body = message
+      // Re-evaluate privacy after awaiting the system, just before delivery.
+      let showText = Defaults[.notificationPreviews] && !Defaults[.unlockWithTouchID]
+        && !Defaults[.hideFromCapture] && !Storage.shared.isProtected && !Storage.shared.busy
+      if settings.alertSetting == .enabled {
+        let content = UNMutableNotificationContent()
+        content.body = showText ? body : String(localized: "Clipboard updated")
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        try? await center.add(request)
       }
-
-      let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-      center.add(request) { error in
-        if error != nil {
-          NSLog("Failed to deliver notification: \(String(describing: error))")
-        } else {
-          if isSoundEnabled {
-            sound?.play()
-          }
-        }
+      if settings.soundSetting == .enabled && Defaults[.notificationsEnabled] {
+        sound?.play()
       }
     }
   }

@@ -9,6 +9,7 @@ struct GeneralSettingsPane: View {
     string: "x-apple.systempreferences:com.apple.preference.notifications?id=\(Bundle.main.bundleIdentifier ?? "")"
   )
 
+  @Default(.notificationsEnabled) private var notificationsEnabled
   @Default(.searchMode) private var searchMode
 
   @State private var copyModifier = HistoryItemAction.copy.modifierFlags.description
@@ -106,6 +107,10 @@ struct GeneralSettingsPane: View {
       }
 
       Settings.Section(title: "") {
+        Toggle("Notify me when the clipboard changes", isOn: $notificationsEnabled)
+          .onChange(of: notificationsEnabled) {
+            if notificationsEnabled { Notifier.authorize() } else { Notifier.redact() }
+          }
         if let notificationsURL = notificationsURL {
           Link(destination: notificationsURL, label: {
             Text("NotificationsAndSounds", tableName: "GeneralSettings")

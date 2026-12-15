@@ -1,7 +1,6 @@
 import AppKit
 import Defaults
 import SwiftUI
-import UserNotifications
 
 struct PrivacySettingsPane: View {
   @State private var storage = Storage.shared
@@ -9,6 +8,8 @@ struct PrivacySettingsPane: View {
   @State private var failed = false
   @State private var authenticating = false
   @Default(.unlockWithTouchID) private var requireUnlock
+  @Default(.notificationPreviews) private var previews
+  @Default(.notificationsEnabled) private var notifications
   @Default(.hideFromCapture) private var hideFromCapture
   @Default(.clipboardExpiry) private var clipboardExpiry
   @Default(.historyExpiry) private var historyExpiry
@@ -32,8 +33,9 @@ struct PrivacySettingsPane: View {
         .accessibilityIdentifier("require-unlock")
         Toggle("Hide windows from screen capture when supported", isOn: $hideFromCapture)
           .onChange(of: hideFromCapture) { if hideFromCapture { redact() } }
-        Defaults.Toggle(key: .notificationPreviews) { Text("Include text in notifications") }
-          .disabled(requireUnlock || hideFromCapture || storage.isProtected)
+        Toggle("Include text in notifications", isOn: $previews)
+          .disabled(!notifications || requireUnlock || hideFromCapture || storage.isProtected)
+          .onChange(of: previews) { if !previews { Notifier.redact() } }
       } footer: {
         Text("Unlock is independent of storage. Modern screen recorders may ignore macOS window sharing restrictions. Close Vellune before sharing sensitive content.")
       }
@@ -110,7 +112,7 @@ struct PrivacySettingsPane: View {
   }
 
   private func redact() {
-    UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    Notifier.redact()
     AppState.shared.appDelegate?.refreshMenuTitle()
   }
 

@@ -120,6 +120,17 @@ extension SharedStateTests {
       #expect(!Defaults[.ignoreOnlyNextEvent])
     }
 
+    @Test("Resuming before the poll never admits a copy made while paused")
+    func pendingPausedCopy() {
+      clipboard.setPaused(true)
+      pasteboard.clearContents()
+      pasteboard.setString("paused test fixture", forType: .string)
+      clipboard.setPaused(false)
+      #expect(clipboard.changeCount == pasteboard.changeCount)
+      #expect(!Defaults[.ignoreOnlyNextEvent])
+      #expect(!Defaults[.ignoreEvents])
+    }
+
     @Test("Ignore application")
     func ignoreApplication() async throws {
       Defaults[.ignoredApps] = [try frontmostAppBundleIdentifier()]

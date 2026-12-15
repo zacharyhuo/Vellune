@@ -69,6 +69,14 @@ class Clipboard {
     discardPendingCopy()
   }
 
+  func setPaused(_ paused: Bool, skipOne: Bool = false) {
+    // Resuming before the next poll must not capture the final private
+    // copy made while paused. Keep the change counter as the boundary.
+    if !paused && Defaults[.ignoreEvents] { discardPendingCopy() }
+    Defaults[.ignoreOnlyNextEvent] = paused && skipOne
+    Defaults[.ignoreEvents] = paused
+  }
+
   func discardPendingCopy() {
     let current = pasteboard.changeCount
     guard changeCount != current else { return }

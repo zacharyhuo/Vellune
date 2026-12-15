@@ -30,10 +30,12 @@ final class CardPanelUITests: XCTestCase {
   }
 
   func testAllPlacements() throws {
+    var frames: [String: CGRect] = [:]
     for position in ["center", "left", "right", "top", "bottom"] {
       try launch(position)
       capture(position)
       let rect = panel.frame
+      frames[position] = rect
       XCTAssertGreaterThan(rect.width, 300)
       XCTAssertGreaterThan(rect.height, 240)
       let vertical = position == "left" || position == "right"
@@ -55,6 +57,39 @@ final class CardPanelUITests: XCTestCase {
       XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
       app.terminate()
     }
+    let center = try XCTUnwrap(frames["center"])
+    XCTAssertLessThan(try XCTUnwrap(frames["left"]).midX, center.midX)
+    XCTAssertGreaterThan(try XCTUnwrap(frames["right"]).midX, center.midX)
+    XCTAssertLessThan(try XCTUnwrap(frames["top"]).midY, center.midY)
+    XCTAssertGreaterThan(try XCTUnwrap(frames["bottom"]).midY, center.midY)
+  }
+
+  func testDarkChinesePanel() throws {
+    try launch("center", extra: ["dark-cards", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"])
+    capture("dark-zh")
+    XCTAssertTrue(app.buttons["card-pause"].exists)
+    XCTAssertTrue(app.buttons["card-quit"].exists)
+  }
+
+  func testPausePreviewAndClear() throws {
+    try launch("center")
+    let pause = app.buttons["card-pause"]
+    let initialLabel = pause.label
+    pause.click()
+    XCTAssertTrue(app.staticTexts["Paused"].waitForExistence(timeout: 3))
+    XCTAssertNotEqual(pause.label, initialLabel)
+    pause.click()
+    XCTAssertTrue(app.staticTexts["Paused"].waitForNonExistence(timeout: 3))
+    app.buttons["card-preview"].click()
+    let close = app.buttons["card-close-preview"]
+    XCTAssertTrue(close.waitForExistence(timeout: 3))
+    close.click()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    app.descendants(matching: .any)["card-clear"].firstMatch.click()
+    let confirm = app.buttons["confirmation-confirm"].firstMatch
+    XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+    confirm.click()
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
   }
 
   func testCompactSolidAndSearch() throws {

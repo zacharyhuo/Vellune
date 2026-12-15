@@ -142,3 +142,4 @@
 "Unlock your Vellune history" = "解锁 Vellune 的剪贴板历史记录";
 "Unlock Vellune to access clipboard history." = "请先解锁 Vellune 以访问剪贴板历史记录。";
 "Include text in notifications" = "在通知中显示剪贴板文本";
+"Notify me when the clipboard changes" = "剪贴板更改时通知我";

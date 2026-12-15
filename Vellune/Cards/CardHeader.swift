@@ -148,8 +148,7 @@ struct CardHeader: View {
       .contextMenu { Button("about") { state.openAbout() } }
       action(paused ? "Resume recording" : "Pause recording",
              symbol: paused ? "play.fill" : "pause.fill", id: "pause") {
-        Defaults[.ignoreOnlyNextEvent] = false
-        paused.toggle()
+        Clipboard.shared.setPaused(!paused)
       }
       .foregroundStyle(paused ? Color.orange : Color.primary)
       action("quit", symbol: "power", id: "quit") { state.quit() }

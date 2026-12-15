@@ -2,9 +2,11 @@ import SwiftUI
 import Defaults
 
 struct AdvancedSettingsPane: View {
+  @Default(.ignoreEvents) private var paused
+
   var body: some View {
     VStack(alignment: .leading) {
-      Defaults.Toggle(key: .ignoreEvents) {
+      Toggle(isOn: Binding(get: { paused }, set: { Clipboard.shared.setPaused($0) })) {
         Text("TurnOff", tableName: "AdvancedSettings")
       }
       Text("TurnOffDescription", tableName: "AdvancedSettings")

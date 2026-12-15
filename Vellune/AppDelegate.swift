@@ -230,13 +230,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       _ = try? Storage.shared.removeUnpersistableContents()
     }
 
-    // The following defaults are not used in Vellune 2.x
-    // and should be removed in 3.x.
-    // - LaunchAtLogin__hasMigrated
-    // - avoidTakingFocus
-    // - saratovSeparator
-    // - maxMenuItemLength
-    // - maxMenuItems
   }
 
   @objc
@@ -246,11 +239,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       .intersection(.deviceIndependentFlagsMask)
 
     if modifierFlags.contains(.option) {
-      Defaults[.ignoreEvents].toggle()
-
-      if modifierFlags.contains(.shift) {
-        Defaults[.ignoreOnlyNextEvent] = Defaults[.ignoreEvents]
-      }
+      Clipboard.shared.setPaused(!Defaults[.ignoreEvents], skipOne: modifierFlags.contains(.shift))
 
       return
     }
