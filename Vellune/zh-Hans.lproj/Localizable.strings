@@ -1,5 +1,5 @@
 "search_placeholder" = "搜索…";
-"clear_tooltip" = "清除未置顶的项目。\n按住 ⇧ 以全部清除。";
+"clear_tooltip" = "清除未固定的项目。\n按住 ⇧ 可清除全部项目。";
 "clear_all_tooltip" = "清除全部项目。";
 "about_tooltip" = "查看更多应用信息。";
 "quit_tooltip" = "退出应用。";
@@ -7,16 +7,16 @@
 "clear_all" = "全部清除";
 "about" = "关于";
 "quit" = "退出";
-"preferences" = "偏好设置…";
+"preferences" = "设置…";
 "clear_alert_message" = "确定要清除历史记录吗？";
-"clear_alert_comment" = "无法撤消此操作。";
+"clear_alert_comment" = "清除后无法撤销。";
 "clear_alert_cancel" = "取消";
 "clear_alert_confirm" = "清除";
 "key_used_error" = "键位已被使用。";
 "active_screen" = "活动屏幕";
 "screen" = "屏幕";
-"system_settings_name" = "“系统设置“";
-"system_settings_pane" = "“隐私与安全性“";
+"system_settings_name" = "“系统设置”";
+"system_settings_pane" = "“隐私与安全性”";
 "system_preferences_name" = "“系统偏好设置”";
 "system_preferences_pane" = "“安全性和隐私”";
 "status_item_accessibility_label" = "Vellune — 剪贴板历史记录";
