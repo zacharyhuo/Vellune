@@ -170,15 +170,6 @@ struct ToolbarView: View {
           replacementKey: "deleteKey"
         )
       }
-
-      if appState.navigator.pasteStackSelected {
-        ToolbarButton {
-          appState.removePasteStack()
-        } label: {
-          Image(systemName: "stop")
-        }
-        .accessibilityLabel(Text("toolbar_remove_paste_stack_action"))
-      }
     }
     .sheet(item: $editingItem, onDismiss: {
       finishEditingPinnedItem()

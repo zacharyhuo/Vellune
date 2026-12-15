@@ -143,6 +143,49 @@ extension SharedStateTests {
       #expect(copies.count == 1)
     }
 
+    @Test("An excluded source cannot be recorded via a foreground application")
+    func ignoreDeclaredSource() async throws {
+      Defaults[.ignoredApps] = ["org.example.private"]
+      let copies = try await waitForCopies(expectingCopy: false, after: {
+        let item = NSPasteboardItem()
+        item.setString("test", forType: .string)
+        item.setString("org.example.private", forType: .source)
+        pasteboard.clearContents()
+        pasteboard.writeObjects([item])
+      })
+      #expect(copies.isEmpty)
+    }
+
+    @Test("Leaving an excluded application discards a pending copy")
+    func ignoreQuickApplicationSwitch() {
+      var count = 0
+      clipboard.onNewCopy { _ in count += 1 }
+      Defaults[.ignoredApps] = ["org.example.private"]
+      pasteboard.clearContents()
+      pasteboard.setString("test", forType: .string)
+      clipboard.discardIfExcluded("org.example.private")
+      clipboard.checkForChangesInPasteboard()
+      #expect(count == 0)
+      #expect(clipboard.changeCount == pasteboard.changeCount)
+    }
+
+    @Test("An invalid rule cannot mask a valid exclusion")
+    func ignorePatternAfterInvalidRule() {
+      let original = Defaults[.ignoreRegexp]
+      defer { Defaults[.ignoreRegexp] = original }
+      var count = 0
+      clipboard.onNewCopy { _ in count += 1 }
+      Defaults[.ignoreRegexp] = ["[", "^blocked"]
+      pasteboard.clearContents()
+      pasteboard.setString("blocked copy", forType: .string)
+      clipboard.checkForChangesInPasteboard()
+      #expect(count == 0)
+      pasteboard.clearContents()
+      pasteboard.setString("permitted copy", forType: .string)
+      clipboard.checkForChangesInPasteboard()
+      #expect(count == 1)
+    }
+
     @Test("Ignore transient types")
     func ignoreTransientTypes() async throws {
       let copies = try await waitForCopies(expectingCopy: false, after: {

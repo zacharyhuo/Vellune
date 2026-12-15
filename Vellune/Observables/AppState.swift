@@ -99,12 +99,6 @@ class AppState: Sendable {
   }
 
   @MainActor
-  func removePasteStack() {
-    history.interruptPasteStack()
-    navigator.highlightFirst()
-  }
-
-  @MainActor
   func deleteSelection() {
     guard let leadItem = navigator.leadHistoryItem else { return }
     let nextUnselectedItem = history.nearestVisible(to: leadItem) { !$0.isSelected }

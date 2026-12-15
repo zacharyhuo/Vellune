@@ -16,7 +16,8 @@ class Notifier {
   static func notify(body: String?, sound: NSSound?) {
     guard !AppDelegate.isTesting, let body else { return }
 
-    let redact = Defaults[.unlockWithTouchID] || Defaults[.hideFromCapture] || Storage.shared.isProtected
+    let redact = !Defaults[.notificationPreviews] || Defaults[.unlockWithTouchID]
+      || Defaults[.hideFromCapture] || Storage.shared.isProtected
     let message = redact ? String(localized: "Clipboard updated") : body
     authorize()
 

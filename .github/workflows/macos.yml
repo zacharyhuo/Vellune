@@ -31,7 +31,7 @@ jobs:
       - name: Build app and run native tests
         run: Scripts/test-macos.sh
       - name: Exercise the card panel
-        if: "!cancelled() && hashFiles('.build-products/Build/Products/Debug/Vellune.app/Contents/MacOS/Vellune') != ''"
+        if: "!cancelled()"
         run: Scripts/test-ui.sh
       - name: Native panel screenshots
         if: always()

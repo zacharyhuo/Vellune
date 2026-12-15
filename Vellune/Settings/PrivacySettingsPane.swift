@@ -32,6 +32,8 @@ struct PrivacySettingsPane: View {
         .accessibilityIdentifier("require-unlock")
         Toggle("Hide windows from screen capture when supported", isOn: $hideFromCapture)
           .onChange(of: hideFromCapture) { if hideFromCapture { redact() } }
+        Defaults.Toggle(key: .notificationPreviews) { Text("Include text in notifications") }
+          .disabled(requireUnlock || hideFromCapture || storage.isProtected)
       } footer: {
         Text("Unlock is independent of storage. Modern screen recorders may ignore macOS window sharing restrictions. Close Vellune before sharing sensitive content.")
       }
@@ -121,6 +123,7 @@ struct PrivacySettingsPane: View {
       AppState.shared.navigator.select()
       do {
         try await storage.changeProtection()
+        Clipboard.shared.discardPendingCopy()
         if storage.isProtected { redact() }
         AppState.shared.history.resetFilters()
         try await AppState.shared.history.load()

@@ -65,11 +65,7 @@ struct KeyHandlingView<Content: View>: View {
           searchQuery = ""
           return .handled
         case .deleteCurrentItem:
-          if appState.navigator.pasteStackSelected {
-            appState.removePasteStack()
-          } else {
-            appState.deleteSelection()
-          }
+          appState.deleteSelection()
           return .handled
         case .deleteOneCharFromSearch:
           searchFocused = true

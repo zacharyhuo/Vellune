@@ -13,12 +13,20 @@ class Clipboard {
   private let pasteboard = NSPasteboard.general
 
   private var timer: Timer?
+  private var lastPatterns: [String] = []
+  private var expressions: [NSRegularExpression] = []
+
+  private var capturePolicy: CapturePolicy {
+    CapturePolicy(applications: Set(Defaults[.ignoredApps]), allowList: Defaults[.ignoreAllAppsExceptListed])
+  }
 
   private let dynamicTypePrefix = "dyn."
   private let microsoftSourcePrefix = "com.microsoft.ole.source."
   private let supportedTypes: Set<NSPasteboard.PasteboardType> = [
     .fileURL,
     .html,
+    .heic,
+    .jpeg,
     .png,
     .rtf,
     .string,
@@ -41,6 +49,35 @@ class Clipboard {
 
   init() {
     changeCount = pasteboard.changeCount
+    NSWorkspace.shared.notificationCenter.addObserver(
+      self, selector: #selector(applicationDidDeactivate),
+      name: NSWorkspace.didDeactivateApplicationNotification, object: nil
+    )
+  }
+
+  @objc private func applicationDidDeactivate(_ notification: Notification) {
+    guard let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else {
+      return
+    }
+    discardIfExcluded(application.bundleIdentifier)
+  }
+
+  // Avoid attributing a fast copy-and-switch to the next foreground app
+  // during the polling interval. Only observe the pasteboard change counter.
+  func discardIfExcluded(_ application: String?) {
+    guard !capturePolicy.permits(foreground: application, declared: nil) else { return }
+    discardPendingCopy()
+  }
+
+  func discardPendingCopy() {
+    let current = pasteboard.changeCount
+    guard changeCount != current else { return }
+    changeCount = current
+    Retention.shared.invalidatePasteboard()
+    if Defaults[.ignoreEvents] && Defaults[.ignoreOnlyNextEvent] {
+      Defaults[.ignoreOnlyNextEvent] = false
+      Defaults[.ignoreEvents] = false
+    }
   }
 
   func onNewCopy(_ hook: @escaping OnNewCopyHook) {
@@ -52,8 +89,9 @@ class Clipboard {
   }
 
   func start() {
+    timer?.invalidate()
     timer = Timer.scheduledTimer(
-      timeInterval: Defaults[.clipboardCheckInterval],
+      timeInterval: max(0.05, Defaults[.clipboardCheckInterval]),
       target: self,
       selector: #selector(checkForChangesInPasteboard),
       userInfo: nil,
@@ -121,7 +159,7 @@ class Clipboard {
 
   // Based on https://github.com/Clipy/Clipy/blob/develop/Clipy/Sources/Services/PasteService.swift.
   func paste() {
-    Accessibility.check()
+    guard Accessibility.check() else { return }
 
     // Add flag that left/right modifier key has been pressed.
     // See https://github.com/TermiT/Flycut/pull/18 for details.
@@ -167,12 +205,6 @@ class Clipboard {
     Retention.shared.invalidatePasteboard()
     guard Storage.shared.canCapture else { return }
 
-    if pasteboard.pasteboardItems?.contains(where: { $0.types.contains(.fromVellune) }) != true {
-      // External copy occurred. Stop the current paste stack.
-      // Maybe queue it into the paste stack? Configurable behaviour?
-      AppState.shared.history.interruptPasteStack()
-    }
-
     if Defaults[.ignoreEvents] {
       if Defaults[.ignoreOnlyNextEvent] {
         Defaults[.ignoreEvents] = false
@@ -182,6 +214,10 @@ class Clipboard {
       return
     }
 
+    let app = sourceApp?.bundleIdentifier
+    let policy = capturePolicy
+    guard policy.permits(foreground: app, declared: nil) else { return }
+
     // Reading types on NSPasteboard gives all the available
     // types - even the ones that are not present on the NSPasteboardItem.
     // See https://github.com/p0deje/Maccy/issues/241.
@@ -189,17 +225,20 @@ class Clipboard {
       return
     }
 
-    let app = sourceApp?.bundleIdentifier
-    let source = pasteboard.string(forType: .source)
-    let policy = CapturePolicy(applications: Set(Defaults[.ignoredApps]), allowList: Defaults[.ignoreAllAppsExceptListed])
-    guard policy.permits(foreground: app, declared: source) else { return }
+    let items = pasteboard.pasteboardItems ?? []
+    // A single concealed item makes the entire multi-item copy ineligible.
+    let excludedTypes = ignoredTypes.union(Defaults[.ignoredPasteboardTypes].map { NSPasteboard.PasteboardType($0) })
+    guard items.allSatisfy({ item in
+      Set(item.types).isDisjoint(with: excludedTypes) &&
+        policy.permits(foreground: app, declared: item.string(forType: .source))
+    }) else { return }
 
     // Some applications (BBEdit, Edge) add 2 items to pasteboard when copying
     // so it's better to merge all data into a single record.
     // - https://github.com/p0deje/Maccy/issues/78
     // - https://github.com/p0deje/Maccy/issues/472
     var contents = [HistoryItemContent]()
-    pasteboard.pasteboardItems?.forEach({ item in
+    items.forEach({ item in
       var types = Set(item.types)
       if types.contains(.string) && isEmptyString(item) && !richText(item) {
         return
@@ -225,7 +264,8 @@ class Clipboard {
       }
     })
 
-    guard !contents.isEmpty, changeCount == pasteboard.changeCount else {
+    guard !contents.isEmpty, changeCount == pasteboard.changeCount,
+          policy.permits(foreground: sourceApp?.bundleIdentifier, declared: nil) else {
       return
     }
 
@@ -252,19 +292,14 @@ class Clipboard {
   }
 
   private func shouldIgnore(_ item: NSPasteboardItem) -> Bool {
-    for regexp in Defaults[.ignoreRegexp] {
-      if let string = item.string(forType: .string) {
-        do {
-          let regex = try NSRegularExpression(pattern: regexp)
-          if regex.numberOfMatches(in: string, range: NSRange(string.startIndex..., in: string)) > 0 {
-            return true
-          }
-        } catch {
-          continue
-        }
-      }
+    let patterns = Defaults[.ignoreRegexp]
+    guard !patterns.isEmpty, let text = item.string(forType: .string) else { return false }
+    if patterns != lastPatterns {
+      expressions = patterns.compactMap { try? NSRegularExpression(pattern: $0) }
+      lastPatterns = patterns
     }
-    return false
+    let range = NSRange(text.startIndex..., in: text)
+    return expressions.contains { $0.firstMatch(in: text, range: range) != nil }
   }
 
   private func isEmptyString(_ item: NSPasteboardItem) -> Bool {

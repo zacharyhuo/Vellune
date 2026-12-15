@@ -4,6 +4,8 @@ import Defaults
 import Settings
 
 struct AppearanceSettingsPane: View {
+  @Default(.hideFromCapture) private var hideFromCapture
+  @Default(.unlockWithTouchID) private var requireUnlock
   @Default(.useCards) private var useCards
   @Default(.previewCards) private var previewCards
   @Default(.popupPosition) private var popupAt
@@ -171,6 +173,7 @@ struct AppearanceSettingsPane: View {
         Defaults.Toggle(key: .showRecentCopyInMenuBar) {
           Text("ShowRecentCopyInMenuBar", tableName: "AppearanceSettings")
         }
+        .disabled(requireUnlock || hideFromCapture || Storage.shared.isProtected)
         HStack {
           Defaults.Toggle(key: .showSearch) {
             Text("ShowSearchField", tableName: "AppearanceSettings")

@@ -24,6 +24,7 @@ nonisolated extension Defaults.Keys {
   nonisolated(unsafe) private static let preferencesSuite: UserDefaults = .standard
 #endif
 
+  static let notificationPreviews = Key<Bool>("notificationPreviews", default: false, suite: preferencesSuite)
   static let automaticUpdates = Key<Bool>("automaticUpdates", default: false, suite: preferencesSuite)
   static let lastUpdateCheck = Key<Date>("lastUpdateCheck", default: .distantPast, suite: preferencesSuite)
   static let useCards = Key<Bool>("useCards", default: true, suite: preferencesSuite)

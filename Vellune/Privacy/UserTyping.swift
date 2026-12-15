@@ -28,10 +28,7 @@ final class UserTyping {
       NSSound.beep()
       return
     }
-    guard CGPreflightPostEventAccess() else {
-      _ = CGRequestPostEventAccess()
-      return
-    }
+    guard Accessibility.check() else { return }
 
     cancel()
     AppState.shared.popup.close(immediate: true)

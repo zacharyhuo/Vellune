@@ -13,8 +13,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   static let shared = History()
   let logger = Logger(label: "io.github.zacharyhuo.Vellune")
 
-  var pasteStack: PasteStack?
-
   var items: ConcatenatedCollection<HistoryItemDecorator> {
     switch Defaults[.pinTo] {
     case .top:
@@ -408,92 +406,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     Task {
       searchQuery = ""
     }
-  }
-
-  @MainActor
-  func startPasteStack(selection: inout Selection<HistoryItemDecorator>, flags modifierFlags: NSEvent.ModifierFlags) {
-    guard AppState.shared.multiSelectionEnabled else { return }
-    guard let item = selection.first else { return }
-    PasteStack.initializeIfNeeded()
-
-    let stack = PasteStack(items: selection.items, modifierFlags: modifierFlags)
-    pasteStack = stack
-
-    logger.info("Initialising PasteStack with \(stack.items.count) items")
-    logger.info("Copying next item from PasteStack")
-
-    if modifierFlags.isEmpty {
-      AppState.shared.popup.close(immediate: true)
-      Clipboard.shared.copy(item.item, removeFormatting: Defaults[.removeFormattingByDefault])
-    } else {
-      switch HistoryItemAction(modifierFlags) {
-      case .copy:
-        AppState.shared.popup.close(immediate: true)
-        Clipboard.shared.copy(item.item)
-      case .paste:
-        AppState.shared.popup.close(immediate: true)
-        Clipboard.shared.copy(item.item)
-      case .pasteWithoutFormatting:
-        AppState.shared.popup.close(immediate: true)
-        Clipboard.shared.copy(item.item, removeFormatting: true)
-        Clipboard.shared.paste()
-      case .unknown:
-        return
-      }
-    }
-
-    Task {
-      searchQuery = ""
-    }
-  }
-
-  func handlePasteStack() {
-    guard let stack = pasteStack else {
-      return
-    }
-
-    guard !stack.items.isEmpty else {
-      pasteStack = nil
-      logger.info("PasteStack is empty")
-      return
-    }
-
-    logger.info("PasteStack pasted one item")
-
-    stack.items.removeFirst()
-
-    guard let item = stack.items.first else {
-      pasteStack = nil
-      logger.info("PasteStack is empty")
-      return
-    }
-
-    logger.info("Copying next item from PasteStack. \(stack.items.count) items remaining in stack.")
-
-    Task {
-      if stack.modifierFlags.isEmpty {
-        Clipboard.shared.copy(item.item, removeFormatting: Defaults[.removeFormattingByDefault])
-      } else {
-        switch HistoryItemAction(stack.modifierFlags) {
-        case .copy:
-          Clipboard.shared.copy(item.item)
-        case .paste:
-          Clipboard.shared.copy(item.item)
-        case .pasteWithoutFormatting:
-          Clipboard.shared.copy(item.item, removeFormatting: true)
-        case .unknown:
-          return
-        }
-      }
-    }
-  }
-
-  func interruptPasteStack() {
-    guard pasteStack != nil else {
-      return
-    }
-    logger.info("Interrupting PasteStack")
-    pasteStack = nil
   }
 
   @MainActor

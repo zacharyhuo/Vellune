@@ -17,7 +17,7 @@ extension SharedStateTests {
       history.clearAll()
     }
 
-    deinit {
+    isolated deinit {
       history.resetFilters()
       history.clearAll()
       Defaults[.pinOrder] = savedPin
