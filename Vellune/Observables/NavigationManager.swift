@@ -74,7 +74,7 @@ class NavigationManager { // swiftlint:disable:this type_body_length
       updateSelectionState()
     }
   }
-  
+
   private func updateSelectionState() {
     if !isKeyboardNavigating && !isMultiSelectInProgress && !isDragAndDropInProgress,
        let hoverSelection = hoverSelectionWhileKeyboardNavigating {

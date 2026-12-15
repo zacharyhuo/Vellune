@@ -4,9 +4,7 @@ import SwiftUI
 struct VelluneApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
-  // It's impossible to create sceneless application,
-  // so we are hacking this around by creating a menubar
-  // scene that is always hidden.
+  // SwiftUI needs a scene. AppDelegate owns the visible status item.
   @State private var hiddenMenu: Bool = false
 
   var body: some Scene {
