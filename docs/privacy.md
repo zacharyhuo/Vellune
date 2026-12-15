@@ -1,5 +1,7 @@
 # What Vellune can protect
 
+[简体中文](privacy.zh-CN.md)
+
 Vellune runs in the macOS App Sandbox. It starts with a local SwiftData history, a limit of 200 unpinned items and both expiration timers off. It uses its own bundle identifier, `io.github.zacharyhuo.Vellune`. It does not import another clipboard manager’s preferences or history.
 
 ## Capture

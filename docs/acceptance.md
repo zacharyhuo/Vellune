@@ -1,5 +1,7 @@
 # Building and testing Vellune
 
+[简体中文](acceptance.zh-CN.md)
+
 The Xcode project builds the app. The Swift package shares its policy, geometry, storage manifest and vault sources with the app so that they can also be tested on Linux. Apple platforms use CryptoKit. Linux tests use the corresponding Swift Crypto APIs.
 
 ## Reproduce the checks
