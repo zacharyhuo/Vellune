@@ -1,0 +1,83 @@
+// Run only on disposable macOS CI machines. Launch the actual packaged app,
+// without fixture flags, accessibility authorization or screen recording.
+import AppKit
+import CoreGraphics
+
+let arguments = CommandLine.arguments
+guard ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted", arguments.count == 2 else {
+  fatalError("This check requires a fresh GitHub-hosted macOS session.")
+}
+
+let url = URL(fileURLWithPath: arguments[1]).standardizedFileURL.resolvingSymlinksInPath()
+let bundleID = "io.github.zacharyhuo.Vellune"
+func runningApp() -> NSRunningApplication? {
+  NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
+    $0.bundleURL?.standardizedFileURL.resolvingSymlinksInPath().path == url.path && !$0.isTerminated
+  }
+}
+
+func waitFor(_ check: () -> Bool) -> Bool {
+  let limit = Date.now.addingTimeInterval(15)
+  repeat {
+    RunLoop.current.run(until: .now.addingTimeInterval(0.15))
+    if check() { return true }
+  } while Date.now < limit
+  return false
+}
+
+func openPreview() throws {
+  let command = Process()
+  command.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+  command.arguments = [url.path]
+  try command.run()
+  command.waitUntilExit()
+  guard command.terminationStatus == 0 else { fatalError("Launch Services rejected the app") }
+}
+
+// Window Server exposes geometry without accessing window pixels or titles.
+// Disregard the menu bar item and any unrelated windows.
+func showsPanel(pid: pid_t) -> Bool {
+  let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+  guard let windows = info as? [[String: Any]] else { return false }
+  for window in windows {
+    guard (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
+          let bounds = window[kCGWindowBounds as String] as? [String: Any],
+          let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { continue }
+    if abs(frame.width - 912) <= 2 && abs(frame.height - 346) <= 2 { return true }
+  }
+  return false
+}
+
+guard runningApp() == nil else { fatalError("A preview is already running") }
+let pasteboard = NSPasteboard.general
+pasteboard.clearContents()
+defer { pasteboard.clearContents() }
+try openPreview()
+guard waitFor({ runningApp()?.isFinishedLaunching == true }), let app = runningApp() else {
+  fatalError("Preview did not finish launching")
+}
+defer { if !app.isTerminated { app.terminate() } }
+#if arch(x86_64)
+let nativeCPU: Int32 = CPU_TYPE_X86_64
+#else
+let nativeCPU: Int32 = CPU_TYPE_ARM64
+#endif
+guard app.executableArchitecture == nativeCPU else { fatalError("Preview did not run natively") }
+print("Release launched with native CPU \(nativeCPU) on \(ProcessInfo.processInfo.operatingSystemVersionString)")
+RunLoop.current.run(until: .now.addingTimeInterval(1.5))
+pasteboard.clearContents()
+guard pasteboard.setString("Vellune preview — native panel", forType: .string) else {
+  fatalError("The disposable test pasteboard was unavailable")
+}
+RunLoop.current.run(until: .now.addingTimeInterval(1.0))
+try openPreview()
+guard waitFor({ showsPanel(pid: app.processIdentifier) }) else {
+  fatalError("The default card panel did not appear")
+}
+RunLoop.current.run(until: .now.addingTimeInterval(0.45))
+try openPreview()
+guard waitFor({ !showsPanel(pid: app.processIdentifier) }), !app.isTerminated else {
+  fatalError("The default card panel did not dismiss normally")
+}
+guard app.terminate(), waitFor({ app.isTerminated }) else { fatalError("Preview did not quit normally") }
+print("Packaged Vellune opened and dismissed the default 912 × 346 panel, then quit.")

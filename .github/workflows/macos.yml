@@ -77,9 +77,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  preview:
+    name: Run preview on ${{ matrix.os }}
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Vellune-universal
+          path: dist
+      - name: Verify and run the packaged app
+        run: |
+          cd dist
+          shasum -a 256 --check ./*.sha256
+          ditto -x -k ./*.zip "$RUNNER_TEMP/preview"
+          app="$RUNNER_TEMP/preview/Vellune.app"
+          codesign --verify --strict --deep --verbose=2 "$app"
+          uname -m
+          xcrun swiftc -swift-version 5 ../Scripts/check-preview.swift -o "$RUNNER_TEMP/check-preview"
+          "$RUNNER_TEMP/check-preview" "$app"
+
   release:
     name: Draft tagged release
-    needs: [verify, classic, package]
+    needs: [verify, classic, package, preview]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

@@ -148,7 +148,7 @@ private struct ExpiryPicker: View {
   }
 
   var body: some View {
-    Picker(title, selection: Binding(get: { interval }, set: select)) {
+    Picker(title, selection: Binding(get: { interval }, set: { seconds in select(seconds) })) {
       Text("Off").tag(0)
       ForEach(choices, id: \.0) { entry in
         Text(entry.1).tag(entry.0)
