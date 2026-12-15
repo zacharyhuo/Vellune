@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+derived="${DERIVED_DATA:-$PWD/.build-products}"
+common=(-project Vellune.xcodeproj -scheme Vellune -destination 'platform=macOS'
+  -derivedDataPath "$derived" -skipMacroValidation
+  CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual)
+xcodebuild "${common[@]}" -resolvePackageDependencies
+xcodebuild "${common[@]}" -configuration Debug -parallel-testing-enabled NO \
+  -only-testing:VelluneTests test

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
   case center, bottom, top, left, right

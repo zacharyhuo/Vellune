@@ -28,3 +28,5 @@ jobs:
           swift --version
       - name: Policy and encrypted storage tests
         run: swift test
+      - name: Build app and run native tests
+        run: Scripts/test-macos.sh
