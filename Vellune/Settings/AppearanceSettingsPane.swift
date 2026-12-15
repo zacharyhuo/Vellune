@@ -53,8 +53,8 @@ struct AppearanceSettingsPane: View {
 
   var body: some View {
     Settings.Container(contentWidth: 650) {
-      if !useCards {
-        Settings.Section(label: { Text("PopupAt", tableName: "AppearanceSettings") }) {
+      Settings.Section(label: { Group { if !useCards { Text("PopupAt", tableName: "AppearanceSettings") } } }) {
+        if !useCards {
           HStack {
             Picker("", selection: $popupAt) {
               ForEach(PopupPosition.allCases) { position in
@@ -97,8 +97,8 @@ struct AppearanceSettingsPane: View {
         .accessibilityLabel(Text("PinTo", tableName: "AppearanceSettings"))
       }
 
-      if !useCards {
-        Settings.Section(label: { Text("ImageHeight", tableName: "AppearanceSettings") }) {
+      Settings.Section(label: { Group { if !useCards { Text("ImageHeight", tableName: "AppearanceSettings") } } }) {
+        if !useCards {
           HStack {
             TextField("", value: $imageHeight, formatter: imageHeightFormatter)
               .frame(width: 120)
@@ -246,12 +246,7 @@ struct AppearanceSettingsPane: View {
 
   private func labelForScreen(index screenIndex: Int) -> String {
     guard screenIndex > 0, screenIndex <= screens.count else { return String(localized: "ActiveScreen", table: "AppearanceSettings") }
-    switch screenIndex {
-    case 0:
-      return String(localized: "ActiveScreen", table: "AppearanceSettings")
-    case _:
-      return screens[screenIndex - 1].localizedName
-    }
+    return screens[screenIndex - 1].localizedName
   }
 }
 

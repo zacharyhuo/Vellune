@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Vellune</title>
+  <defs>
+    <linearGradient id="sky" x1=".2" y1="0" x2=".72" y2="1">
+      <stop stop-color="#278980"/><stop offset=".44" stop-color="#135869"/><stop offset="1" stop-color="#0d243f"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1=".32" y1="0" x2=".72" y2="1">
+      <stop stop-color="#b8f9e7"/><stop offset="1" stop-color="#30b8be"/>
+    </linearGradient>
+    <linearGradient id="sea" x1=".15" y1="0" x2=".9" y2=".92">
+      <stop stop-color="#59dace"/><stop offset="1" stop-color="#2894af"/>
+    </linearGradient>
+    <linearGradient id="paper" x1=".3" y1="0" x2=".77" y2="1">
+      <stop stop-color="#fffef9"/><stop offset=".52" stop-color="#effffa"/><stop offset="1" stop-color="#bce7ee"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0" y1=".1" x2=".78" y2="1">
+      <stop stop-color="#209c9b"/><stop offset="1" stop-color="#11516b"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".1" y2="1">
+      <stop stop-color="#e2ffff" stop-opacity=".56"/><stop offset="1" stop-color="#abfff4" stop-opacity=".06"/>
+    </linearGradient>
+    <filter id="ambient" x="-.25" y="-.25" width="1.5" height="1.5">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="lift" x="-.25" y="-.25" width="1.5" height="1.5">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="15" result="blur"/>
+      <feOffset in="blur" dx="0" dy="14" result="offset"/>
+      <feFlood flood-color="#062537" flood-opacity=".42" result="tint"/>
+      <feComposite in="tint" in2="offset" operator="in" result="shadow"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="tile" d="M512 100C703 100 798 100 861 163S924 321 924 512 924 798 861 861 703 924 512 924 226 924 163 861 100 703 100 512 100 226 163 163 321 100 512 100Z"/>
+  </defs>
+  <use href="#tile" fill="#071f3a" opacity=".38" filter="url(#ambient)" transform="translate(0 16)"/>
+  <use href="#tile" fill="url(#sky)" stroke="url(#edge)" stroke-width="5"/>
+  <g transform="translate(100 100) scale(.8046875)">
+    <g id="back" filter="url(#lift)">
+      <path transform="rotate(-18 490 509)" d="M345 176H623Q720 176 720 273V700Q720 797 623 797H345Q248 797 248 700V273Q248 176 345 176Z" fill="url(#aqua)" stroke="#bafcec" stroke-width="5"/>
+    </g>
+    <g id="middle" filter="url(#lift)">
+      <path transform="rotate(-8 510 516)" d="M385 189H663Q760 189 760 286V722Q760 819 663 819H385Q288 819 288 722V286Q288 189 385 189Z" fill="url(#sea)" stroke="#77ede0" stroke-width="5"/>
+    </g>
+    <g id="front" filter="url(#lift)">
+      <path d="M442 240H703Q806 240 806 343V743Q806 846 703 846H442Q339 846 339 743V343Q339 240 442 240Z" fill="url(#paper)" stroke="#e5fff9" stroke-width="5"/>
+    </g>
+    <g id="crescent" fill="url(#moon)">
+      <path d="M517 393C455 419 413 478 413 547S488 714 580 714C653 714 715 668 738 604C740 599 734 595 730 598C707 611 681 618 653 618C569 618 501 550 501 466C501 439 508 414 530 392Q535 384 517 393Z" transform="rotate(-10 574 547)"/>
+      <path d="M635 379Q645 442 702 453Q645 465 635 526Q623 465 566 453Q623 442 635 379Z"/>
+    </g>
+  </g>
+</svg>
