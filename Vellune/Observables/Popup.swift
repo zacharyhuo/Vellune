@@ -13,6 +13,25 @@ enum PopupState {
   // Transition state when the shortcut is first pressed and
   // we don't know whether we are in "toggle" or "cycle" mode.
   case opening
+
+  enum Action { case passThrough, advance, close, accept }
+
+  // Caps Lock can remain on across an entire session. Treat only keys
+  // that can be held as part of the shortcut as cycling modifiers.
+  static let modifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift, .function]
+
+  mutating func pressedPrimaryKey(matchesShortcut: Bool) -> Action {
+    if self == .toggle { return matchesShortcut ? .close : .passThrough }
+    self = .cycle
+    return .advance
+  }
+
+  mutating func changedModifiers(_ flags: NSEvent.ModifierFlags) -> Action {
+    guard flags.isDisjoint(with: Self.modifiers) else { return .passThrough }
+    let accept = self == .cycle
+    self = .toggle
+    return accept ? .accept : .passThrough
+  }
 }
 
 @Observable
@@ -85,6 +104,11 @@ class Popup {
   func reset() {
     state = .toggle
     KeyboardShortcuts.enable(.popup)
+  }
+
+  func didUnlock() {
+    // The key-up event may have gone to the system authentication prompt.
+    if state == .opening { _ = state.changedModifiers(NSEvent.modifierFlags) }
   }
 
   func close(immediate: Bool = false) {
@@ -163,19 +187,15 @@ class Popup {
         return nil
       }
 
-      if state == .opening {
-        state = .cycle
-        // Next 'if' will highlight next item and then return nil
-      }
-
-      if state == .cycle {
+      switch state.pressedPrimaryKey(matchesShortcut: isHotKeyModifiers(event.modifierFlags)) {
+      case .advance:
         AppState.shared.navigator.highlightNext(allowCycle: true)
         return nil
-      }
-
-      if state == .toggle && isHotKeyModifiers(event.modifierFlags) {
+      case .close:
         close()
         return nil
+      default:
+        return event
       }
     }
 
@@ -183,22 +203,12 @@ class Popup {
   }
 
   private func handleFlagsChanged(_ event: NSEvent) -> NSEvent? {
-    // If we are in cycle mode, releasing modifiers triggers a selection
-    if state == .cycle && allModifiersReleased(event) {
-      let modifierFlags = NSEvent.ModifierFlags.currentModifierFlags
-      DispatchQueue.main.async {
-        AppState.shared.select(flags: modifierFlags)
-      }
-      return nil
+    guard state.changedModifiers(event.modifierFlags) == .accept else { return event }
+    DispatchQueue.main.async {
+      guard !self.isClosed() else { return }
+      AppState.shared.select(flags: [])
     }
-
-    // Otherwise if in opening mode, enter toggle mode
-    if state == .opening && allModifiersReleased(event) {
-      state = .toggle
-      return event
-    }
-
-    return event
+    return nil
   }
 
   private func isHotKeyCode(_ keyCode: Int) -> Bool {
@@ -214,11 +224,7 @@ class Popup {
       return false
     }
 
-    return modifiers.intersection(.deviceIndependentFlagsMask) ==
-      shortcut.modifiers.intersection(.deviceIndependentFlagsMask)
-  }
-
-  private func allModifiersReleased(_ event: NSEvent) -> Bool {
-    return event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask)
+    return modifiers.intersection(PopupState.modifiers) ==
+      shortcut.modifiers.intersection(PopupState.modifiers)
   }
 }

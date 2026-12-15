@@ -107,6 +107,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
           self.onClose()
           return
         }
+        AppState.shared.popup.didUnlock()
         self.present(height: height, at: popupPosition)
       }
     } else {

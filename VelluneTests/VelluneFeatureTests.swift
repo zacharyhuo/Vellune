@@ -50,6 +50,42 @@ extension SharedStateTests {
       #expect(!Storage.shared.isProtected)
     }
 
+    @Test func releasingAfterOneShortcutAllowsSearchEvenWithCapsLock() {
+      defer { cleanUp() }
+      var state = PopupState.opening
+      #expect(state.changedModifiers([.command, .capsLock]) == .passThrough)
+      #expect(state == .opening)
+      #expect(state.changedModifiers([.capsLock]) == .passThrough)
+      #expect(state == .toggle)
+      #expect(state.pressedPrimaryKey(matchesShortcut: false) == .passThrough)
+      #expect(state.pressedPrimaryKey(matchesShortcut: true) == .close)
+    }
+
+    @Test func repeatedHotkeyAdvancesAndAcceptsExactlyOnce() {
+      defer { cleanUp() }
+      var state = PopupState.opening
+      #expect(state.pressedPrimaryKey(matchesShortcut: true) == .advance)
+      #expect(state == .cycle)
+      #expect(state.pressedPrimaryKey(matchesShortcut: true) == .advance)
+      #expect(state.changedModifiers([.command]) == .passThrough)
+      #expect(state.changedModifiers([.capsLock]) == .accept)
+      #expect(state.changedModifiers([]) == .passThrough)
+      #expect(state == .toggle)
+    }
+
+    @Test func emptyCategoryCannotOverwriteTheClipboard() {
+      defer { cleanUp() }
+      _ = add("notes")
+      history.setCategory(.images)
+      let pasteboard = NSPasteboard.general
+      pasteboard.clearContents()
+      pasteboard.setString("keep", forType: .string)
+      let original = pasteboard.changeCount
+      AppState.shared.select(flags: [])
+      #expect(pasteboard.changeCount == original)
+      #expect(pasteboard.string(forType: .string) == "keep")
+    }
+
     @Test func shortcutsFollowCategoriesAndNewCopies() {
       defer { cleanUp() }
       let first = add("https://example.org")

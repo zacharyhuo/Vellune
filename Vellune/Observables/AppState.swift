@@ -84,6 +84,7 @@ class AppState: Sendable {
         item.action()
       }
     } else {
+      guard !history.searchQuery.isEmpty else { return }
       Clipboard.shared.copyInVellune(history.searchQuery)
       history.searchQuery = ""
     }
