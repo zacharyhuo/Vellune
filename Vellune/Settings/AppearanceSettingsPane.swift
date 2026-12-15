@@ -4,6 +4,8 @@ import Defaults
 import Settings
 
 struct AppearanceSettingsPane: View {
+  @Default(.useCards) private var useCards
+  @Default(.previewCards) private var previewCards
   @Default(.popupPosition) private var popupAt
   @Default(.popupScreen) private var popupScreen
   @Default(.pinTo) private var pinTo
@@ -51,32 +53,34 @@ struct AppearanceSettingsPane: View {
 
   var body: some View {
     Settings.Container(contentWidth: 650) {
-      Settings.Section(label: { Text("PopupAt", tableName: "AppearanceSettings") }) {
-        HStack {
-          Picker("", selection: $popupAt) {
-            ForEach(PopupPosition.allCases) { position in
-              if position == .center || position == .lastPosition, screens.count > 1 {
-                screenPicker(for: position)
-              } else {
-                Text(position.description)
+      if !useCards {
+        Settings.Section(label: { Text("PopupAt", tableName: "AppearanceSettings") }) {
+          HStack {
+            Picker("", selection: $popupAt) {
+              ForEach(PopupPosition.allCases) { position in
+                if position == .center || position == .lastPosition, screens.count > 1 {
+                  screenPicker(for: position)
+                } else {
+                  Text(position.description)
+                }
               }
             }
-          }
-          .labelsHidden()
-          .frame(width: 141, alignment: .leading)
-          .help(Text("PopupAtTooltip", tableName: "AppearanceSettings"))
-          .accessibilityLabel(Text("PopupAt", tableName: "AppearanceSettings"))
+            .labelsHidden()
+            .frame(width: 141, alignment: .leading)
+            .help(Text("PopupAtTooltip", tableName: "AppearanceSettings"))
+            .accessibilityLabel(Text("PopupAt", tableName: "AppearanceSettings"))
 
-          if popupAt == .lastPosition {
-            Button {
-              _windowPosition.reset()
-            } label: {
-              Image(systemName: "arrow.uturn.backward.circle.fill")
-                .imageScale(.large)
+            if popupAt == .lastPosition {
+              Button {
+                _windowPosition.reset()
+              } label: {
+                Image(systemName: "arrow.uturn.backward.circle.fill")
+                  .imageScale(.large)
+              }
+              .buttonStyle(.borderless)
+              .help(Text("PopupAtLastLocationReset", tableName: "AppearanceSettings"))
+              .disabled(windowPosition == _windowPosition.defaultValue)
             }
-            .buttonStyle(.borderless)
-            .help(Text("PopupAtLastLocationReset", tableName: "AppearanceSettings"))
-            .disabled(windowPosition == _windowPosition.defaultValue)
           }
         }
       }
@@ -93,20 +97,22 @@ struct AppearanceSettingsPane: View {
         .accessibilityLabel(Text("PinTo", tableName: "AppearanceSettings"))
       }
 
-      Settings.Section(label: { Text("ImageHeight", tableName: "AppearanceSettings") }) {
-        HStack {
-          TextField("", value: $imageHeight, formatter: imageHeightFormatter)
-            .frame(width: 120)
-            .help(Text("ImageHeightTooltip", tableName: "AppearanceSettings"))
-            .accessibilityLabel(Text("ImageHeight", tableName: "AppearanceSettings"))
-          Stepper("", value: $imageHeight, in: 1...200)
-            .labelsHidden()
-            .accessibilityLabel(Text("ImageHeight", tableName: "AppearanceSettings"))
+      if !useCards {
+        Settings.Section(label: { Text("ImageHeight", tableName: "AppearanceSettings") }) {
+          HStack {
+            TextField("", value: $imageHeight, formatter: imageHeightFormatter)
+              .frame(width: 120)
+              .help(Text("ImageHeightTooltip", tableName: "AppearanceSettings"))
+              .accessibilityLabel(Text("ImageHeight", tableName: "AppearanceSettings"))
+            Stepper("", value: $imageHeight, in: 1...200)
+              .labelsHidden()
+              .accessibilityLabel(Text("ImageHeight", tableName: "AppearanceSettings"))
+          }
         }
       }
 
       Settings.Section(title: "") {
-        Defaults.Toggle(key: .openPreviewAutomatically) {
+        Defaults.Toggle(key: useCards ? .previewCards : .openPreviewAutomatically) {
           Text("OpenPreviewAutomatically", tableName: "AppearanceSettings")
         }
       }
@@ -121,7 +127,7 @@ struct AppearanceSettingsPane: View {
             .labelsHidden()
             .accessibilityLabel(Text("PreviewDelay", tableName: "AppearanceSettings"))
         }
-        .disabled(!openPreviewAutomatically)
+        .disabled(!(useCards ? previewCards : openPreviewAutomatically))
       }
 
       Settings.Section(
@@ -181,11 +187,13 @@ struct AppearanceSettingsPane: View {
           .controlSize(.small)
           .accessibilityLabel(Text("ShowSearchField", tableName: "AppearanceSettings"))
         }
-        Defaults.Toggle(key: .showTitle) {
-          Text("ShowTitleBeforeSearchField", tableName: "AppearanceSettings")
-        }
-        Defaults.Toggle(key: .showApplicationIcons) {
-          Text("ShowApplicationIcons", tableName: "AppearanceSettings")
+        if !useCards {
+          Defaults.Toggle(key: .showTitle) {
+            Text("ShowTitleBeforeSearchField", tableName: "AppearanceSettings")
+          }
+          Defaults.Toggle(key: .showApplicationIcons) {
+            Text("ShowApplicationIcons", tableName: "AppearanceSettings")
+          }
         }
         Defaults.Toggle(key: .showHexColorSwatch) {
           Text("ShowHexColorSwatch", tableName: "AppearanceSettings")
@@ -237,6 +245,7 @@ struct AppearanceSettingsPane: View {
   }
 
   private func labelForScreen(index screenIndex: Int) -> String {
+    guard screenIndex > 0, screenIndex <= screens.count else { return String(localized: "ActiveScreen", table: "AppearanceSettings") }
     switch screenIndex {
     case 0:
       return String(localized: "ActiveScreen", table: "AppearanceSettings")

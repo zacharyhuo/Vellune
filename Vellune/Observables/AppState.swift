@@ -143,7 +143,9 @@ class AppState: Sendable {
       let appearanceTitle = NSLocalizedString("Title", tableName: "AppearanceSettings", comment: "")
       let ignoreTitle = NSLocalizedString("Title", tableName: "IgnoreSettings", comment: "")
       let advancedTitle = NSLocalizedString("Title", tableName: "AdvancedSettings", comment: "")
-      let toolbarTitles = [generalTitle, storageTitle, appearanceTitle, ignoreTitle, advancedTitle]
+      let panelTitle = String(localized: "Panel")
+      let privacyTitle = String(localized: "Privacy")
+      let toolbarTitles = [generalTitle, panelTitle, storageTitle, appearanceTitle, ignoreTitle, privacyTitle, advancedTitle]
       let titleAttributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]
       let titleWidth = toolbarTitles.reduce(CGFloat.zero) {
         $0 + ($1 as NSString).size(withAttributes: titleAttributes).width
@@ -161,6 +163,20 @@ class AppState: Sendable {
           ) {
             GeneralSettingsPane()
               .frame(minWidth: minimumWidth)
+          },
+          Settings.Pane(
+            identifier: Settings.PaneIdentifier.panel,
+            title: panelTitle,
+            toolbarIcon: NSImage(systemSymbolName: "rectangle.stack", accessibilityDescription: panelTitle)!
+          ) {
+            PanelSettingsPane().frame(minWidth: minimumWidth)
+          },
+          Settings.Pane(
+            identifier: Settings.PaneIdentifier.privacy,
+            title: privacyTitle,
+            toolbarIcon: NSImage(systemSymbolName: "lock.shield", accessibilityDescription: privacyTitle)!
+          ) {
+            PrivacySettingsPane().frame(minWidth: minimumWidth)
           },
           Settings.Pane(
             identifier: Settings.PaneIdentifier.storage,
@@ -198,7 +214,10 @@ class AppState: Sendable {
       )
     }
     settingsWindowController?.show()
-    settingsWindowController?.window?.orderFrontRegardless()
+    if let window = settingsWindowController?.window {
+      HistoryAccess.shared.protect(window)
+      window.orderFrontRegardless()
+    }
   }
 
   func quit() {

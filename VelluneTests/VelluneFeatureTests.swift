@@ -1,0 +1,143 @@
+import AppKit
+import Defaults
+import SwiftData
+import Testing
+@testable import Vellune
+
+extension SharedStateTests {
+  @MainActor
+  final class VelluneFeatureTests {
+    private let history = History.shared
+    private let savedSeparator = Defaults[.batchSeparator]
+    private let savedBatch = Defaults[.batchEnabled]
+    private let savedPin = Defaults[.pinOrder]
+
+    init() {
+      history.resetFilters()
+      history.clearAll()
+    }
+
+    deinit {
+      history.resetFilters()
+      history.clearAll()
+      Defaults[.pinOrder] = savedPin
+      Defaults[.batchSeparator] = savedSeparator
+      Defaults[.batchEnabled] = savedBatch
+    }
+
+    private func add(_ string: String) -> HistoryItemDecorator {
+      let item = HistoryItem()
+      Storage.shared.context.insert(item)
+      item.contents = [HistoryItemContent(type: NSPasteboard.PasteboardType.string.rawValue, value: Data(string.utf8))]
+      item.title = string
+      return history.add(item)
+    }
+
+    @Test func defaultsAreLocalAndOptional() {
+      #expect(Defaults[.useCards])
+      #expect(Defaults[.placement] == .center)
+      #expect(Defaults[.glassEnabled])
+      #expect(!Defaults[.hideFromCapture])
+      #expect(!Defaults[.unlockWithTouchID])
+      #expect(!Defaults[.typingEnabled])
+      #expect(!Defaults[.batchEnabled])
+      #expect(!Defaults[.automaticUpdates])
+      #expect(Defaults[.clipboardExpiry] == 0)
+      #expect(Defaults[.historyExpiry] == 0)
+      #expect(!Storage.shared.isProtected)
+    }
+
+    @Test func shortcutsFollowCategoriesAndNewCopies() {
+      let first = add("https://example.org")
+      let other = add("notes")
+      history.setCategory(.links)
+      #expect(history.items.toArray() == [first])
+      #expect(first.shortcuts.first?.description == "⌘1")
+      let next = add("https://swift.org")
+      #expect(history.items.toArray() == [next, first])
+      #expect(first.shortcuts.first?.description == "⌘2")
+      history.setCategory(.text)
+      #expect(history.items.toArray() == [other])
+      #expect(other.shortcuts.first?.description == "⌘1")
+      history.togglePin(other)
+      history.setCategory(.pinned)
+      #expect(history.items.toArray() == [other])
+      history.togglePin(other)
+      #expect(history.items.isEmpty)
+      history.resetFilters()
+      #expect(history.items.count == 3)
+    }
+
+    @Test func staleUnpinnedEntriesExpireEvenWhenFiltered() throws {
+      let pin = add("keep")
+      let old = add("old")
+      let fresh = add("new")
+      history.togglePin(pin)
+      pin.item.lastCopiedAt = .distantPast
+      old.item.lastCopiedAt = .distantPast
+      history.setCategory(.links)
+      history.expireHistory(interval: 300, now: .now)
+      history.resetFilters()
+      #expect(history.items.count == 2)
+      #expect(history.items.contains(pin))
+      #expect(history.items.contains(fresh))
+      #expect(try Storage.shared.context.fetchCount(FetchDescriptor<HistoryItem>()) == 2)
+    }
+
+    @Test func nativeBatchCopyUsesFullTextAndDoesNotRecordItself() {
+      Defaults[.batchEnabled] = true
+      Defaults[.batchSeparator] = .tab
+      let long = String(repeating: "字", count: 12000)
+      let first = add(long)
+      let second = add("🌿")
+      #expect(Clipboard.shared.copyBatch([second, first], plain: false))
+      #expect(NSPasteboard.general.string(forType: .string) == "🌿\t" + long)
+      Clipboard.shared.checkForChangesInPasteboard()
+      #expect(history.items.count == 2)
+    }
+
+    @Test func realKeychainMigrationAndReopen() async throws {
+      let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let storage = Storage(root: root, temporary: false)
+      try await storage.prepare()
+      let original = HistoryItem()
+      storage.context.insert(original)
+      original.title = "Keychain test 🗝"
+      original.pin = "j"
+      original.lastCopiedAt = Date(timeIntervalSinceReferenceDate: 803_000_000)
+      original.contents = [
+        HistoryItemContent(type: "public.utf8-plain-text", value: Data(original.title.utf8)),
+        HistoryItemContent(type: "public.data", value: Data(repeating: 7, count: 40_000))
+      ]
+      let record = original.record
+      storage.commitChanges()
+      let plain = try StoreManifest.open(in: root).active.directory(in: root)
+      try await storage.changeProtection()
+      let protected = try StoreManifest.open(in: root).active
+      let secrets = KeychainStore(id: protected.id)
+      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      #expect(!FileManager.default.fileExists(atPath: plain.path))
+      #expect(storage.isProtected && !storage.cleanupPending)
+      #expect(try secrets.accounts().count == 2)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).count == 1)
+
+      let reopened = Storage(root: root, temporary: false)
+      try await reopened.prepare()
+      let restored = try reopened.context.fetch(FetchDescriptor<HistoryItem>())
+      #expect(ClipRecord.sameHistory([record], restored.map(\.record)))
+      let item = try #require(restored.first)
+      item.title = "updated"
+      reopened.commitChanges()
+      #expect(await reopened.flush())
+      let disk = Storage(root: root, temporary: false)
+      try await disk.prepare()
+      #expect(try disk.context.fetch(FetchDescriptor<HistoryItem>()).first?.title == "updated")
+      try await disk.changeProtection()
+      #expect(!disk.isProtected && !disk.cleanupPending)
+      #expect(try secrets.accounts().isEmpty)
+      #expect(!FileManager.default.fileExists(atPath: protected.directory(in: root).path))
+      #expect(try disk.context.fetch(FetchDescriptor<HistoryItem>()).first?.pin == "j")
+    }
+  }
+}

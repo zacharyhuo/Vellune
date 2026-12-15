@@ -44,6 +44,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       // Start from a clean slate for the isolated testing preferences.
       UserDefaults.standard.removePersistentDomain(forName: Defaults.Keys.testingSuiteName)
       if CommandLine.arguments.contains("classic-panel") { Defaults[.useCards] = false }
+      PanelFixtures.configure()
     }
     #endif
 
@@ -134,6 +135,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       if !History.isRunningUnitTests { try await History.shared.load() }
       #else
       try await History.shared.load()
+      #endif
+      #if DEBUG
+      if PanelFixtures.placement != nil {
+        PanelFixtures.present(in: panel)
+        return
+      }
       #endif
       Clipboard.shared.start()
       Retention.shared.start()

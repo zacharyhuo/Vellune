@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4D68D91FA8243777324F5438 /* VelluneFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */; };
+		1D20647DDDD5CE7387FFD0AB /* CardPanelUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */; };
+		938BFF5B32568ECE051BC0C4 /* PanelFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ACAD6E31BC5C2596500A3E0 /* PanelFixtures.swift */; };
+		514F823573B06D3C217B49BA /* PanelSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD2D625BA0AB89EFE7485C10 /* PanelSettingsPane.swift */; };
+		595DAD34B1732E2A8821BF81 /* PrivacySettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12C0AD61AE8E902D7C3491E /* PrivacySettingsPane.swift */; };
 		4356DCDC2DD23F77C1565C54 /* UserTyping.swift in Sources */ = {isa = PBXBuildFile; fileRef = B808E87D7BEDB8691A522F07 /* UserTyping.swift */; };
 		509E60444A2E4A263555E0A2 /* CardHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C847442BC89E902C642B2A26 /* CardHeader.swift */; };
 		D47BFC43DAF96A3CE51AA245 /* CardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E4FBF8A2A38474F8542A5F /* CardPanel.swift */; };
@@ -208,6 +213,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VelluneFeatureTests.swift; sourceTree = "<group>"; };
+		4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPanelUITests.swift; sourceTree = "<group>"; };
+		2ACAD6E31BC5C2596500A3E0 /* PanelFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelFixtures.swift; sourceTree = "<group>"; };
+		BD2D625BA0AB89EFE7485C10 /* PanelSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelSettingsPane.swift; sourceTree = "<group>"; };
+		E12C0AD61AE8E902D7C3491E /* PrivacySettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacySettingsPane.swift; sourceTree = "<group>"; };
 		B808E87D7BEDB8691A522F07 /* UserTyping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserTyping.swift; sourceTree = "<group>"; };
 		C847442BC89E902C642B2A26 /* CardHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardHeader.swift; sourceTree = "<group>"; };
 		33E4FBF8A2A38474F8542A5F /* CardPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPanel.swift; sourceTree = "<group>"; };
@@ -678,6 +688,7 @@
 		4E22737813B8CDB83C5261BF /* Cards */ = {
 			isa = PBXGroup;
 			children = (
+				2ACAD6E31BC5C2596500A3E0 /* PanelFixtures.swift */,
 				C847442BC89E902C642B2A26 /* CardHeader.swift */,
 				33E4FBF8A2A38474F8542A5F /* CardPanel.swift */,
 				B8A68DBB471414E74B0C15AF /* CardSurface.swift */,
@@ -764,6 +775,7 @@
 		DA0EE7B7204657830025FC60 /* VelluneUITests */ = {
 			isa = PBXGroup;
 			children = (
+				4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */,
 				DA0EE7B8204657830025FC60 /* VelluneUITests.swift */,
 			);
 			path = VelluneUITests;
@@ -772,6 +784,8 @@
 		DA181178247D150B00066D55 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				BD2D625BA0AB89EFE7485C10 /* PanelSettingsPane.swift */,
+				E12C0AD61AE8E902D7C3491E /* PrivacySettingsPane.swift */,
 				DA9C3C642C211B5F0056795D /* AdvancedSettingsPane.swift */,
 				DA740D782C21E6B0007B1A36 /* AdvancedSettings.strings */,
 				DA689FC32C1CF0F00009B887 /* AppearanceSettingsPane.swift */,
@@ -843,6 +857,7 @@
 		DA360DB11E3DF137005C6F6B /* VelluneTests */ = {
 			isa = PBXGroup;
 			children = (
+				F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */,
 				DA48AE852A5F0077006D4894 /* Fixtures */,
 				DA3CE7FF1E44A62500B3AA98 /* ClipboardTests.swift */,
 				CA110ED10000000000000002 /* CollectionSurroundingTests.swift */,
@@ -1188,6 +1203,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1D20647DDDD5CE7387FFD0AB /* CardPanelUITests.swift in Sources */,
 				DA0EE7B9204657830025FC60 /* VelluneUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1196,6 +1212,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4D68D91FA8243777324F5438 /* VelluneFeatureTests.swift in Sources */,
 				DAFE2DE9268A9B1B00990986 /* HistoryItemTests.swift in Sources */,
 				DA3CE8001E44A62500B3AA98 /* ClipboardTests.swift in Sources */,
 				4CB7148130897A9E00A357EC /* SharedStateTests.swift in Sources */,
@@ -1214,6 +1231,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				938BFF5B32568ECE051BC0C4 /* PanelFixtures.swift in Sources */,
+				514F823573B06D3C217B49BA /* PanelSettingsPane.swift in Sources */,
+				595DAD34B1732E2A8821BF81 /* PrivacySettingsPane.swift in Sources */,
 				4356DCDC2DD23F77C1565C54 /* UserTyping.swift in Sources */,
 				509E60444A2E4A263555E0A2 /* CardHeader.swift in Sources */,
 				D47BFC43DAF96A3CE51AA245 /* CardPanel.swift in Sources */,
