@@ -87,7 +87,8 @@ struct CardPanel: View {
               .padding(.horizontal, 14)
             }
           }
-          .scrollIndicators(.hidden)
+          .scrollIndicators(.never)
+          .scrollContentBackground(.hidden)
           .accessibilityIdentifier("card-history")
           .task(id: state.navigator.scrollTarget) {
             guard let id = state.navigator.scrollTarget else { return }
@@ -123,6 +124,7 @@ struct CardPanel: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Close preview"))
+        .accessibilityIdentifier("card-close-preview")
         ToolbarView()
       }
       if let item = state.navigator.leadHistoryItem {
@@ -191,11 +193,12 @@ private struct CardFooter: View {
     .padding(.horizontal, 20)
     .padding(.top, 3)
     .frame(height: 29)
+    .excludeFromWindowMovableByBackground()
   }
 
   private func iconButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Image(systemName: symbol).frame(width: 24, height: 23).font(.callout)
+      Image(systemName: symbol).frame(width: 24, height: 23).font(.callout).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text(title))

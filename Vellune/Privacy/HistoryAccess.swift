@@ -5,7 +5,15 @@ import LocalAuthentication
 @MainActor
 final class HistoryAccess {
   static let shared = HistoryAccess()
+  typealias Evaluation = @MainActor (LAContext, String) async throws -> Bool
   private var context: LAContext?
+  private let evaluate: Evaluation
+
+  init(evaluate: @escaping Evaluation = { request, reason in
+    try await request.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+  }) {
+    self.evaluate = evaluate
+  }
 
   var authenticating: Bool { context != nil }
 
@@ -22,7 +30,7 @@ final class HistoryAccess {
     }
     let reason = String(localized: "Unlock your Vellune history")
     do {
-      let allowed = try await request.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+      let allowed = try await evaluate(request, reason)
       return context === request && allowed
     } catch {
       return false

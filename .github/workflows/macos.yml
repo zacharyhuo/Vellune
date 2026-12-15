@@ -17,7 +17,7 @@ jobs:
   verify:
     name: Swift / macOS
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,6 +45,19 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  classic:
+    name: Classic list regression tests
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the original list and hotkeys
+        env:
+          UI_SUITE: VelluneUITests/VelluneUITests
+        run: Scripts/test-ui.sh
+
   package:
     name: Universal macOS preview
     if: github.event_name != 'pull_request'
@@ -66,7 +79,7 @@ jobs:
 
   release:
     name: Draft tagged release
-    needs: [verify, package]
+    needs: [verify, classic, package]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

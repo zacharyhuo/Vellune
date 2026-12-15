@@ -32,8 +32,9 @@ class VelluneUITests: XCTestCase {
   let image1 = NSImage(named: "NSAddTemplate")!
   let image2 = NSImage(named: "NSBluetoothTemplate")!
 
-  let file1 = URL.applicationSupportDirectory.appendingPathComponent("file1.txt")
-  let file2 = URL.applicationSupportDirectory.appendingPathComponent("file2.txt")
+  private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  private var file1: URL { folder.appendingPathComponent("file1.txt") }
+  private var file2: URL { folder.appendingPathComponent("file2.txt") }
 
   let rtf1 = NSAttributedString(string: "foo").rtf(
     from: NSRange(0...2),
@@ -62,8 +63,9 @@ class VelluneUITests: XCTestCase {
   override func setUp() async throws {
     try await super.setUp()
 
-    try? "Hello world".write(to: file1, atomically: true, encoding: .utf8)
-    try? "Hello world".write(to: file2, atomically: true, encoding: .utf8)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try "Hello world".write(to: file1, atomically: true, encoding: .utf8)
+    try "Hello world".write(to: file2, atomically: true, encoding: .utf8)
 
     app.launchArguments.append(contentsOf: ["enable-testing", "classic-panel"])
     setKeyboardShortcut("popup", keyCode: kVK_ANSI_C, modifiers: cmdKey | shiftKey)
@@ -80,6 +82,7 @@ class VelluneUITests: XCTestCase {
     try await super.tearDown()
 
     app.terminate()
+    try? FileManager.default.removeItem(at: folder)
   }
 
   func testPopupWithHotkey() throws {

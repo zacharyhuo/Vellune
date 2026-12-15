@@ -13,7 +13,8 @@ xcodebuild -project Vellune.xcodeproj -scheme Vellune \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build
 app="$derived/Build/Products/Release/Vellune.app"
 binary="$app/Contents/MacOS/Vellune"
-xcrun lipo -verify_arch arm64 x86_64 "$binary"
+xcrun lipo "$binary" -archs
+xcrun lipo "$binary" -verify_arch arm64 x86_64
 codesign --verify --strict --deep --verbose=2 "$app"
 version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
 archive="Vellune-$version-universal.zip"

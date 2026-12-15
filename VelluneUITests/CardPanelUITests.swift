@@ -17,8 +17,8 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["card-settings"].exists)
   }
 
-  private func capture(_ name: String) {
-    let shot = XCTAttachment(screenshot: panel.screenshot())
+  private func capture(_ name: String, element: XCUIElement? = nil) {
+    let shot = XCTAttachment(screenshot: (element ?? panel).screenshot())
     shot.name = "Vellune-" + name
     shot.lifetime = .keepAlways
     add(shot)
@@ -83,6 +83,7 @@ final class CardPanelUITests: XCTestCase {
     app.buttons["card-preview"].click()
     let close = app.buttons["card-close-preview"]
     XCTAssertTrue(close.waitForExistence(timeout: 3))
+    capture("preview")
     close.click()
     XCTAssertTrue(close.waitForNonExistence(timeout: 3))
     app.descendants(matching: .any)["card-clear"].firstMatch.click()
@@ -104,6 +105,46 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
     XCTAssertEqual(NSPasteboard.general.string(forType: .string),
                    "Locate the crescent just above the western horizon.")
+  }
+
+  func testPanelResizesInBothDirections() throws {
+    try launch("center")
+    let size = panel.frame.size
+    let right = panel.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+      .withOffset(CGVector(dx: -1, dy: 0))
+    right.click(forDuration: 0.3, thenDragTo: right.withOffset(CGVector(dx: -108, dy: 0)),
+                withVelocity: .slow, thenHoldForDuration: 0.2)
+    XCTAssertLessThan(panel.frame.width, size.width - 48)
+    let bottom = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
+      .withOffset(CGVector(dx: 0, dy: -1))
+    bottom.click(forDuration: 0.3, thenDragTo: bottom.withOffset(CGVector(dx: 0, dy: 80)),
+                 withVelocity: .slow, thenHoldForDuration: 0.2)
+    XCTAssertGreaterThan(panel.frame.height, size.height + 30)
+  }
+
+  func testSettingsEntryAndPrivacyOptions() throws {
+    try launch("center")
+    app.buttons["card-settings"].click()
+    let window = app.windows["vellune-settings"].firstMatch
+    XCTAssertTrue(window.waitForExistence(timeout: 5))
+    let toolbar = window.toolbars.firstMatch
+    XCTAssertTrue(toolbar.waitForExistence(timeout: 4))
+    let panelTab = toolbar.buttons["Panel"].firstMatch
+    XCTAssertTrue(panelTab.waitForExistence(timeout: 3))
+    panelTab.click()
+    XCTAssertTrue(window.descendants(matching: .any)["history-view-style"].firstMatch.waitForExistence(timeout: 4))
+    capture("settings-panel", element: window)
+    toolbar.buttons["Privacy"].firstMatch.click()
+    let lock = window.descendants(matching: .any)["require-unlock"].firstMatch
+    XCTAssertTrue(lock.waitForExistence(timeout: 4))
+    XCTAssertTrue(lock.isEnabled)
+    let keychain = window.descendants(matching: .any)["keychain-history"].firstMatch
+    XCTAssertTrue(keychain.exists)
+    // The fixture store is in-memory and must never be migrated.
+    XCTAssertFalse(keychain.isEnabled)
+    capture("settings-privacy", element: window)
+    toolbar.buttons["Ignore"].firstMatch.click()
+    XCTAssertTrue(window.descendants(matching: .any)["ignore-running-app"].firstMatch.waitForExistence(timeout: 4))
   }
 
   func testSelectionOrder() throws {

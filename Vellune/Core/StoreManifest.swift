@@ -25,7 +25,11 @@ nonisolated struct StoreManifest: Codable, Equatable, Sendable {
     let url = root.appendingPathComponent(name)
     if manager.fileExists(atPath: url.path) {
       let state = try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
-      guard state.active.id != state.retired?.id else { throw Failure.invalidTransition }
+      if let retired = state.retired {
+        guard state.active.id != retired.id, state.active.protected != retired.protected else {
+          throw Failure.invalidTransition
+        }
+      }
       return state
     }
     // A missing or unreadable manifest must never downgrade an existing store.

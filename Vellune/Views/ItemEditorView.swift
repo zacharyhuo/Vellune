@@ -204,7 +204,11 @@ struct ItemEditorView: View {
 
     let historyItem = item.item
     let stringType = NSPasteboard.PasteboardType.string.rawValue
+    let removed = historyItem.contents.filter { $0.type != stringType }
     historyItem.contents.removeAll { $0.type != stringType }
+    // Clearing a SwiftData relationship does not delete the detached rows.
+    // Retire old rich representations as part of the same save.
+    for content in removed { Storage.shared.context.delete(content) }
 
     if let index = historyItem.contents.firstIndex(where: {
       $0.type == stringType

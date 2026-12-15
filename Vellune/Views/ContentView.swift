@@ -22,15 +22,16 @@ struct ContentView: View {
         VisualEffectView()
       }
 
-      if useCards && !reduced {
-        LinearGradient(colors: [Color.accentColor.opacity(0.13), .primary.opacity(0.045)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-          .allowsHitTesting(false)
-      }
-
       KeyHandlingView(searchQuery: $appState.history.searchQuery, searchFocused: $searchFocused) {
         if useCards {
           CardPanel(searchFocused: $searchFocused, query: $appState.history.searchQuery)
+            .background {
+              // The system can choose a solid material. Keep the cards
+              // visually distinct even with Reduce Transparency enabled.
+              LinearGradient(colors: [Color.accentColor.opacity(0.10), Color.primary.opacity(0.065)],
+                             startPoint: .topLeading, endPoint: .bottomTrailing)
+              .allowsHitTesting(false)
+            }
         } else {
           classicPanel
         }

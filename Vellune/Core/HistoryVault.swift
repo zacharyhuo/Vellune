@@ -90,6 +90,7 @@ actor HistoryVault {
   private let directory: URL
   private var live: [UUID: Entry]?
   private var indexFile: UUID?
+  private var orderedAccounts: [UUID]?
   private var garbageAccounts = Set<String>()
   private var garbageFiles = Set<UUID>()
 
@@ -103,6 +104,7 @@ actor HistoryVault {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
                                              attributes: [.posixPermissions: 0o700])
     live = [:]
+    orderedAccounts = nil
     try save(records)
     guard try load() == records else { throw Failure.verificationFailed }
   }
@@ -121,8 +123,6 @@ actor HistoryVault {
       entries[record.id] = Entry(record: record, account: account, file: file)
       records.append(record)
     }
-    indexFile = file
-    live = entries
     // A crash can strand staged objects. Only collect after successful
     // authentication and decoding of the entire committed snapshot.
     let accounts = Set(index.accounts.map(\.uuidString) + [Self.indexAccount])
@@ -132,6 +132,9 @@ actor HistoryVault {
     let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
     garbageFiles = Set(names.compactMap(UUID.init(uuidString:))).subtracting(activeFiles)
     try collectGarbage()
+    indexFile = file
+    live = entries
+    orderedAccounts = index.accounts
     return records
   }
 
@@ -155,9 +158,14 @@ actor HistoryVault {
         updated[record.id] = entry
         ordered.append(entry.account)
       }
-      let file = try write(Index(accounts: ordered), account: Self.indexAccount)
-      if let indexFile { garbageFiles.insert(indexFile) }
-      indexFile = file
+      // Avoid rewriting the index on a redundant save, including the
+      // encrypted sidecar once a history grows beyond the inline limit.
+      if orderedAccounts != ordered {
+        let file = try write(Index(accounts: ordered), account: Self.indexAccount)
+        if let indexFile { garbageFiles.insert(indexFile) }
+        indexFile = file
+        orderedAccounts = ordered
+      }
     } catch {
       for entry in staged { retire(entry) }
       try? collectGarbage()
@@ -171,6 +179,8 @@ actor HistoryVault {
   /// Only for an abandoned migration or an already detached vault.
   func destroy() throws {
     live = nil
+    orderedAccounts = nil
+    indexFile = nil
     for account in try secrets.accounts() { try secrets.remove(account) }
     if FileManager.default.fileExists(atPath: directory.path) {
       try FileManager.default.removeItem(at: directory)

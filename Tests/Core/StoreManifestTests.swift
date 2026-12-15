@@ -36,3 +36,12 @@ import Testing
   try FileManager.default.removeItem(at: manifest)
   #expect(throws: StoreManifest.Failure.missingManifest) { try StoreManifest.open(in: root) }
 }
+
+@Test func sameModeMigrationJournalNeverAuthorizesCleanup() throws {
+  let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: root) }
+  let first = try StoreManifest.open(in: root)
+  let invalid = StoreManifest(active: first.active, retired: .init(id: UUID(), protected: first.active.protected))
+  try JSONEncoder().encode(invalid).write(to: root.appendingPathComponent("storage-v1.json"))
+  #expect(throws: StoreManifest.Failure.invalidTransition) { try StoreManifest.open(in: root) }
+}

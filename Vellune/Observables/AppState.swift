@@ -209,6 +209,7 @@ class AppState: Sendable {
     }
     settingsWindowController?.show()
     if let window = settingsWindowController?.window {
+      window.setAccessibilityIdentifier("vellune-settings")
       HistoryAccess.shared.protect(window)
       window.orderFrontRegardless()
     }

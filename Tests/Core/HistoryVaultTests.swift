@@ -69,6 +69,8 @@ private struct Fixture {
   let restored = try await reopened.load()
   #expect(restored == records)
   let oldWrites = fixture.store.writes
+  try await reopened.save(records)
+  #expect(fixture.store.writes == oldWrites)
   var edited = records[0]
   edited.pin = nil
   try await reopened.save([records[1], edited])

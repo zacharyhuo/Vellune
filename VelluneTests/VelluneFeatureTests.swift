@@ -141,6 +141,80 @@ extension SharedStateTests {
       #expect(written[1].string(forType: .string) == "Second")
     }
 
+    @Test func shortRecordsLiveInKeychainAndMissingIndexFailsClosed() async throws {
+      defer { cleanUp() }
+      let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let storage = Storage(root: root, temporary: false)
+      try await storage.prepare()
+      let entry = HistoryItem()
+      storage.context.insert(entry)
+      let note = "A short local note"
+      entry.title = note
+      entry.contents = [HistoryItemContent(type: "public.utf8-plain-text", value: Data(entry.title.utf8))]
+      storage.commitChanges()
+      try await storage.changeProtection()
+      let protected = try StoreManifest.open(in: root).active
+      let secrets = KeychainStore(id: protected.id)
+      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      let accounts = try secrets.accounts()
+      #expect(accounts.count == 2)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).isEmpty)
+      #expect(!accounts.contains { $0.contains(note) })
+      try secrets.remove("history-v1")
+
+      let inaccessible = Storage(root: root, temporary: false)
+      do {
+        try await inaccessible.prepare()
+        Issue.record("A protected profile with no index must refuse to record")
+      } catch HistoryVault.Failure.missing {
+        #expect(!inaccessible.canCapture && !inaccessible.ready)
+      }
+      #expect(try StoreManifest.open(in: root).active == protected)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).isEmpty)
+    }
+
+    @Test func unlockRunsForEachPresentationAndFailsClosed() async {
+      let saved = Defaults[.unlockWithTouchID]
+      defer {
+        Defaults[.unlockWithTouchID] = saved
+        cleanUp()
+      }
+      Defaults[.unlockWithTouchID] = false
+      var evaluations = 0
+      let access = HistoryAccess { _, _ in
+        evaluations += 1
+        if evaluations == 3 { throw CancellationError() }
+        return evaluations < 4
+      }
+      #expect(await access.authenticate())
+      #expect(evaluations == 0)
+      #expect(await access.authenticate(force: true))
+      Defaults[.unlockWithTouchID] = true
+      #expect(await access.authenticate())
+      #expect(!(await access.authenticate()))
+      #expect(!(await access.authenticate()))
+      #expect(evaluations == 4)
+      #expect(!access.authenticating)
+      #expect(!Storage.shared.isProtected)
+    }
+
+    @Test func cancelledUnlockCannotOpenThePanelFromALateReply() async {
+      defer { cleanUp() }
+      var pending: CheckedContinuation<Bool, Never>?
+      let access = HistoryAccess { _, _ in
+        await withCheckedContinuation { pending = $0 }
+      }
+      let request = Task { await access.authenticate(force: true) }
+      while pending == nil { await Task.yield() }
+      #expect(access.authenticating)
+      #expect(!(await access.authenticate(force: true)))
+      access.cancel()
+      pending?.resume(returning: true)
+      #expect(!(await request.value))
+      #expect(!access.authenticating)
+    }
+
     @Test func realKeychainMigrationAndReopen() async throws {
       defer { cleanUp() }
       let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
