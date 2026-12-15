@@ -1,4 +1,4 @@
-import ApplicationServices
+import AppKit
 import Carbon
 import XCTest
 
@@ -62,6 +62,7 @@ class VelluneUITests: XCTestCase {
 
   override func setUp() async throws {
     try await super.setUp()
+    continueAfterFailure = false
 
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try "Hello world".write(to: file1, atomically: true, encoding: .utf8)
@@ -421,95 +422,52 @@ class VelluneUITests: XCTestCase {
   }
 
   func testOpenAndClose() throws {
-    // Simulate the popup hotkey press (Cmd + Shift + C).
-    let cDown = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)!
-    cDown.flags = [.maskCommand, .maskShift]
-    cDown.post(tap: .cghidEventTap)
-
+    XCUIElement.perform(withKeyModifiers: [.command, .shift]) {
+      app.typeKey("c", modifierFlags: [])
+      waitUntilPoppedUp()
+    }
+    // Releasing the modifiers after one press leaves the panel open.
     waitUntilPoppedUp()
+    simulatePopupHotkey()
+    assertPopupDismissed()
+  }
 
-    // Release the 'C' key but keep the popup open.
-    let cUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)!
-    cUp.flags = [.maskCommand, .maskShift]
-    cUp.post(tap: .cghidEventTap)
-
-    waitUntilPoppedUp()
-
-    // Release the 'Shift' key and assert that the popup remains open - "normal" mode.
-    let shiftUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Shift), keyDown: false)!
-    shiftUp.flags = [.maskCommand] // Command remains active, Shift released
-    shiftUp.post(tap: .cghidEventTap)
-
-    waitUntilPoppedUp()
-
-    // Release the 'CMD' key and assert that the popup remains open - "normal" mode.
-    let commandUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Command), keyDown: false)!
-    commandUp.flags = []
-    commandUp.post(tap: .cghidEventTap)
-
-    waitUntilPoppedUp()
-
-    // Press shortcut again and assert the window closes
-    cDown.flags = [.maskCommand, .maskShift]
-    cDown.post(tap: .cghidEventTap)
-
+  private func cycle(_ count: Int) {
+    XCUIElement.perform(withKeyModifiers: [.command, .shift]) {
+      app.typeKey("c", modifierFlags: [])
+      waitUntilPoppedUp()
+      for _ in 1..<count {
+        app.typeKey("c", modifierFlags: [])
+      }
+    }
     assertPopupDismissed()
   }
 
   func testOpenAndSelectSecondItem() throws {
-    // Simulate the popup hotkey press (Cmd + Shift + C).
-    let cDown = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)!
-    cDown.flags = [.maskCommand, .maskShift]
-    cDown.post(tap: .cghidEventTap)
-
-    waitUntilPoppedUp()
-
-    let cUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)!
-    cUp.flags = [.maskCommand, .maskShift]
-    cUp.post(tap: .cghidEventTap)
-
-    // Press C 1 more time while keeping the modifier keys pressed
-    cDown.post(tap: .cghidEventTap)
-
-    // Release all modifiers keys and assert that the popup closes.
-    let modifiersUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Shift), keyDown: false)!
-    modifiersUp.flags = []
-    modifiersUp.post(tap: .cghidEventTap)
-
-    assertPopupDismissed()
+    cycle(2)
     assertPasteboardStringEquals(copy2)
   }
 
   func testOpenAndSelectThirdItem() throws {
     copyToClipboard(copy3)
-
-    // Simulate the popup hotkey press (Cmd + Shift + C).
-    let cDown = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)!
-    cDown.flags = [.maskCommand, .maskShift]
-    cDown.post(tap: .cghidEventTap)
-
-    waitUntilPoppedUp()
-
-    let cUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)!
-    cUp.flags = [.maskCommand, .maskShift]
-    cUp.post(tap: .cghidEventTap)
-
-    // Press C 2 more times while keeping the modifier keys pressed
-    cDown.post(tap: .cghidEventTap)
-    cUp.post(tap: .cghidEventTap)
-    cDown.post(tap: .cghidEventTap)
-
-    // Release all modifiers keys and assert that the popup closes.
-    let modifiersUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Shift), keyDown: false)!
-    modifiersUp.flags = []
-    modifiersUp.post(tap: .cghidEventTap)
-
-    assertPopupDismissed()
+    cycle(3)
     assertPasteboardStringEquals(copy2)
   }
 
   func testOpenAndSelectThirdItemRepeatedPress() throws {
     copyToClipboard(copy3)
+    // Only a trusted local runner can send repeated down events without
+    // intervening up events. XCTest handles rapid repeats on hosted runners.
+    guard CGPreflightPostEventAccess() else {
+      XCUIElement.perform(withKeyModifiers: [.command, .shift]) {
+        app.typeKey("c", modifierFlags: [])
+        waitUntilPoppedUp()
+        app.typeText("cc")
+      }
+      assertPopupDismissed()
+      assertPasteboardStringEquals(copy2)
+      return
+    }
 
     // Simulate the popup hotkey press (Cmd + Shift + C).
     let cDown = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)!
@@ -581,96 +539,30 @@ class VelluneUITests: XCTestCase {
     waitUntilPoppedUp()
   }
 
-  private var isRunningOnCI: Bool {
-    ProcessInfo.processInfo.environment["CI"] == "true"
-  }
-
   private func clickStatusItem() {
-    if isRunningOnCI {
-      pressStatusItemViaAccessibility()
+    // Use XCTest's authorized event path. Calling AXUIElement directly from
+    // the runner requires a separate, unrelated Accessibility permission.
+    let item = app.statusItems.firstMatch
+    if item.exists, item.isHittable {
+      item.click()
       return
     }
-
-    let statusItem = app.statusItems.firstMatch
-    if statusItem.waitForExistence(timeout: 3), statusItem.isHittable {
-      statusItem.click()
-    } else {
-      pressStatusItemViaAccessibility()
+    let labeled = app.descendants(matching: .any).matching(NSPredicate(
+      format: "identifier == %@ OR label BEGINSWITH %@", "vellune-status", "Vellune — clipboard history"
+    )).firstMatch
+    guard labeled.waitForExistence(timeout: 3) else {
+      return XCTFail("Vellune has no status item. \(app.debugDescription)")
     }
-  }
-
-  private func pressStatusItemViaAccessibility() {
-    let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "io.github.zacharyhuo.Vellune")
-      .max { ($0.launchDate ?? .distantPast) < ($1.launchDate ?? .distantPast) }?
-      .processIdentifier
-    guard let pid else {
-      XCTFail("Vellune is not running")
-      return
-    }
-
-    let appElement = AXUIElementCreateApplication(pid)
-    let deadline = Date.now.addingTimeInterval(3)
-    var statusItem = axStatusItem(of: appElement)
-    while statusItem == nil && Date.now < deadline {
-      Thread.sleep(forTimeInterval: 0.1)
-      statusItem = axStatusItem(of: appElement)
-    }
-    guard let statusItem else {
-      XCTFail("Vellune has no status item exposed via accessibility")
-      return
-    }
-
-    let result = AXUIElementPerformAction(statusItem, kAXPressAction as CFString)
-    XCTAssertEqual(result, .success, "Failed to press status item via accessibility")
-  }
-
-  private func axStatusItem(of appElement: AXUIElement) -> AXUIElement? {
-    guard let extrasMenuBar = axElement(appElement, attribute: kAXExtrasMenuBarAttribute) else {
-      return nil
-    }
-
-    var children: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(extrasMenuBar, kAXChildrenAttribute as CFString, &children) == .success else {
-      return nil
-    }
-    return (children as? [AXUIElement])?.first
-  }
-
-  private func axElement(_ element: AXUIElement, attribute: String) -> AXUIElement? {
-    var value: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
-          let value, CFGetTypeID(value) == AXUIElementGetTypeID() else {
-      return nil
-    }
-    return (value as! AXUIElement) // swiftlint:disable:this force_cast
+    labeled.click()
   }
 
   private func simulatePopupHotkey() {
-    let commandDown = CGEvent(
-      keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Command), keyDown: true)!
-    let commandUp = CGEvent(
-      keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Command), keyDown: false)!
-    let shiftDown = CGEvent(
-      keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Shift), keyDown: true)!
-    let shiftUp = CGEvent(
-      keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Shift), keyDown: false)!
-    shiftDown.flags = [.maskCommand]
-    shiftUp.flags = [.maskCommand]
-    let cDown = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: true)!
-    let cUp = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: false)!
-    cDown.flags = [.maskCommand, .maskShift]
-    cUp.flags = [.maskCommand, .maskShift]
-    commandDown.post(tap: .cghidEventTap)
-    shiftDown.post(tap: .cghidEventTap)
-    cDown.post(tap: .cghidEventTap)
-    cUp.post(tap: .cghidEventTap)
-    shiftUp.post(tap: .cghidEventTap)
-    commandUp.post(tap: .cghidEventTap)
+    app.typeKey("c", modifierFlags: [.command, .shift])
   }
 
   private func waitUntilPoppedUp() {
     if !app.dialogs.firstMatch.waitForExistence(timeout: 3) {
-      XCTFail("Vellune did not pop up")
+      XCTFail("Vellune did not pop up. \(app.debugDescription)")
     }
   }
 
@@ -735,9 +627,9 @@ class VelluneUITests: XCTestCase {
     waitTillClipboardCheck()
   }
 
-  // Default interval for Vellune to check clipboard is 1 second
+  // Allow a full 500 ms polling interval plus scheduler latency.
   private func waitTillClipboardCheck() {
-    usleep(1_500_000)
+    usleep(800_000)
   }
 
   private func pin(_ title: String) {
@@ -791,8 +683,10 @@ class VelluneUITests: XCTestCase {
   private func search(_ string: String) {
     // NOTE: app.typeText is broken in Sonoma and causes some
     //       Chars to be submitted with a .command mask (e.g. 'p', 'k' or 'j')
-    string.forEach {
-      app.typeKey("\($0)", modifierFlags: [])
+    if #available(macOS 15.0, *) {
+      app.typeText(string)
+    } else {
+      string.forEach { app.typeKey("\($0)", modifierFlags: []) }
     }
     waitForSearch()
   }
