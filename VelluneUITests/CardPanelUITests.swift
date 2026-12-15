@@ -69,6 +69,14 @@ final class CardPanelUITests: XCTestCase {
     capture("dark-zh")
     XCTAssertTrue(app.buttons["card-pause"].exists)
     XCTAssertTrue(app.buttons["card-quit"].exists)
+    let window = openSettings()
+    selectPane("面板")
+    XCTAssertTrue(window.buttons["重置尺寸"].firstMatch.waitForExistence(timeout: 4), window.debugDescription)
+    capture("zh-panel", element: window)
+    selectPane("隐私")
+    let lock = window.descendants(matching: .any)["require-unlock"].firstMatch
+    XCTAssertTrue(lock.waitForExistence(timeout: 4), window.debugDescription)
+    capture("zh-privacy", element: window)
   }
 
   func testPausePreviewAndClear() throws {

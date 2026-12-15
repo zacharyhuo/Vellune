@@ -1,9 +1,8 @@
 "Title" = "";
 "TurnOff" = "";
 "TurnOffDescription" = "";
-"TurnOffShellScript" = "";
+"CopyDataComment" = "copiar les dades";
 "TurnOffViaMenuIconDescription" = "";
-"TurnOffNextShellScript" = "";
 "ClearHistoryOnQuit" = "";
 "ClearHistoryOnQuitTooltip" = "";
 "ClearSystemClipboard" = "";

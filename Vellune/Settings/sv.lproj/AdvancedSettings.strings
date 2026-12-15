@@ -1,9 +1,8 @@
 "Title" = "Avancerad";
 "TurnOff" = "";
 "TurnOffDescription" = "";
-"TurnOffShellScript" = "";
+"CopyDataComment" = "kopiera data";
 "TurnOffViaMenuIconDescription" = "";
-"TurnOffNextShellScript" = "";
 "ClearHistoryOnQuit" = "";
 "ClearHistoryOnQuitTooltip" = "";
 "ClearSystemClipboard" = "";

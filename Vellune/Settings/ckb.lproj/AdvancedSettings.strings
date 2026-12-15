@@ -1,9 +1,8 @@
 "Title" = "پێشکەوتوو";
 "TurnOff" = "ناچالاککردن";
 "TurnOffDescription" = "پشتگوێخستنی کاتیی هەموو کۆپییە نوێیەکان.\nئەگەری هەیە ئەمە بەشێوەی پرۆگرامی بەکاربهێنیت و بەرنامەکە ناچالاک بکەیت لەکati کۆپیکردنی داتای هەستیاردا.";
-"TurnOffShellScript" = "defaults write io.github.zacharyhuo.Vellune ignoreEvents true\n# داتا کۆپی بکە\ndefaults write io.github.zacharyhuo.Vellune ignoreEvents false";
+"CopyDataComment" = "داتا کۆپی بکە";
 "TurnOffViaMenuIconDescription" = "هەروەها دەتوانیت کلیک لەسەر ئایکۆنی مێنوەکە بکەیت بە داگرتنی دوگمەی ⌥.\nبۆ پشتگوێخستنی تەنها کۆپیی داهاتوو، کلیک بکە لەگەڵ داگرتنی ⌥⇧.";
-"TurnOffNextShellScript" = "defaults write io.github.zacharyhuo.Vellune ignoreOnlyNextEvent true\n# داتا کۆپی بکە";
 "ClearHistoryOnQuit" = "سڕینەوەی مێژوو لەکاتی داخستندا";
 "ClearHistoryOnQuitTooltip" = "بەشێوەیەکی خۆکارانە هەموو ئایتەمە نەچەسپێنراوەکان لادەبات پێش داخستنی بەرنامەکە.";
 "ClearSystemClipboard" = "سڕینەوەی کلیپبۆردی سیستەمیش";

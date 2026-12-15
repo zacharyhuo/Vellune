@@ -3,6 +3,8 @@ import Defaults
 
 struct AdvancedSettingsPane: View {
   @Default(.ignoreEvents) private var paused
+  private let domain = Bundle.main.bundleIdentifier ?? "io.github.zacharyhuo.Vellune"
+  private let copyComment = NSLocalizedString("CopyDataComment", tableName: "AdvancedSettings", comment: "")
 
   var body: some View {
     VStack(alignment: .leading) {
@@ -13,7 +15,13 @@ struct AdvancedSettingsPane: View {
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.gray)
         .controlSize(.small)
-      Text("TurnOffShellScript", tableName: "AdvancedSettings")
+      // Commands are literal shell syntax. Only the comment can be translated.
+      Text(verbatim: """
+        defaults write \(domain) ignoreEvents -bool true
+        # \(copyComment)
+        defaults write \(domain) ignoreEvents -bool false
+        """)
+        .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.gray)
         .font(.system(size: 11, design: .monospaced))
@@ -23,7 +31,8 @@ struct AdvancedSettingsPane: View {
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.gray)
         .controlSize(.small)
-      Text("TurnOffNextShellScript", tableName: "AdvancedSettings")
+      Text(verbatim: "defaults write \(domain) ignoreOnlyNextEvent -bool true")
+        .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.gray)
         .font(.system(size: 11, design: .monospaced))

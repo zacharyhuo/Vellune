@@ -1,7 +1,6 @@
 "Title" = "Прасунутыя";
 "TurnOff" = "Выключыць";
-"TurnOffShellScript" = "defaults write io.github.zacharyhuo.Vellune ignoreEvents true\n# капіяваць дадзеныя\ndefaults write io.github.zacharyhuo.Vellune ignoreEvents false";
-"TurnOffNextShellScript" = "defaults write io.github.zacharyhuo.Vellune ignoreOnlyNextEvent true\n# капіяваць дадзеныя";
+"CopyDataComment" = "капіяваць дадзеныя";
 "ClearHistoryOnQuit" = "Ачысціць гісторыю пры зачыненні";
 "ClearSystemClipboard" = "Таксама ачысціць сістэмны буфер абмену";
 "ClearSystemClipboardTooltip" = "Калі гэты параметр улучаны, ачыстка гісторыі таксама ачысціць бягучы сістэмны буфер абмену.";
