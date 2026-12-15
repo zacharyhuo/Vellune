@@ -234,12 +234,14 @@ class Clipboard {
     }
 
     let items = pasteboard.pasteboardItems ?? []
-    // A single concealed item makes the entire multi-item copy ineligible.
+    // A multi-item copy may carry the same content in different formats.
+    // Reject the whole group before extracting payloads if any item is private.
     let excludedTypes = ignoredTypes.union(Defaults[.ignoredPasteboardTypes].map { NSPasteboard.PasteboardType($0) })
     guard items.allSatisfy({ item in
       Set(item.types).isDisjoint(with: excludedTypes) &&
         policy.permits(foreground: app, declared: item.string(forType: .source))
     }) else { return }
+    guard !items.contains(where: { shouldIgnore($0) }) else { return }
 
     // Some applications (BBEdit, Edge) add 2 items to pasteboard when copying
     // so it's better to merge all data into a single record.
@@ -249,10 +251,6 @@ class Clipboard {
     items.forEach({ item in
       var types = Set(item.types)
       if types.contains(.string) && isEmptyString(item) && !richText(item) {
-        return
-      }
-
-      if shouldIgnore(item) {
         return
       }
 

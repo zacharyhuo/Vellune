@@ -6,7 +6,7 @@ Vellune runs in the macOS App Sandbox. It starts with a local SwiftData history,
 
 The app watches the change counter of the general pasteboard. It checks the frontmost app, plus any app identifiers declared on the pasteboard. In **Settings → Ignore → Applications**, an excluded source takes precedence. In allowlist mode, the foreground source must be known and every supplied identifier must be on the list.
 
-Vellune discards pending changes when an excluded application loses focus. It checks for ignored types across the entire copy, including multi-item writes, and skips items whose plain text matches an ignore expression. It also checks for another pasteboard write before accepting the copy. Markers for concealed, transient and automatically generated content are always ignored.
+Vellune discards pending changes when an excluded application loses focus. An ignored type or a match against an item's plain text excludes the whole copy, including any alternate representations in other items. Vellune checks for another pasteboard write before accepting the copy. Markers for concealed, transient and automatically generated content are always ignored.
 
 macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Use the ignore-type controls when a producer supplies a dedicated type. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
 

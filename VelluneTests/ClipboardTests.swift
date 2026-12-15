@@ -216,6 +216,28 @@ extension SharedStateTests {
       #expect(count == 1)
     }
 
+    @Test("A private item excludes the entire multi-item write, including alternative formats")
+    func excludeWholeCopy() {
+      let original = Defaults[.ignoreRegexp]
+      defer { Defaults[.ignoreRegexp] = original }
+      Defaults[.ignoreRegexp] = ["^private"]
+      Defaults[.ignoredApps] = ["org.example.private"]
+      var count = 0
+      clipboard.onNewCopy { _ in count += 1 }
+      for marker in ["pattern", "source", "concealed"] {
+        let other = NSPasteboardItem()
+        other.setData(image.tiffRepresentation!, forType: .tiff)
+        let item = NSPasteboardItem()
+        item.setString(marker == "pattern" ? "private" : "sample", forType: .string)
+        if marker == "source" { item.setString("Org.Example.Private", forType: .source) }
+        if marker == "concealed" { item.setString("", forType: .concealed) }
+        pasteboard.clearContents()
+        #expect(pasteboard.writeObjects([other, item]))
+        clipboard.checkForChangesInPasteboard()
+        #expect(count == 0)
+      }
+    }
+
     @Test("Ignore transient types")
     func ignoreTransientTypes() async throws {
       let copies = try await waitForCopies(expectingCopy: false, after: {
