@@ -19,13 +19,13 @@ body:
   - type: input
     attributes:
       label: Vellune Version (see 'About' window)
-      placeholder: e.g. 0.29.0
+      placeholder: e.g. 0.1.0
     validations:
       required: false
   - type: input
     attributes:
       label: macOS Version
-      placeholder: e.g. 13.5.2
+      placeholder: e.g. 26.0
     validations:
       required: false
   - type: textarea
@@ -46,8 +46,8 @@ body:
     attributes:
       label: Steps to Reproduce
       description: |
-        Provide the steps to consistently reproduce the issue. If possible, record a screen video
-        demonstrating the problem using QuickTime.app.
+        Provide the steps to consistently reproduce the issue. Use fictional data.
+        Remove private clipboard entries and unrelated windows from recordings.
       placeholder: |
         1. Navigate to …
         2. Click on …

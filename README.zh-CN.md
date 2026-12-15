@@ -1,161 +1,64 @@
-> [!WARNING]
-> **警惕仿冒 Maccy 的虚假网站。** 恶意网站（例如 `maccyapp.net` 和 `maccyapp.com`）会分发伪装成 Maccy 的恶意软件。[**maccy.app**](https://maccy.app) 是**唯一**官方网站。
+<p align="center"><img src="Artwork/Vellune.png" width="96" height="96" alt="Vellune"></p>
+<h1 align="center">Vellune</h1>
+<p align="center">随手复制，随时找回。为 macOS 设计的原生剪贴板管理器。</p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/privacy.md">隐私与存储</a> · <a href="docs/acceptance.md">测试与验收</a> · <a href="LICENSE">MIT 许可</a></p>
 
-<img width="128px" src="https://maccy.app/img/maccy/Logo.png" alt="Logo" />
+[![macOS 构建和测试](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml)
 
-# [Maccy](https://maccy.app)
+按 **⇧⌘C**，直接输入关键词。按 **回车** 复制选中项，按 **⌥回车** 粘贴到之前的应用。Vellune 基于 [Maccy](https://github.com/p0deje/Maccy) 开发，用 SwiftUI 和 AppKit 实现，历史记录保存在这台 Mac 上。
 
-[English](./README.md) | 简体中文
+<!-- panel-image -->
 
-[![Downloads](https://img.shields.io/github/downloads/p0deje/Maccy/total.svg)](https://github.com/p0deje/Maccy/releases/latest)
-[![Build Status](https://img.shields.io/bitrise/716921b669780314/master?token=3pMiCb5dpFzlO-7jTYtO3Q)](https://app.bitrise.io/app/716921b669780314)
+## 让面板适应你的习惯
 
-Maccy 是一款轻量级的 macOS 剪贴板管理器。它会保存你的复制历史，让你快速浏览、搜索并再次使用之前复制过的内容。
+- 在 **面板** 中选择从屏幕中央淡入、从顶部或底部滑出的横排卡片、从左右两侧滑出的竖排卡片，或切回经典列表。拖动边缘即可调整大小。面板和卡片共用液态玻璃开关，默认开启。macOS 26 使用原生 Liquid Glass，macOS 14 和 15 使用系统材质，并尊重“减弱动态效果”和“降低透明度”。
+- 搜索支持精确、模糊、正则和混合模式，可按文本、链接、图片、文件及固定项目筛选。图片文字由系统 Vision 在本地识别。卡片显示来源应用与图标、复制时间、内容类型和可用快捷键。
+- **忽略** 中保留了应用排除列表、仅允许指定应用、忽略剪贴板类型和正则表达式。默认跳过标记为保密、临时或自动生成的内容。[复制来源识别有局限](docs/privacy.md#capture)，处理敏感信息时也可暂停记录。
+- **隐私** 中可独立开启触控 ID 或 Mac 密码验证、钥匙串存储、系统支持的截屏隐藏，以及两个定时清理选项。上述功能默认均关闭。
+- 开启 **面板 → 多选批量粘贴** 后，按选择顺序用换行、空格、制表符或空分隔符拼接文本。文件和混合内容使用系统多项目剪贴板，接收应用决定能读取哪些项目。
+- 开启 **面板 → 模拟输入** 后，可将文本用 Unicode 键盘事件送入之前的应用，系统剪贴板保持不变。需要辅助功能权限。切换应用、开启安全输入或按下修饰键会中断发送。
 
-Maccy 支持 macOS Sonoma 14 及更高版本。
+## 默认快捷键
 
-<!-- vim-markdown-toc GFM -->
+| 按键或操作 | 功能 |
+| --- | --- |
+| ⇧⌘C | 打开或关闭面板 |
+| ← / → 或 ↑ / ↓ | 沿卡片排列方向移动 |
+| ⌘1 到 ⌘9 | 选取对应编号的结果 |
+| 回车 / ⌥回车 / ⇧⌥回车 | 复制 / 粘贴 / 粘贴纯文本 |
+| ⌥P / ⌥Delete | 固定或取消固定 / 删除选中项 |
+| ⌃空格 | 切换预览 |
+| ⌘点按或 ⇧ 加方向键 | 多选，需在面板设置中开启 |
+| ⌃回车 | 模拟输入选中文本，需在面板设置中开启 |
+| ⌥点按 / ⇧⌥点按菜单栏图标 | 暂停或继续记录 / 跳过下一次复制 |
+| 按住 ⇧ 点按废纸篓 | 清除包括固定项在内的全部历史，遵循确认设置 |
 
-* [功能特性](#功能特性)
-* [安装](#安装)
-* [使用方法](#使用方法)
-* [进阶用法](#进阶用法)
-  * [忽略复制内容](#忽略复制内容)
-  * [忽略自定义复制类型](#忽略自定义复制类型)
-  * [加快剪贴板检查间隔](#加快剪贴板检查间隔)
-* [常见问题](#常见问题)
-  * [在历史记录中选择项目后为什么没有自动粘贴？](#在历史记录中选择项目后为什么没有自动粘贴)
-  * [设置打开 Maccy 的快捷键时，提示该快捷键已被某项系统设置占用怎么办？](#设置打开-maccy-的快捷键时提示该快捷键已被某项系统设置占用怎么办)
-  * [如何恢复被隐藏的底部菜单？](#如何恢复被隐藏的底部菜单)
-  * [如何忽略来自通用剪贴板的复制内容？](#如何忽略来自通用剪贴板的复制内容)
-  * [快捷键在密码输入框中失效了，该如何解决？](#快捷键在密码输入框中失效了该如何解决)
-* [多语言翻译](#多语言翻译)
-* [开发初衷](#开发初衷)
-* [许可证](#许可证)
+在 **通用** 中更改快捷键和默认动作。右键点按卡片可以编辑、预览、粘贴或管理固定项。面板右上角从左到右依次为清除历史、设置、暂停或继续记录、退出。
 
-<!-- vim-markdown-toc -->
+## 构建与运行
 
-## 功能特性
+支持 **macOS 14 及以上版本**，兼容 Apple 芯片与 Intel Mac。目前是开发预览版。CI 构建使用临时签名，未经 Apple 公证，下载后可能受系统安全策略限制。建议使用固定的签名身份在本机构建，特别是准备使用钥匙串时。
 
-* 轻量且快速
-* 键盘优先
-* 安全与隐私
-* 原生界面
-* 开源免费
+1. 下载[源码压缩包](https://github.com/zacharyhuo/Vellune/archive/refs/heads/main.zip)，或用支持 SHA-256 仓库的新版 Git 克隆。
+2. 用 Xcode 26.6 或更高版本打开 `Vellune.xcodeproj`，选择 Vellune 和 My Mac。在签名设置中选择自己的开发团队或 Sign to Run Locally，运行项目。
+3. 点击菜单栏的叠层图标。建议先在 **忽略** 中排除密码管理器等敏感应用。直接粘贴或模拟输入需要辅助功能授权，请只授权给自己信任的构建。
 
-## 安装
+运行 `Scripts/package.sh` 可以生成通用程序。脚本验证两种架构和签名，并在 `dist/` 输出 ZIP 和 SHA-256 校验文件。[macOS 工作流](.github/workflows/macos.yml) 在分支推送后生成预览构建，为版本标签创建发布草稿。校验和只能帮助验证文件完整性，无法证明发布者身份。
 
-从 [releases](https://github.com/p0deje/Maccy/releases/latest) 页面下载最新版本，或使用 [Homebrew](https://brew.sh/) 安装：
+## 隐私与常见问题
 
-```sh
-brew install maccy
-```
+**会导入或修改已有的 Maccy 数据吗？** Vellune 使用独立的应用标识和数据目录。原有 Maccy 的设置和历史保持原样。若快捷键冲突，退出其中一款或修改快捷键即可。
 
-## 使用方法
+**开启触控 ID 后历史是否已加密？** 身份验证负责打开面板、受保护的设置入口和快捷指令。需要保护落盘内容时请另行开启钥匙串存储。小记录直接存入登录钥匙串，大记录用独立的 AES-256-GCM 密钥加密，密钥存于钥匙串。系统剪贴板中的当前内容仍受 macOS 自身权限规则管理。
 
-1. 按下 <kbd>SHIFT (⇧)</kbd> + <kbd>COMMAND (⌘)</kbd> + <kbd>C</kbd> 弹出 Maccy，或点击菜单栏中的图标。
-2. 输入你想查找的内容。
-3. 要选中并复制历史记录中的某个项目，按 <kbd>ENTER</kbd>、点击该项目，或使用 <kbd>COMMAND (⌘)</kbd> + `n` 快捷键。
-4. 要选中历史记录项目并直接粘贴，按 <kbd>OPTION (⌥)</kbd> + <kbd>ENTER</kbd>、<kbd>OPTION (⌥)</kbd> + <kbd>CLICK</kbd> 点击该项目，或使用 <kbd>OPTION (⌥)</kbd> + `n` 快捷键。
-5. 要选中历史记录项目并以纯文本（无格式）粘贴，按 <kbd>OPTION (⌥)</kbd> + <kbd>SHIFT (⇧)</kbd> + <kbd>ENTER</kbd>、<kbd>OPTION (⌥)</kbd> + <kbd>SHIFT (⇧)</kbd> + <kbd>CLICK</kbd> 点击该项目，或使用 <kbd>OPTION (⌥)</kbd> + <kbd>SHIFT (⇧)</kbd> + `n` 快捷键。
-6. 要删除某条历史记录，按 <kbd>OPTION (⌥)</kbd> + <kbd>DELETE (⌫)</kbd>。
-7. 要查看历史记录项的完整文本，将鼠标悬停等待几秒即可显示提示框。
-8. 要将历史记录项置顶（固定在列表顶部），按 <kbd>OPTION (⌥)</kbd> + <kbd>P</kbd>。该项目会移至顶部，并分配一个随机但永久的快捷键。再次按 <kbd>OPTION (⌥)</kbd> + <kbd>P</kbd> 可取消置顶。
-9. 要清除所有未置顶的项目，在菜单中选择 _清除_（_Clear_），或按 <kbd>OPTION (⌥)</kbd> + <kbd>COMMAND (⌘)</kbd> + <kbd>DELETE (⌫)</kbd>。要清除包括已置顶在内的全部项目，按住 <kbd>OPTION (⌥)</kbd> 并在菜单中选择 _清除_，或按 <kbd>SHIFT (⇧)</kbd> + <kbd>OPTION (⌥)</kbd> + <kbd>COMMAND (⌘)</kbd> + <kbd>DELETE (⌫)</kbd>。
-10. 要暂停 Maccy 并忽略新复制的内容，按住 <kbd>OPTION (⌥)</kbd> 点击菜单栏图标。
-11. 要仅忽略下一次复制，按住 <kbd>OPTION (⌥)</kbd> + <kbd>SHIFT (⇧)</kbd> 点击菜单栏图标。
-12. 要自定义行为，打开“偏好设置…”（Preferences…）窗口，或按 <kbd>COMMAND (⌘)</kbd> + <kbd>,</kbd>。
+**定时清理会误删新复制的内容吗？** 系统剪贴板计时器只针对本次运行期间记录的那次复制，写入计数变化后旧计时器失效。历史清理按最后复制时间计算，保留固定项。启用历史清理时，已到期项目会立即移除。
 
-## 进阶用法
+**屏幕共享时一定能隐藏吗？** 部分现代录屏软件使用 ScreenCaptureKit，可能忽略窗口共享限制。分享屏幕前请关闭包含敏感内容的面板。更多说明见[隐私与存储](docs/privacy.md)。
 
-### 忽略复制内容
+**会联网吗？** 没有遥测、账号或应用内云同步。手动检查更新或主动开启自动检查后，会从 GitHub 请求公开版本信息，下载由用户自行发起。
 
-你可以让 Maccy 忽略所有新复制的项目：
+## 开发与致谢
 
-```sh
-defaults write org.p0deje.Maccy ignoreEvents true # 默认为 false
-```
+`swift test` 可运行布局、策略和加密存储的跨平台测试。原生测试、UI 自动化和硬件检查请见[验收指南](docs/acceptance.md)。[提交问题](https://github.com/zacharyhuo/Vellune/issues)时请使用虚构样本，避免上传真实剪贴板、数据库、钥匙串或未脱敏日志。
 
-这在你需要走流程复制敏感数据时非常有用。可以先将 `ignoreEvents` 设为 `true`，复制完数据后再改回 `false`。
-
-你也可以按住 <kbd>OPTION (⌥)</kbd> 点击菜单栏图标。若只想忽略下一次复制，按住 <kbd>OPTION (⌥)</kbd> + <kbd>SHIFT (⇧)</kbd> 点击即可。
-
-### 忽略自定义复制类型
-
-默认情况下，Maccy 会忽略被视为机密或临时性的特定复制类型。默认列表始终包含以下类型：
-
-* `org.nspasteboard.TransientType`
-* `org.nspasteboard.ConcealedType`
-* `org.nspasteboard.AutoGeneratedType`
-
-此外，默认配置还包含以下类型，但你可以删除或覆盖它们：
-
-* `com.agilebits.onepassword`
-* `com.typeit4me.clipping`
-* `de.petermaurer.TransientPasteboardType`
-* `Pasteboard generator type`
-* `net.antelle.keeweb`
-
-你可以在设置中添加其他自定义类型。要查看某个应用使用了哪些自定义类型，可以使用免费工具 [Pasteboard-Viewer](https://github.com/sindresorhus/Pasteboard-Viewer)。下载并打开该应用后，在你想忽略的应用中复制一些内容，然后在左侧边栏查看对应的自定义类型。[这里有一个用该方法忽略 Adobe InDesign 的示例](https://github.com/p0deje/Maccy/issues/125)。
-
-### 加快剪贴板检查间隔
-
-默认情况下，Maccy 每 500 毫秒检查一次剪贴板，这对大多数用户来说已经足够。如果你想加快检查频率，可以通过 `defaults` 命令修改：
-
-```sh
-defaults write org.p0deje.Maccy clipboardCheckInterval 0.1 # 100 毫秒
-```
-
-## 常见问题
-
-### 在历史记录中选择项目后为什么没有自动粘贴？
-
-1. 请确保已在“偏好设置”中开启“自动粘贴”（Paste automatically）。
-2. 请确保已将“Maccy”添加到“系统设置” -> “隐私与安全性” -> “辅助功能”中。
-
-### 设置打开 Maccy 的快捷键时，提示该快捷键已被某项系统设置占用怎么办？
-
-1. 打开“系统设置” -> “键盘” -> “键盘快捷键”。
-2. 找到占用该快捷键的位置。例如，“转换文本为简体中文”（Convert text to simplified Chinese）位于“服务” -> “文本”下。
-3. 停用该快捷键或移除已分配的组合键（[截图参考](https://github.com/p0deje/Maccy/assets/576152/446719e6-c3e5-4eb0-95fb-5a811066487f)）。
-4. 重启 Maccy。
-5. 在 Maccy 设置中重新分配快捷键。
-
-### 如何恢复被隐藏的底部菜单？
-
-1. 打开 Maccy 窗口。
-2. 按 <kbd>COMMAND (⌘)</kbd> + <kbd>,</kbd> 打开偏好设置。
-3. 在“外观”（Appearance）部分启用“显示底部菜单”。
-
-如果由于某种原因无法生效，请在“终端”中运行以下命令：
-
-```sh
-defaults write org.p0deje.Maccy showFooter 1
-```
-
-### 如何忽略来自[通用剪贴板](https://support.apple.com/en-us/102430)的复制内容？
-
-1. 打开“偏好设置” -> “忽略” -> “忽略剪贴板类型”。
-2. 添加 `com.apple.is-remote-clipboard`。
-
-### 快捷键在密码输入框中失效了，该如何解决？
-
-如果你的快捷键会输入字符（例如 `Option+C` → “ç”），macOS 的安全机制可能会在密码框中拦截它。可以使用 [Karabiner-Elements](https://karabiner-elements.pqrs.org/) 将快捷键重新映射为其他组合，如 `Cmd+Shift+C`。[查看详细解决方案](docs/keyboard-shortcut-password-fields.md)。
-
-## 多语言翻译
-
-应用内界面的翻译托管在 [Weblate](https://hosted.weblate.org/engage/maccy/)。
-你可以通过它为现有翻译提交改进建议，或为应用添加新的语言本地化。
-
-[![Translation status](https://hosted.weblate.org/widget/maccy/multi-auto.svg)](https://hosted.weblate.org/engage/maccy/)
-
-## 开发初衷
-
-市面上已经有几十款类似的剪贴板应用，为什么还要再造一个？
-多年前从 Linux 迁移到 macOS 后，我一直想找一款像 [Parcellite](http://parcellite.sourceforge.net) 一样免费又简单的剪贴板管理器，但始终没找到。于是我决定自己写一个。
-
-同时，我也希望借此学习 Swift 并熟悉 macOS 应用开发。
-
-## 许可证
-
-[MIT](./LICENSE)
+Vellune 的名字取自 *vellum*（书写用的羊皮纸）和 *lune*（月亮）。项目基于 Alex Rodionov 及贡献者的 Maccy 独立开发，沿用 [MIT 许可](LICENSE)。上游基线为 [4f633766](https://github.com/p0deje/Maccy/commit/4f63376667ef8f104f3e211d615551b1983df0ef)。导入时保留源码和作者历史，转换到 SHA-256 仓库后提交标识改变，原提交签名无法保留。[Deck](https://github.com/yuzeguitarist/Deck) 仅用于功能参考，项目中没有使用其源码和美术资源。

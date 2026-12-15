@@ -1,0 +1,52 @@
+# What Vellune can protect
+
+Vellune runs in the macOS App Sandbox. It starts with a local SwiftData history, a limit of 200 unpinned items and both expiration timers off. It uses its own bundle identifier, `io.github.zacharyhuo.Vellune`. It does not import another clipboard manager’s preferences or history.
+
+## Capture
+
+The app watches the change counter of the general pasteboard. It checks the frontmost app, plus any app identifiers declared on the pasteboard. In **Settings → Ignore → Applications**, an excluded source takes precedence. In allowlist mode, the foreground source must be known and every supplied identifier must be on the list.
+
+Vellune discards pending changes when an excluded application loses focus. It checks for ignored types across the entire copy, including multi-item writes, and skips items whose plain text matches an ignore expression. It also checks for another pasteboard write before accepting the copy. Markers for concealed, transient and automatically generated content are always ignored.
+
+macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Use the ignore-type controls when a producer supplies a dedicated type. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
+
+## Local storage
+
+By default, history is stored in a SwiftData database in the sandbox's Application Support directory. In a normal sandboxed installation the root is under `~/Library/Containers/io.github.zacharyhuo.Vellune/Data/Library/Application Support/Vellune/`. Preferences such as the app list, keyboard shortcuts, pin ordering and display choices use user defaults. They remain outside the encrypted history.
+
+Enabling **Privacy → Store history in the login Keychain** changes the storage backend.
+
+- SwiftData then runs in memory. Small serialized records of up to 3,000 bytes live in nonsynchronizing generic password items in the login Keychain. Account names and on-disk object names use opaque identifiers.
+- Larger records, including images and large indexes, are sealed locally with AES-256-GCM. Each immutable object has a fresh random key held in Keychain. Authentication binds it to the expected account. Files contain ciphertext, a nonce and an authentication tag. Their number, size and modification times can be visible.
+- Changes are written before replacing the Keychain index. The previous index remains authoritative until the switch. A successful load reclaims abandoned objects. An unavailable Keychain, missing object or invalid authentication tag stops loading. Resolve the problem and retry.
+- Changing modes pauses recording, stages a copy and reads it back before switching. The old store is retired after verification. If cleanup fails, Privacy shows a retry action. Existing backups, snapshots and data already exported to other apps cannot be erased by the switch.
+
+Keychain access depends on the macOS account and application signing identity. A different build can prompt for access or lose access entirely. Verify the identity before approving a prompt. For important pinned items, test with disposable content first. Keep the same trusted signature across upgrades. Removing the app can leave Keychain items behind. To remove the vault while retaining the app, clear all items including pins, disable Keychain storage and confirm that cleanup has completed.
+
+Like any live clipboard manager, Vellune needs plaintext in memory to search, display and paste. Protection at rest does not cover a compromised session, malware with elevated privileges, accessibility clients, copies in other apps, the general pasteboard, OS-level Universal Clipboard or backups. Vellune never uploads clipboard history to a server.
+
+## Authentication, capture and notifications
+
+Touch ID or the Mac account password can be required independently of storage. Vellune asks LocalAuthentication for each panel presentation, protected settings entry and Shortcuts access. A panel already open can lead directly to Settings. Recording continues in the background. Locking the screen or switching sessions dismisses protected views and cancels pending access. This setting controls access inside the app. It adds no biometric requirement to the Keychain items.
+
+**Hide windows from screen capture when supported** asks AppKit to disable window sharing. Some capture paths, especially ScreenCaptureKit, ignore this request. Close sensitive windows before sharing or recording. Do not rely on a specific screenshot utility continuing to honor the flag across macOS releases.
+
+Notifications are off by default. Clipboard text in notifications and the menu bar is opt-in and suppressed while any of the above privacy modes is active. Previously shared text, notifications already seen, and screenshots held by another app cannot be recalled.
+
+## Timers and deletion
+
+The system timer starts with an eligible copy observed during this run. It clears only if the pasteboard still has the recorded change counter when the timer fires. Quitting stops the timer. Ignored or paused copies are outside this feature. Vellune cannot guarantee precise erasure while the Mac sleeps. It checks again on wake.
+
+History expiration uses each item's last copy time and skips pins. It also applies to existing entries when enabled. The separate **Advanced** options control clearing on quit and whether clearing history should clear the current system clipboard. The normal trash action keeps pins. Hold Shift to include them. A normal database deletion is not a forensic wipe.
+
+## Permissions and networking
+
+- Ordinary search and copy work without Accessibility. Pasting a shortcut into another app and **Type Text** require permission to post events. Vellune does not install a global keystroke recorder. Type Text targets the previous app and stops on an app switch, modifier press or Secure Input. It checks the app identity, not the current text field. Verify the receiving window before using it. It handles up to 4,096 grapheme clusters and rejects unsupported control characters or oversized clusters.
+- A batch writes one pasteboard change. A receiving app may read only the first item of a mixed selection. Typing and pasting are explicit exports. The receiving application controls how the content is handled.
+- A Shortcuts request to get an item hands data to that shortcut. Exported files and values may survive beyond the original entry. Review the actions in a shortcut before running it.
+- Link previews use the URL text. HTML preview extracts text locally without loading a web page. Vision performs image recognition locally. No accounts, analytics SDKs or tracking pixels are used.
+- A manual update check or an enabled automatic check contacts the public GitHub releases API. Automatic checks run at launch at most daily after a successful check. GitHub receives ordinary network metadata such as the IP address. Vellune sends no history, search queries, app list or clipboard-derived URL in that request. The Releases page opens only on request.
+
+## Reporting a problem
+
+Use a private channel with the repository maintainer for security reports. Include the Vellune build, macOS version and steps with fictional test data. Avoid attaching real clipboard contents, the Keychain, history files or unredacted system logs.

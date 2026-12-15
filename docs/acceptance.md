@@ -1,0 +1,39 @@
+# Building and testing Vellune
+
+The Xcode project builds the app. The Swift package shares its policy, geometry, storage manifest and vault sources with the app so that they can also be tested on Linux. Apple platforms use CryptoKit. Linux tests use the corresponding Swift Crypto APIs.
+
+## Reproduce the checks
+
+On macOS, select Xcode 26.6 or newer with the macOS SDK. Keep test machines free of real clipboard entries. Native tests change the general pasteboard, perform UI actions and create disposable Keychain entries. Use an isolated test user and close other clipboard managers. The app’s UI fixture uses synthetic records, isolated preferences and an in-memory store.
+
+| Command | What runs |
+| --- | --- |
+| `swift test` | Placement, filtering, exclusions, expiration, Unicode, encrypted storage, fault injection and migration verification |
+| `Scripts/test-macos.sh` | Resolve the Xcode project, build test products, run VelluneTests |
+| `Scripts/test-ui.sh` | Run the card-panel UI tests in a logged-in macOS session |
+| `UI_SUITE=VelluneUITests Scripts/test-ui.sh` | Include the classic-list regression suite |
+| `Scripts/package.sh` | Build Release for arm64 and x86_64, verify architectures and signature, package with ditto and check SHA-256 |
+
+CI builds all test products once and reuses them for the native and UI steps. Only screenshots explicitly named by the fictional card fixtures are included in the screenshots artifact. Pull requests have read access to repository contents. A pushed version tag creates a draft release after successful tests and packaging. Publishing a draft, Developer ID signing and Apple notarization are separate distribution decisions.
+
+## Hands-on acceptance
+
+Use throwaway content, never a password or private file. In addition to the automated checks, run through the following before a signed release.
+
+| Scenario | Expected result |
+| --- | --- |
+| Fresh start | The menu bar stack and ⇧⌘C reveal a centered panel. Liquid Glass is enabled. Pause, timers, authentication, capture protection, batch actions and Type Text are off. |
+| Five placements | Center fades. Top and bottom enter vertically with cards in a row. Left and right enter horizontally with cards in a column. Escape and outside clicks dismiss. |
+| Size and accessibility | Drag width and height, reopen, reset size. Check small and external displays, light and dark modes, VoiceOver, Increase Contrast, Reduce Motion and Reduce Transparency. |
+| Content | Copy text in two languages, emoji, a URL, a hex color, RTF, an image containing text and multiple Finder files. Inspect source app, time, category, OCR, preview and paste fidelity. |
+| History | Test exact, fuzzy, regular expression and mixed search. Use ⌘1 after filtering. Edit a card. Pin and reorder items, relaunch and confirm. Clear once with pins retained and again including pins. |
+| Ignored sources | Exclude TextEdit. Copy from it, then switch immediately to another app. Confirm no new record. Repeat in allowlist mode, with a custom pasteboard type and a regular expression. Pause and resume before the next poll. |
+| Storage migration | Use short text, a large image and a pin. Enable Keychain, relaunch with the same signature, verify all items. Switch back and verify again. Deny a test build access in a disposable account. The app must not start recording to a new plain store. |
+| Unlock | With either storage mode, turn on Touch ID and test success, cancel and Mac password fallback. Reopen, lock the screen, unlock and try a Shortcuts action. Dismissal must not authorize the next access. |
+| Screen capture | Test the built-in screenshot tool and a ScreenCaptureKit recorder with fictional content. Record OS and capture tool versions. Treat visibility in clients that ignore AppKit restrictions as a known system limitation. |
+| Retention | Set the system timer to 15 seconds. Replace content just before expiry. The new copy survives the first deadline. Check history expiry on unpinned items and after sleep. |
+| Batch | Select in nonchronological order. Try each text separator, then two Finder files. Check cancel and the saved default action. |
+| Type Text | Authorize Accessibility for a trusted build. In a blank TextEdit document, send a short multilingual string. Confirm the clipboard is unchanged. Interrupt a longer sample by switching apps and pressing a modifier. |
+| Legacy and hardware | Check classic list, menu bar hotkey, settings, launch at login, the oldest supported OS, and an Intel Mac. A universal binary inspection alone does not test execution on both processors. |
+
+Report the commit, system version, machine and the exact check performed. A passing test run is evidence for the checks it ran. Real biometrics, permissions and third-party capture behavior require a compatible Mac.
