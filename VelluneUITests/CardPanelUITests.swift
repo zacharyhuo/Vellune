@@ -122,27 +122,30 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertGreaterThan(panel.frame.height, size.height + 30)
   }
 
-  func testSettingsEntryAndPrivacyOptions() throws {
-    try launch("center")
+  private func openSettings() -> XCUIElement {
     app.buttons["card-settings"].click()
     // AppKit may expose the preferences window as a dialog or a window.
     // A preferences toolbar is unique to Settings in the running app.
     let toolbar = app.toolbars.firstMatch
-    guard toolbar.waitForExistence(timeout: 5) else {
-      return XCTFail("No settings toolbar. \(app.debugDescription)")
-    }
+    XCTAssertTrue(toolbar.waitForExistence(timeout: 5), app.debugDescription)
     let window = app.children(matching: .any).containing(.toolbar, identifier: nil).firstMatch
-    guard window.waitForExistence(timeout: 3) else {
-      return XCTFail("No settings container. \(app.debugDescription)")
+    XCTAssertTrue(window.waitForExistence(timeout: 3), app.debugDescription)
+    return window
+  }
+
+  private func selectPane(_ title: String) {
+    let toolbar = app.toolbars.firstMatch
+    let tab = toolbar.descendants(matching: .any)[title].firstMatch
+    guard tab.waitForExistence(timeout: 3) else {
+      return XCTFail("Missing \(title) tab. \(toolbar.debugDescription)")
     }
+    tab.click()
+  }
+
+  func testSettingsEntryAndPrivacyOptions() throws {
+    try launch("center")
+    let window = openSettings()
     capture("settings-general", element: window)
-    func selectPane(_ title: String) {
-      let tab = toolbar.descendants(matching: .any)[title].firstMatch
-      guard tab.waitForExistence(timeout: 3) else {
-        return XCTFail("Missing \(title) tab. \(toolbar.debugDescription)")
-      }
-      tab.click()
-    }
     selectPane("Panel")
     XCTAssertTrue(window.buttons["Reset size"].firstMatch.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-panel", element: window)
@@ -159,6 +162,49 @@ final class CardPanelUITests: XCTestCase {
     let running = window.descendants(matching: .any)["ignore-running-app"].firstMatch
     XCTAssertTrue(running.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-ignore", element: window)
+  }
+
+  func testIgnoreSourceFromACard() throws {
+    try launch("center")
+    cards.firstMatch.rightClick()
+    let action = app.menuItems["Ignore copies from this app…"].firstMatch
+    XCTAssertTrue(action.waitForExistence(timeout: 4), app.debugDescription)
+    action.click()
+    let confirm = app.buttons["ignore-confirm"].firstMatch
+    XCTAssertTrue(confirm.waitForExistence(timeout: 4), app.debugDescription)
+    confirm.click()
+    XCTAssertTrue(confirm.waitForNonExistence(timeout: 4))
+    let original = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    XCTAssertTrue(original.exists)
+    let window = openSettings()
+    selectPane("Ignore")
+    let source = window.descendants(matching: .any)["excluded-source"].firstMatch
+    XCTAssertTrue(source.waitForExistence(timeout: 4), window.debugDescription)
+    capture("excluded-app", element: window)
+  }
+
+  func testEditCustomDelayAndCancelImmediateHistoryRemoval() throws {
+    try launch("center")
+    let window = openSettings()
+    selectPane("Privacy")
+    let system = window.descendants(matching: .any)["clipboard-expiry"].firstMatch
+    XCTAssertTrue(system.waitForExistence(timeout: 4), window.debugDescription)
+    system.click()
+    app.menuItems["Custom…"].firstMatch.click()
+    let seconds = app.textFields.firstMatch
+    XCTAssertTrue(seconds.waitForExistence(timeout: 4), app.debugDescription)
+    seconds.typeText("45")
+    app.buttons["Apply"].firstMatch.click()
+    XCTAssertTrue(seconds.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(system.title == "45 seconds" || system.value as? String == "45 seconds", window.debugDescription)
+    let history = window.descendants(matching: .any)["history-expiry"].firstMatch
+    history.click()
+    app.menuItems["After 5 minutes"].firstMatch.click()
+    let remove = app.buttons["Apply and remove"].firstMatch
+    XCTAssertTrue(remove.waitForExistence(timeout: 4), window.debugDescription)
+    app.buttons["Cancel"].firstMatch.click()
+    XCTAssertTrue(remove.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(history.title == "Off" || history.value as? String == "Off", window.debugDescription)
   }
 
   func testFilterFilesAndCopyImage() throws {
@@ -181,7 +227,7 @@ final class CardPanelUITests: XCTestCase {
   }
 
   func testSelectionOrder() throws {
-    try launch("bottom")
+    try launch("bottom", extra: ["batch-cards"])
     app.typeKey(.rightArrow, modifierFlags: [.shift])
     XCTAssertTrue(app.buttons["batch-paste"].waitForExistence(timeout: 4))
     capture("selection")

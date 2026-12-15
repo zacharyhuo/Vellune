@@ -165,3 +165,13 @@
 "Apply and remove" = "应用并移除";
 "Some items are already older than this limit. This action can’t be undone." = "部分记录已经超过所选时限。移除后无法撤销。";
 "1 item" = "1 项";
+"Ignore future copies from %@?" = "今后忽略来自“%@”的复制内容？";
+"Ignore this app" = "忽略此应用";
+"Existing history will remain. Review the app list in Settings → Ignore." = "已有历史记录会保留。你可以在“设置 → 忽略”中查看应用列表。";
+"Ignore copies from this app…" = "忽略来自此应用的复制内容…";
+"No apps allowed" = "尚未允许任何应用";
+"No apps excluded" = "尚未排除任何应用";
+"Nothing will be recorded until you add an app." = "添加允许的应用后才会开始记录。";
+"Add a sensitive app to skip its future copies." = "在这里添加涉及敏感信息的应用，以跳过来自它的复制内容。";
+"Add app" = "添加应用";
+"Remove app" = "移除应用";

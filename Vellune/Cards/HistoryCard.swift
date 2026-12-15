@@ -31,6 +31,7 @@ struct HistoryCard: View {
   @Default(.showHexColorSwatch) private var showColor
   @Default(.typingEnabled) private var typingEnabled
   @Default(.batchEnabled) private var batchEnabled
+  @State private var confirmingIgnore = false
   let item: HistoryItemDecorator
   let edit: () -> Void
 
@@ -40,6 +41,14 @@ struct HistoryCard: View {
 
   private var shortcut: KeyShortcut? {
     item.shortcuts.first { $0.isVisible(item.shortcuts, modifiers.flags) }
+  }
+
+  private var ignorableSource: String? {
+    guard let source = item.item.application, !source.isEmpty, source != Bundle.main.bundleIdentifier,
+          !item.item.universalClipboard else { return nil }
+    let policy = CapturePolicy(applications: Set(Defaults[.ignoredApps]),
+                               allowList: Defaults[.ignoreAllAppsExceptListed])
+    return policy.permits(foreground: source, declared: nil) ? source : nil
   }
 
   var body: some View {
@@ -93,6 +102,18 @@ struct HistoryCard: View {
     }
     .accessibilityAction(named: Text("history_item_delete_action")) { delete() }
     .contextMenu { menu }
+    .confirmationDialog("Ignore future copies from \(appName)?", isPresented: $confirmingIgnore,
+                        titleVisibility: .visible) {
+      Button("Ignore this app") {
+        guard let source = ignorableSource else { return }
+        Defaults[.ignoredApps] = CapturePolicy.excluding(source, from: Defaults[.ignoredApps],
+                                                       allowList: Defaults[.ignoreAllAppsExceptListed])
+      }
+      .accessibilityIdentifier("ignore-confirm")
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Existing history will remain. Review the app list in Settings → Ignore.")
+    }
     .hoverSelectionId(item.id)
     .excludeFromWindowMovableByBackground()
   }
@@ -202,6 +223,9 @@ struct HistoryCard: View {
         .disabled(index + 1 == state.history.pinnedItems.count)
     }
     Divider()
+    if ignorableSource != nil {
+      Button("Ignore copies from this app…") { confirmingIgnore = true }
+    }
     Button("Delete", role: .destructive, action: delete)
   }
 }

@@ -21,7 +21,7 @@ enum PanelFixtures {
     Defaults[.useCards] = true
     Defaults[.placement] = placement
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
-    Defaults[.batchEnabled] = true
+    Defaults[.batchEnabled] = CommandLine.arguments.contains("batch-cards")
     if CommandLine.arguments.contains("compact-cards") {
       Defaults[placement.sizePreference] = placement.minimumSize
     }

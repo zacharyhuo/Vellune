@@ -20,6 +20,20 @@ import Testing
   #expect(whitelist.permits(foreground: "notes", declared: "notes"))
 }
 
+@Test func excludingFromACardRespectsBothAppListModes() {
+  let apps = ["com.example.First", "com.example.Second"]
+  let third = "com.example.Third"
+  let extended = CapturePolicy.excluding(third, from: apps, allowList: false)
+  #expect(extended == apps + [third])
+  #expect(CapturePolicy.excluding(third.uppercased(), from: extended, allowList: false) == extended)
+  #expect(CapturePolicy.excluding(" ", from: apps, allowList: false) == apps)
+  let allowed = CapturePolicy.excluding(third.lowercased(), from: extended, allowList: true)
+  #expect(allowed == apps)
+  let policy = CapturePolicy(applications: Set(allowed), allowList: true)
+  #expect(!policy.permits(foreground: third, declared: nil))
+  #expect(policy.permits(foreground: apps[0], declared: nil))
+}
+
 @Test func pasteboardAndHistoryExpiryAreIndependent() throws {
   let now = Date(timeIntervalSince1970: 100)
   #expect(ClipboardDeadline(changeCount: 1, copiedAt: now, interval: 0) == nil)

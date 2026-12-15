@@ -158,3 +158,13 @@
 "Apply and remove" = "Apply and remove";
 "Some items are already older than this limit. This action can’t be undone." = "Some items are already older than this limit. This action can’t be undone.";
 "1 item" = "1 item";
+"Ignore future copies from %@?" = "Ignore future copies from %@?";
+"Ignore this app" = "Ignore this app";
+"Existing history will remain. Review the app list in Settings → Ignore." = "Existing history will remain. Review the app list in Settings → Ignore.";
+"Ignore copies from this app…" = "Ignore copies from this app…";
+"No apps allowed" = "No apps allowed";
+"No apps excluded" = "No apps excluded";
+"Nothing will be recorded until you add an app." = "Nothing will be recorded until you add an app.";
+"Add a sensitive app to skip its future copies." = "Add a sensitive app to skip its future copies.";
+"Add app" = "Add app";
+"Remove app" = "Remove app";

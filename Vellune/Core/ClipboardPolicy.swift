@@ -18,6 +18,15 @@ nonisolated struct CapturePolicy: Sendable {
     return value.lowercased()
   }
 
+  /// Keep the order and original case that Settings shows. In allowlist mode
+  /// opting out means removing the app from the list of allowed sources.
+  static func excluding(_ source: String, from entries: [String], allowList: Bool) -> [String] {
+    guard let id = identifier(source) else { return entries }
+    if allowList { return entries.filter { identifier($0) != id } }
+    if entries.contains(where: { identifier($0) == id }) { return entries }
+    return entries + [source.trimmingCharacters(in: .whitespacesAndNewlines)]
+  }
+
   func permits(foreground: String?, declared: String?) -> Bool {
     let front = Self.identifier(foreground)
     let source = Self.identifier(declared)

@@ -3,6 +3,7 @@ import Defaults
 
 struct IgnoreApplicationsSettingsView: View {
   @Default(.ignoredApps) private var ignoredApps
+  @Default(.ignoreAllAppsExceptListed) private var allowList
 
   @State private var isAdding = false
   @State private var selection = ""
@@ -33,27 +34,45 @@ struct IgnoreApplicationsSettingsView: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
               }
             ).frame(height: 32).padding(.horizontal, 5)
+              .accessibilityIdentifier("excluded-source")
           } else {
             Label(
               title: { Text(app).padding(.horizontal, 5) },
               icon: { Image(systemName: "questionmark.circle").imageScale(.large) }
             ).frame(height: 32).padding(.horizontal, 5)
+              .accessibilityIdentifier("excluded-source")
           }
         }
-      }.onDeleteCommand {
+      }
+      .overlay {
+        if ignoredApps.isEmpty {
+          ContentUnavailableView {
+            Label(allowList ? "No apps allowed" : "No apps excluded", systemImage: "app.dashed")
+          } description: {
+            Text(allowList ? "Nothing will be recorded until you add an app." :
+                   "Add a sensitive app to skip its future copies.")
+          }
+          .allowsHitTesting(false)
+        }
+      }
+      .onDeleteCommand {
         remove(selection)
       }
 
       HStack {
         ControlGroup {
-          Button("", systemImage: "plus") {
+          Button("Add app", systemImage: "plus") {
             isAdding = true
           }
+          .help(Text("Add app"))
 
-          Button("", systemImage: "minus") {
+          Button("Remove app", systemImage: "minus") {
             remove(selection)
           }
+          .disabled(selection.isEmpty)
+          .help(Text("Remove app"))
         }
+        .labelStyle(.iconOnly)
         .frame(width: 50)
         .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications", isDirectory: true))
         .fileImporter(
@@ -104,7 +123,7 @@ struct IgnoreApplicationsSettingsView: View {
           refreshRunningApps()
         }
 
-        Defaults.Toggle(key: .ignoreAllAppsExceptListed) {
+        Toggle(isOn: $allowList) {
           Text("IgnoredAllAppsExceptListed", tableName: "IgnoreSettings")
         }
       }
@@ -120,6 +139,7 @@ struct IgnoreApplicationsSettingsView: View {
     guard let app else { return }
 
     ignoredApps.removeAll(where: { $0 == app })
+    selection = ""
   }
 }
 
