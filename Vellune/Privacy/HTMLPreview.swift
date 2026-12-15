@@ -3,7 +3,7 @@ import Foundation
 /// Read text without creating a WebKit document. Importing arbitrary HTML as
 /// an attributed string may load external resources, even for a hidden title.
 /// The original representation is left intact for an explicit paste.
-enum HTMLPreview {
+nonisolated enum HTMLPreview {
   static func text(_ data: Data) -> String? {
     // Bound the parser's working set for HTML-only copies. Most applications
     // also provide plain text, which always has priority.
