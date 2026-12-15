@@ -36,6 +36,8 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   }
 
   func resetFilters() {
+    throttler.cancel()
+    guard filtering || !filteredPinnedItems.isEmpty || !filteredUnpinnedItems.isEmpty else { return }
     category = .all
     searchQuery = ""
     throttler.cancel()
@@ -150,8 +152,8 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     let decorators = sorter.sort(results).map { HistoryItemDecorator($0) }
     pinManager.load(from: decorators)
     allUnpinnedItems = decorators.filter(\.isUnpinned)
-    filteredPinnedItems = allPinnedItems
-    filteredUnpinnedItems = allUnpinnedItems
+    filteredPinnedItems = []
+    filteredUnpinnedItems = []
 
     limitHistorySize(to: max(1, Defaults[.size]))
     if filtering { updateSearchResults() }
@@ -472,6 +474,16 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   }
 
   private func updateSearchResults() {
+    guard filtering else {
+      for item in items where item.attributedTitle != nil {
+        item.attributedTitle = nil
+      }
+      filteredPinnedItems = []
+      filteredUnpinnedItems = []
+      updateUnpinnedShortcuts()
+      return
+    }
+
     func matches(_ items: [HistoryItemDecorator]) -> [HistoryItemDecorator] {
       let candidates = category == .all ? items : items.filter { category.matches($0.kind, pinned: $0.isPinned) }
       return filteredItems(from: search.search(string: searchQuery, within: candidates))
@@ -555,15 +567,14 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   }
 
   private func updateUnpinnedShortcuts() {
-    let shortcutItems = unpinnedItems.filter(\.isVisible)
-    for item in shortcutItems {
-      item.shortcuts = []
-    }
-
     var index = 1
-    for item in shortcutItems.prefix(9) {
-      item.shortcuts = KeyShortcut.create(character: String(index))
-      index += 1
+    for item in unpinnedItems {
+      if index <= 9 && item.isVisible {
+        item.shortcuts = KeyShortcut.create(character: String(index))
+        index += 1
+      } else if !item.shortcuts.isEmpty {
+        item.shortcuts = []
+      }
     }
   }
 }

@@ -2,6 +2,7 @@ import AppKit
 import Defaults
 
 enum MenuIcon: String, CaseIterable, Identifiable, Defaults.Serializable {
+  case vellune
   case maccy
   case clipboard
   case scissors
@@ -11,6 +12,8 @@ enum MenuIcon: String, CaseIterable, Identifiable, Defaults.Serializable {
 
   var image: NSImage {
     switch self {
+    case .vellune:
+      return NSImage(systemSymbolName: "rectangle.stack", accessibilityDescription: "Vellune") ?? .init()
     case .maccy:
       return NSImage(named: .maccyStatusBar)!
     case .clipboard:

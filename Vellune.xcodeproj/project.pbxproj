@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		51010E5C25A200B90B29BA9A /* HTMLPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6AE49FA4C23A6BFC0F863C2 /* HTMLPreview.swift */; };
 		4D68D91FA8243777324F5438 /* VelluneFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */; };
 		1D20647DDDD5CE7387FFD0AB /* CardPanelUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */; };
 		938BFF5B32568ECE051BC0C4 /* PanelFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ACAD6E31BC5C2596500A3E0 /* PanelFixtures.swift */; };
@@ -208,6 +209,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F6AE49FA4C23A6BFC0F863C2 /* HTMLPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPreview.swift; sourceTree = "<group>"; };
 		F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VelluneFeatureTests.swift; sourceTree = "<group>"; };
 		4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPanelUITests.swift; sourceTree = "<group>"; };
 		2ACAD6E31BC5C2596500A3E0 /* PanelFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelFixtures.swift; sourceTree = "<group>"; };
@@ -701,6 +703,7 @@
 		178DF71512D550B78ED76468 /* Privacy */ = {
 			isa = PBXGroup;
 			children = (
+				F6AE49FA4C23A6BFC0F863C2 /* HTMLPreview.swift */,
 				B808E87D7BEDB8691A522F07 /* UserTyping.swift */,
 				820F2928BF5306D5627D9B06 /* HistoryAccess.swift */,
 				A72E66AEFEA5DD6B1ACD3544 /* Retention.swift */,
@@ -1216,6 +1219,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				51010E5C25A200B90B29BA9A /* HTMLPreview.swift in Sources */,
 				938BFF5B32568ECE051BC0C4 /* PanelFixtures.swift in Sources */,
 				514F823573B06D3C217B49BA /* PanelSettingsPane.swift in Sources */,
 				595DAD34B1732E2A8821BF81 /* PrivacySettingsPane.swift in Sources */,

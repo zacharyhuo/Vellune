@@ -5,6 +5,11 @@ derived="${DERIVED_DATA:-$PWD/.build-products}"
 common=(-project Vellune.xcodeproj -scheme Vellune -destination 'platform=macOS'
   -derivedDataPath "$derived" -skipMacroValidation
   CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual)
-xcodebuild "${common[@]}" -resolvePackageDependencies
-xcodebuild "${common[@]}" -configuration Debug -parallel-testing-enabled NO \
-  -only-testing:VelluneTests test
+if [[ "${1:-all}" != test ]]; then
+  xcodebuild "${common[@]}" -resolvePackageDependencies
+  xcodebuild "${common[@]}" -configuration Debug build-for-testing
+fi
+if [[ "${1:-all}" != build ]]; then
+  xcodebuild "${common[@]}" -configuration Debug -parallel-testing-enabled NO \
+    -only-testing:VelluneTests test-without-building
+fi

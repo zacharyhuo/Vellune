@@ -9,6 +9,7 @@ final class CardPanelUITests: XCTestCase {
   private var panel: XCUIElement { app.dialogs.firstMatch }
 
   private func launch(_ position: String, extra: [String] = []) throws {
+    continueAfterFailure = false
     app.launchArguments = ["enable-testing", "cards-fixture=" + position] + extra
     app.launch()
     XCTAssertTrue(panel.waitForExistence(timeout: 8))

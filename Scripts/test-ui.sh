@@ -9,7 +9,7 @@ common=(-project Vellune.xcodeproj -scheme Vellune -destination 'platform=macOS'
 status=0
 xcodebuild "${common[@]}" -configuration Debug -parallel-testing-enabled NO \
   -only-testing:"${UI_SUITE:-VelluneUITests/CardPanelUITests}" \
-  -resultBundlePath "$bundle" test || status=$?
+  -resultBundlePath "$bundle" "${1:-test}" || status=$?
 if [[ -d "$bundle" && "${CI:-false}" == true ]]; then
   xcrun xcresulttool export attachments --path "$bundle" --output-path "$derived/Attachments"
   # Publish only deliberately named test fixtures. Ignore default XCTest

@@ -166,6 +166,7 @@ class HistoryItem {
 
     return allContentData([.fileURL])
       .compactMap { URL(dataRepresentation: $0, relativeTo: nil, isAbsolute: true) }
+      .filter(\.isFileURL)
   }
 
   var htmlData: Data? { contentData([.html]) }
@@ -174,7 +175,7 @@ class HistoryItem {
       return nil
     }
 
-    return NSAttributedString(html: data, documentAttributes: nil)
+    return HTMLPreview.text(data).map { NSAttributedString(string: $0) }
   }
 
   var imageData: Data? {
@@ -233,7 +234,13 @@ class HistoryItem {
   var fromVellune: Bool { contentData([.fromVellune]) != nil }
   var universalClipboard: Bool { contentData([.universalClipboard]) != nil }
 
-  private var universalClipboardImage: Bool { universalClipboard && fileURLs.first?.pathExtension == "jpeg" }
+  var universalClipboardImage: Bool {
+    guard universalClipboard, let url = fileURLs.first else { return false }
+    // Universal Clipboard images arrive as temporary, local JPEGs. Never
+    // dereference network URLs supplied through the file pasteboard type.
+    return (url.host?.isEmpty != false || url.host == "localhost") &&
+      ["jpeg", "jpg"].contains(url.pathExtension.lowercased())
+  }
   private var universalClipboardText: Bool {
     universalClipboard && contentData([.html, .tiff, .png, .jpeg, .rtf, .string, .heic]) != nil
   }
@@ -280,7 +287,6 @@ class HistoryItem {
     do {
       try requestHandler.perform([request])
     } catch {
-      print("Unable to perform the request: \(error).")
       return nil
     }
 

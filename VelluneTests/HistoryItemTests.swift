@@ -69,6 +69,35 @@ extension SharedStateTests {
       #expect(historyItem(html, .html).title == "foo")
     }
 
+    @Test("HTML preview reads visible text without rendering remote resources")
+    func localHTML() throws {
+      let html = """
+      <html><head><title>hidden</title><style>.a { display: block; }</style></head><body>\
+      <script>secret()</script><p>One &amp; <strong>two</strong></p><img src="https://example.invalid/pixel"/>\
+      <div>Three<br/>four</div></body></html>
+      """
+      let bytes = Data(html.utf8)
+      let item = historyItem(bytes, .html)
+      #expect(item.previewableText == "One & two\nThree\nfour")
+      #expect(item.htmlData == bytes)
+      #expect(HTMLPreview.text(Data("ordinary text".utf8)) == "ordinary text")
+      #expect(HTMLPreview.text(Data(repeating: 32, count: 4 * 1024 * 1024 + 1)) == nil)
+    }
+
+    @Test("Only local JPEG file URLs can supply Universal Clipboard image data")
+    func universalClipboardIgnoresRemoteJPEG() {
+      for url in ["https://example.invalid/tracking.jpeg", "file://server.invalid/private.jpeg"] {
+        let item = HistoryItem()
+        Storage.shared.context.insert(item)
+        item.contents = [
+          HistoryItemContent(type: NSPasteboard.PasteboardType.fileURL.rawValue, value: Data(url.utf8)),
+          HistoryItemContent(type: NSPasteboard.PasteboardType.universalClipboard.rawValue, value: Data())
+        ]
+        #expect(!item.universalClipboardImage)
+        #expect(item.imageData == nil)
+      }
+    }
+
     @Test("Image has an empty title")
     func image() throws {
       let image = try #require(NSImage(named: "NSBluetoothTemplate"))

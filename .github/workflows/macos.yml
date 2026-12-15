@@ -28,11 +28,14 @@ jobs:
           swift --version
       - name: Policy and encrypted storage tests
         run: swift test
-      - name: Build app and run native tests
-        run: Scripts/test-macos.sh
+      - name: Build native app and test bundles
+        id: build
+        run: Scripts/test-macos.sh build
+      - name: Native tests
+        run: Scripts/test-macos.sh test
       - name: Exercise the card panel
-        if: "!cancelled()"
-        run: Scripts/test-ui.sh
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: Scripts/test-ui.sh test-without-building
       - name: Native panel screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

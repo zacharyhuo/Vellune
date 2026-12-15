@@ -43,15 +43,15 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
 
   var kind: ClipKind {
     let types = item.contents.map { NSPasteboard.PasteboardType($0.type) }
-    let image = types.contains { StorageType.images.types.contains($0) }
-    let file = types.contains(.fileURL) && !(item.universalClipboard && (image || hasPlainText))
+    let image = types.contains { StorageType.images.types.contains($0) } || item.universalClipboardImage
+    let file = types.contains(.fileURL) && !item.universalClipboardImage && !item.fileURLs.isEmpty
     return ClipKind.classify(hasFiles: file, hasImage: image, text: title)
   }
 
   var hasImage: Bool { item.image != nil }
   var hasFileURLs: Bool { !item.fileURLs.isEmpty }
   var hasPlainText: Bool { item.text != nil }
-  var hasRichText: Bool { item.rtf != nil || item.html != nil }
+  var hasRichText: Bool { item.rtfData != nil || item.htmlData != nil }
 
   var previewImageGenerationTask: Task<(), Error>?
   var thumbnailImageGenerationTask: Task<(), Error>?
@@ -72,10 +72,9 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   var isUnpinned: Bool { item.pin == nil }
 
   func hash(into hasher: inout Hasher) {
-    // We need to hash title and attributedTitle, so SwiftUI knows it needs to update the view if they chage
+    // Equality uses identity. SwiftUI observes title and search highlights
+    // directly. Mutating a selection must not change a Set or Dictionary key.
     hasher.combine(id)
-    hasher.combine(title)
-    hasher.combine(attributedTitle)
   }
 
   private(set) var item: HistoryItem

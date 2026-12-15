@@ -6,7 +6,7 @@ import Testing
 
 extension SharedStateTests {
   @MainActor
-  final class VelluneFeatureTests {
+  struct VelluneFeatureTests {
     private let history = History.shared
     private let savedSeparator = Defaults[.batchSeparator]
     private let savedBatch = Defaults[.batchEnabled]
@@ -17,7 +17,7 @@ extension SharedStateTests {
       history.clearAll()
     }
 
-    isolated deinit {
+    private func cleanUp() {
       history.resetFilters()
       history.clearAll()
       Defaults[.pinOrder] = savedPin
@@ -34,6 +34,7 @@ extension SharedStateTests {
     }
 
     @Test func defaultsAreLocalAndOptional() {
+      defer { cleanUp() }
       #expect(Defaults[.useCards])
       #expect(Defaults[.placement] == .center)
       #expect(Defaults[.glassEnabled])
@@ -48,6 +49,7 @@ extension SharedStateTests {
     }
 
     @Test func shortcutsFollowCategoriesAndNewCopies() {
+      defer { cleanUp() }
       let first = add("https://example.org")
       let other = add("notes")
       history.setCategory(.links)
@@ -69,6 +71,7 @@ extension SharedStateTests {
     }
 
     @Test func staleUnpinnedEntriesExpireEvenWhenFiltered() throws {
+      defer { cleanUp() }
       let pin = add("keep")
       let old = add("old")
       let fresh = add("new")
@@ -85,6 +88,7 @@ extension SharedStateTests {
     }
 
     @Test func nativeBatchCopyUsesFullTextAndDoesNotRecordItself() {
+      defer { cleanUp() }
       Defaults[.batchEnabled] = true
       Defaults[.batchSeparator] = .tab
       let long = String(repeating: "字", count: 12000)
@@ -97,6 +101,7 @@ extension SharedStateTests {
     }
 
     @Test func realKeychainMigrationAndReopen() async throws {
+      defer { cleanUp() }
       let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       defer { try? FileManager.default.removeItem(at: root) }
       let storage = Storage(root: root, temporary: false)
