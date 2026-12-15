@@ -89,6 +89,31 @@ extension SharedStateTests {
       #expect(try Storage.shared.context.fetchCount(FetchDescriptor<HistoryItem>()) == 2)
     }
 
+    @Test func unicodeKeyEventsRoundTripWithoutPostingOrUsingThePasteboard() throws {
+      defer { cleanUp() }
+      let source = try #require(CGEventSource(stateID: .privateState))
+      let original = NSPasteboard.general.changeCount
+      let sample = "笔记 e\u{301} 🌔 👩‍💻"
+      let input = try #require(TypingPlan.chunks(for: sample))
+      var restored: [UInt16] = []
+      for units in input {
+        let events = try #require(UserTyping.events(for: units, source: source))
+        #expect(events.map(\.type) == [.keyDown, .keyUp])
+        for event in events {
+          var count = 0
+          var output = [UInt16](repeating: 0, count: TypingPlan.maxUnitsPerEvent)
+          event.keyboardGetUnicodeString(maxStringLength: TypingPlan.maxUnitsPerEvent,
+                                         actualStringLength: &count, unicodeString: &output)
+          #expect(Array(output.prefix(count)) == units)
+          #expect(event.flags.isEmpty)
+          if event.type == .keyDown { restored.append(contentsOf: output.prefix(count)) }
+        }
+      }
+      #expect(restored == Array(sample.utf16))
+      #expect(UserTyping.events(for: [], source: source) == nil)
+      #expect(NSPasteboard.general.changeCount == original)
+    }
+
     @Test func nativeBatchCopyUsesFullTextAndDoesNotRecordItself() {
       defer { cleanUp() }
       Defaults[.batchEnabled] = true

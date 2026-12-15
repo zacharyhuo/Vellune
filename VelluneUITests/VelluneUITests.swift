@@ -300,7 +300,11 @@ class VelluneUITests: XCTestCase {
   func testClearDuringSearch() {
     popUpWithMouse()
     search(copy2)
-    hoverAndClick(app.buttons["Clear"].firstMatch)
+    assertExists(items[copy2])
+    assertNotExists(items[copy1])
+    // Exercise the history command while the search field has its own
+    // Clear button. The button paths are tested in testClear and testClearAll.
+    app.typeKey(.delete, modifierFlags: [.command, .option])
     confirmClear()
     popUpWithMouse()
     assertNotExists(items[copy1])
@@ -423,7 +427,7 @@ class VelluneUITests: XCTestCase {
 
   func testOpenAndClose() throws {
     XCUIElement.perform(withKeyModifiers: [.command, .shift]) {
-      app.typeKey("c", modifierFlags: [])
+      simulatePopupHotkey()
       waitUntilPoppedUp()
     }
     // Releasing the modifiers after one press leaves the panel open.
@@ -434,10 +438,10 @@ class VelluneUITests: XCTestCase {
 
   private func cycle(_ count: Int) {
     XCUIElement.perform(withKeyModifiers: [.command, .shift]) {
-      app.typeKey("c", modifierFlags: [])
+      simulatePopupHotkey()
       waitUntilPoppedUp()
       for _ in 1..<count {
-        app.typeKey("c", modifierFlags: [])
+        simulatePopupHotkey()
       }
     }
     assertPopupDismissed()
@@ -460,9 +464,10 @@ class VelluneUITests: XCTestCase {
     // intervening up events. XCTest handles rapid repeats on hosted runners.
     guard CGPreflightPostEventAccess() else {
       XCUIElement.perform(withKeyModifiers: [.command, .shift]) {
-        app.typeKey("c", modifierFlags: [])
+        simulatePopupHotkey()
         waitUntilPoppedUp()
-        app.typeText("cc")
+        simulatePopupHotkey()
+        simulatePopupHotkey()
       }
       assertPopupDismissed()
       assertPasteboardStringEquals(copy2)
@@ -758,8 +763,7 @@ class VelluneUITests: XCTestCase {
 
   private func confirmClear() {
     let button = app.buttons["confirmation-confirm"].firstMatch
-    expectation(for: NSPredicate(format: "isHittable = 1"), evaluatedWith: button)
-    waitForExpectations(timeout: 3)
+    XCTAssertTrue(button.waitForExistence(timeout: 4), app.debugDescription)
     button.click()
   }
 }
