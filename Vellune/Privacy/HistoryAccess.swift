@@ -17,6 +17,14 @@ final class HistoryAccess {
 
   var authenticating: Bool { context != nil }
 
+  /// Text in the menu bar or Notification Center can outlive the panel.
+  /// During migration neither the old nor the new store may expose it.
+  static var permitsExternalPreview: Bool {
+    let storage = Storage.shared
+    return storage.canCapture && !storage.isProtected && !storage.cleanupPending
+      && !Defaults[.unlockWithTouchID] && !Defaults[.hideFromCapture]
+  }
+
   // No long-lived unlock flag. A successful evaluation authorizes a single
   // presentation or Shortcuts invocation and is never used to read Keychain.
   func authenticate(force: Bool = false) async -> Bool {

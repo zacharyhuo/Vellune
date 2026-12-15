@@ -31,7 +31,7 @@ class AppState: Sendable {
   }
 
   var menuIconText: String {
-    guard !Defaults[.unlockWithTouchID], !Defaults[.hideFromCapture], !Storage.shared.isProtected else { return "" }
+    guard HistoryAccess.permitsExternalPreview else { return "" }
     var title = history.firstUnpinnedItem?.text.shortened(to: 100)
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     title.unicodeScalars.removeAll(where: CharacterSet.newlines.contains)

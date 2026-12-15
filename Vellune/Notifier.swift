@@ -24,8 +24,7 @@ enum Notifier {
             settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
 
       // Re-evaluate privacy after awaiting the system, just before delivery.
-      let showText = Defaults[.notificationPreviews] && !Defaults[.unlockWithTouchID]
-        && !Defaults[.hideFromCapture] && !Storage.shared.isProtected && !Storage.shared.busy
+      let showText = Defaults[.notificationPreviews] && HistoryAccess.permitsExternalPreview
       if settings.alertSetting == .enabled {
         let content = UNMutableNotificationContent()
         content.body = showText ? body : String(localized: "Clipboard updated")

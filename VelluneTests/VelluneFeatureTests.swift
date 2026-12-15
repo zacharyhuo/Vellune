@@ -235,6 +235,74 @@ extension SharedStateTests {
       #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).isEmpty)
     }
 
+    @Test func privacyOptionsRedactTheMenuAndNotificationPreview() {
+      let unlock = Defaults[.unlockWithTouchID]
+      let capture = Defaults[.hideFromCapture]
+      defer {
+        Defaults[.unlockWithTouchID] = unlock
+        Defaults[.hideFromCapture] = capture
+        cleanUp()
+      }
+      Defaults[.unlockWithTouchID] = false
+      Defaults[.hideFromCapture] = false
+      _ = add("Lunar calendar")
+      #expect(HistoryAccess.permitsExternalPreview)
+      #expect(AppState.shared.menuIconText == "Lunar calendar")
+      Defaults[.hideFromCapture] = true
+      #expect(!HistoryAccess.permitsExternalPreview)
+      #expect(AppState.shared.menuIconText.isEmpty)
+      Defaults[.hideFromCapture] = false
+      Defaults[.unlockWithTouchID] = true
+      #expect(!HistoryAccess.permitsExternalPreview)
+      #expect(AppState.shared.menuIconText.isEmpty)
+    }
+
+    @Test func damagedEncryptedRecordCannotStartAnEmptyHistory() async throws {
+      defer { cleanUp() }
+      let files = FileManager.default
+      let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: root) }
+      let storage = Storage(root: root, temporary: false)
+      try await storage.prepare()
+      let entry = HistoryItem()
+      storage.context.insert(entry)
+      let title = "Example large encrypted note"
+      entry.title = title
+      let data = Data(String(repeating: "Sample text on the local Mac 🌙 ", count: 512).utf8)
+      entry.contents = [HistoryItemContent(type: "public.utf8-plain-text", value: data)]
+      storage.commitChanges()
+      try await storage.changeProtection()
+      let active = try StoreManifest.open(in: root).active
+      let secrets = KeychainStore(id: active.id)
+      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      let directory = active.directory(in: root)
+      let objects = try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+      try #require(objects.count == 1)
+      let object = objects[0]
+      let encrypted = try Data(contentsOf: object)
+      try #require(!encrypted.isEmpty)
+      #expect(encrypted.range(of: Data(data.prefix(128))) == nil)
+      #expect(encrypted.range(of: Data(title.utf8)) == nil)
+
+      var damaged = encrypted
+      damaged[damaged.startIndex] ^= 0x01
+      try damaged.write(to: object, options: .atomic)
+      let loading = Storage(root: root, temporary: false)
+      do {
+        try await loading.prepare()
+        Issue.record("A damaged encrypted object cannot be opened")
+      } catch {
+        #expect(!loading.ready && !loading.canCapture && !loading.busy)
+      }
+      #expect(try StoreManifest.open(in: root).active == active)
+      #expect(try secrets.accounts().count == 2)
+      try encrypted.write(to: object, options: .atomic)
+      try await loading.prepare()
+      #expect(loading.canCapture && loading.isProtected)
+      let recovered = try loading.context.fetch(FetchDescriptor<HistoryItem>())
+      #expect(recovered.first?.contents.first?.value == data)
+    }
+
     @Test func unlockRunsForEachPresentationAndFailsClosed() async {
       let saved = Defaults[.unlockWithTouchID]
       defer {
