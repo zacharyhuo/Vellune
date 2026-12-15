@@ -173,6 +173,7 @@ private struct ExpiryPicker: View {
       Button("Apply") {
         if let seconds = ClipboardDeadline.customSeconds(draft) { select(seconds) }
       }
+      .keyboardShortcut(.defaultAction)
       .disabled(ClipboardDeadline.customSeconds(draft) == nil)
     } message: {
       Text("Enter a whole number of seconds.")

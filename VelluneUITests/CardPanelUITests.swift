@@ -91,7 +91,6 @@ final class CardPanelUITests: XCTestCase {
     app.buttons["card-preview"].click()
     let close = app.buttons["card-close-preview"]
     XCTAssertTrue(close.waitForExistence(timeout: 3))
-    capture("preview")
     close.click()
     XCTAssertTrue(close.waitForNonExistence(timeout: 3))
     app.descendants(matching: .any)["card-clear"].firstMatch.click()
@@ -99,6 +98,20 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(confirm.waitForExistence(timeout: 3))
     confirm.click()
     XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+  }
+
+  func testPreviewKeepsInspectedCardInView() throws {
+    try launch("center")
+    for _ in 0..<2 { app.typeKey(.rightArrow, modifierFlags: []) }
+    app.typeKey(.space, modifierFlags: .control)
+    let close = app.buttons["card-close-preview"]
+    XCTAssertTrue(close.waitForExistence(timeout: 4), panel.debugDescription)
+    let link = cards.matching(NSPredicate(format: "label CONTAINS %@", "Safari")).firstMatch
+    XCTAssertTrue(link.waitForExistence(timeout: 3), panel.debugDescription)
+    capture("preview")
+    XCTAssertGreaterThanOrEqual(link.frame.minX, panel.frame.minX)
+    XCTAssertLessThanOrEqual(link.frame.maxX, close.frame.minX)
+    XCTAssertTrue(link.isSelected, panel.debugDescription)
   }
 
   func testCompactSolidAndSearch() throws {
@@ -202,7 +215,9 @@ final class CardPanelUITests: XCTestCase {
     let seconds = app.textFields.firstMatch
     XCTAssertTrue(seconds.waitForExistence(timeout: 4), app.debugDescription)
     seconds.typeText("45")
-    app.buttons["Apply"].firstMatch.click()
+    // macOS also exposes the alert buttons in a virtual Touch Bar. Exercise
+    // the editor's default action from the focused field, then the cancel key.
+    seconds.typeKey(.return, modifierFlags: [])
     XCTAssertTrue(seconds.waitForNonExistence(timeout: 3))
     XCTAssertTrue(system.title == "45 seconds" || system.value as? String == "45 seconds", window.debugDescription)
     let history = window.descendants(matching: .any)["history-expiry"].firstMatch
@@ -210,7 +225,7 @@ final class CardPanelUITests: XCTestCase {
     app.menuItems["After 5 minutes"].firstMatch.click()
     let remove = app.buttons["Apply and remove"].firstMatch
     XCTAssertTrue(remove.waitForExistence(timeout: 4), window.debugDescription)
-    app.buttons["Cancel"].firstMatch.click()
+    app.typeKey(.escape, modifierFlags: [])
     XCTAssertTrue(remove.waitForNonExistence(timeout: 3))
     XCTAssertTrue(history.title == "Off" || history.value as? String == "Off", window.debugDescription)
   }

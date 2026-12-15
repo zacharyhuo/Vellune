@@ -160,8 +160,15 @@ class SlideoutController {
 
     cancelAutoOpen()
     if Defaults[.useCards] {
-      withAnimation(.easeInOut(duration: 0.15)) {
+      let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+      withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15), completionCriteria: .removed) {
         state = state.isOpen ? .closed : .open
+      } completion: {
+        // During the transition the scroll view can still have its old width.
+        // Re-anchor only when the inspector has reached its final size.
+        let app = AppState.shared
+        guard !app.popup.isClosed(), Defaults[.useCards] else { return }
+        app.navigator.scrollTarget = app.navigator.leadSelection
       }
       return
     }

@@ -101,7 +101,7 @@ struct CardPanel: View {
             guard let id = state.navigator.scrollTarget else { return }
             await Task.yield()
             guard !Task.isCancelled, state.navigator.scrollTarget == id else { return }
-            proxy.scrollTo(id)
+            proxy.scrollTo(id, anchor: state.preview.state.isOpen ? .center : nil)
             state.navigator.scrollTarget = nil
           }
         }
