@@ -249,6 +249,27 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertNotNil(NSImage(data: data))
   }
 
+  func testUnpinningTheLastMatchPreservesTheClipboard() throws {
+    try launch("center")
+    app.typeKey("p", modifierFlags: .option)
+    let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
+    XCTAssertTrue(pinned.waitForExistence(timeout: 3))
+    pinned.click()
+    let note = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    XCTAssertTrue(note.waitForExistence(timeout: 3), panel.debugDescription)
+    XCTAssertEqual(cards.count, 1)
+    app.typeKey("p", modifierFlags: .option)
+    XCTAssertTrue(note.waitForNonExistence(timeout: 3))
+    XCTAssertEqual(cards.count, 0)
+    let clipboard = NSPasteboard.general
+    clipboard.clearContents()
+    clipboard.setString("Kept outside the panel", forType: .string)
+    app.typeKey(.return, modifierFlags: [])
+    XCTAssertEqual(clipboard.string(forType: .string), "Kept outside the panel")
+    panel.descendants(matching: .any)["All"].firstMatch.click()
+    XCTAssertTrue(note.waitForExistence(timeout: 3))
+  }
+
   func testSelectionOrder() throws {
     try launch("bottom", extra: ["batch-cards"])
     app.typeKey(.rightArrow, modifierFlags: [.shift])
