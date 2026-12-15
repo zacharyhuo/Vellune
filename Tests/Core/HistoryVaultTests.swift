@@ -201,3 +201,28 @@ private struct Fixture {
   let current = try await fixture.vault.load()
   #expect(current == kept)
 }
+
+@Test func editingAtCapacityKeepsUnchangedObjectsAndEncryptedAttachments() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  let vault = fixture.vault
+  var records = (0..<999).map { index in
+    fixture.record("Sample \(index) 🗒", bytes: index.isMultiple(of: 125) ? 256 * 1024 : 0)
+  }
+  try await vault.initialize(with: records)
+  let accounts = Set(fixture.store.accounts())
+  let files = try Set(fixture.files())
+  #expect(accounts.count == 1_000)
+  #expect(files.count == 9) // Eight encrypted records and the encrypted index.
+
+  let writes = fixture.store.writes
+  records[27].title = "Edited"
+  try await vault.save(records)
+  #expect(fixture.store.writes == writes + 2)
+  #expect(accounts.intersection(fixture.store.accounts()).count == 999)
+  #expect(try files.intersection(fixture.files()).count == 8)
+  try await vault.save(records)
+  #expect(fixture.store.writes == writes + 2)
+  let reopened = try await fixture.vault.load()
+  #expect(ClipRecord.sameHistory(records, reopened))
+}
