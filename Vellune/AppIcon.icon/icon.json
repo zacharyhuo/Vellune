@@ -17,6 +17,58 @@
   },
   "groups" : [
     {
+      "hidden" : false,
+      "layers" : [
+        {
+          "image-name" : "0 - Layer.svg",
+          "name" : "Crescent"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.1
+      },
+      "specular" : false,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.0
+      }
+    },
+    {
+      "layers" : [
+        {
+          "image-name" : "1 - Layer.svg",
+          "name" : "Front"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.38
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.12
+      },
+      "specular" : true
+    },
+    {
+      "layers" : [
+        {
+          "image-name" : "2 - Layer.svg",
+          "name" : "Middle"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.38
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.36
+      },
+      "specular" : true
+    },
+    {
       "blur-material-specializations" : [
         {
           "value" : 0.2
@@ -40,58 +92,6 @@
       "translucency" : {
         "enabled" : true,
         "value" : 0.48
-      }
-    },
-    {
-      "layers" : [
-        {
-          "image-name" : "2 - Layer.svg",
-          "name" : "Middle"
-        }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.38
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.36
-      },
-      "specular" : true
-    },
-    {
-      "layers" : [
-        {
-          "image-name" : "1 - Layer.svg",
-          "name" : "Front"
-        }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.38
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.12
-      },
-      "specular" : true
-    },
-    {
-      "hidden" : false,
-      "layers" : [
-        {
-          "image-name" : "0 - Layer.svg",
-          "name" : "Crescent"
-        }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.1
-      },
-      "specular" : false,
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0.0
       }
     }
   ],
