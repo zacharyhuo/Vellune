@@ -90,6 +90,13 @@ struct CardPanel: View {
           .scrollIndicators(.never)
           .scrollContentBackground(.hidden)
           .accessibilityIdentifier("card-history")
+          .onChange(of: bounds.size) {
+            // Opening the inspector takes space from the strip. Keep the
+            // selected card visible in the remaining viewport.
+            if state.preview.state.isOpen {
+              state.navigator.scrollTarget = state.navigator.leadSelection
+            }
+          }
           .task(id: state.navigator.scrollTarget) {
             guard let id = state.navigator.scrollTarget else { return }
             await Task.yield()
@@ -167,6 +174,8 @@ private struct CardFooter: View {
       } else {
         if paused {
           Label("Paused", systemImage: "pause.circle.fill").foregroundStyle(.orange)
+        } else if state.history.items.count == 1 {
+          Text("1 item")
         } else {
           Text("\(state.history.items.count) items").monospacedDigit()
         }

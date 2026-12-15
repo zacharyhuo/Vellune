@@ -164,3 +164,4 @@
 "Remove older unpinned items now?" = "立即移除已过期的未固定项目？";
 "Apply and remove" = "应用并移除";
 "Some items are already older than this limit. This action can’t be undone." = "部分记录已经超过所选时限。移除后无法撤销。";
+"1 item" = "1 项";

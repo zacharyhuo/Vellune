@@ -368,6 +368,21 @@ extension SharedStateTests {
       #expect(!history.items.contains(items[5]))
     }
 
+    @Test("Bulk trimming at load preserves pins, counters and only the newest unpinned rows")
+    func trimmingOnReload() async throws {
+      let pin = history.add(historyItem("retained"))
+      history.togglePin(pin)
+      for index in 0..<10 { history.add(historyItem(String(index))) }
+      Defaults[.size] = 2
+      try await history.load()
+      #expect(history.pinnedItems.map(\.title) == ["retained"])
+      #expect(history.unpinnedItems.map(\.title) == ["9", "8"])
+      #expect(history.unpinnedItems.last?.shortcuts.first?.description == "⌘2")
+      try assertStorageCounts(items: 3, contents: 3)
+      try await history.load()
+      #expect(history.items.count == 3)
+    }
+
     @Test("Re-adding bottom-most pinned item at full capacity")
     func readdingBottomMostPinnedItemAtFullCapacity() {
       // Regression test for a crash when re-copying (invoking) the bottom-most

@@ -155,7 +155,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     filteredPinnedItems = []
     filteredUnpinnedItems = []
 
-    limitHistorySize(to: max(1, Defaults[.size]))
+    if limitHistorySize(to: max(1, Defaults[.size])) { Storage.shared.commitChanges() }
     if filtering { updateSearchResults() }
     updateShortcuts()
     Retention.shared.rescheduleHistory()
@@ -165,11 +165,13 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
   }
 
-  @MainActor
-  private func limitHistorySize(to maxSize: Int) {
-    if allUnpinnedItems.count >= maxSize {
-      allUnpinnedItems[maxSize...].forEach(delete)
-    }
+  /// The caller commits together with the triggering copy or load. Lowering
+  /// the history limit must not rewrite the store once per discarded entry.
+  @discardableResult
+  private func limitHistorySize(to maxSize: Int) -> Bool {
+    guard allUnpinnedItems.count > maxSize else { return false }
+    removeUnpinned(Array(allUnpinnedItems.dropFirst(maxSize)))
+    return true
   }
 
   @MainActor
@@ -220,7 +222,8 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
     // Remove exceeding items. Do this after the item is added to avoid removing something
     // if a duplicate was found as then the size already stayed the same.
-    limitHistorySize(to: item.pin == nil ? max(0, Defaults[.size] - 1) : max(1, Defaults[.size]))
+    let capacity = max(1, Defaults[.size])
+    limitHistorySize(to: item.pin == nil ? capacity - 1 : capacity)
 
     sessionLog[Clipboard.shared.changeCount] = item
 
@@ -514,20 +517,24 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
       ClipboardDeadline.expired(lastCopy: $0.item.lastCopiedAt, pinned: $0.isPinned, interval: interval, now: now)
     }
     guard !expired.isEmpty else { return }
-    let ids = Set(expired.map(\.id))
-    let recordIDs = Set(expired.map(\.item.recordID))
-    let resetSelection = expired.contains(where: \.isSelected)
+    removeUnpinned(expired)
+    Storage.shared.commitChanges()
+    updateUnpinnedShortcuts()
+    AppState.shared.popup.needsResize = true
+  }
+
+  private func removeUnpinned(_ removed: [HistoryItemDecorator]) {
+    let ids = Set(removed.map(\.id))
+    let recordIDs = Set(removed.map(\.item.recordID))
+    let resetSelection = removed.contains(where: \.isSelected)
     sessionLog.removeValues { recordIDs.contains($0.recordID) }
     allUnpinnedItems.removeAll { ids.contains($0.id) }
     filteredUnpinnedItems.removeAll { ids.contains($0.id) }
     if resetSelection { AppState.shared.navigator.highlightFirst() }
-    for item in expired {
+    for item in removed {
       cleanup(item)
       deleteFromStorage(item.item)
     }
-    Storage.shared.commitChanges()
-    updateUnpinnedShortcuts()
-    AppState.shared.popup.needsResize = true
   }
 
   private func firstStoredItem(
