@@ -27,12 +27,7 @@ jobs:
           xcodebuild -version
           swift --version
       - name: Policy and encrypted storage tests
-        run: |
-          swift test
-          swiftc -swift-version 6 Vellune/Core/LaunchPreferences.swift \
-            Scripts/check-launch-preferences.swift -o "$RUNNER_TEMP/check-preferences"
-          "$RUNNER_TEMP/check-preferences" -unlockWithTouchID NO \
-            -showRecentCopyInMenuBar YES -historyExpiry 12 -AppleLocale zh_CN
+        run: swift test
       - name: Build native app and test bundles
         id: build
         run: Scripts/test-macos.sh build
@@ -41,6 +36,14 @@ jobs:
       - name: Exercise the card panel
         if: "!cancelled() && steps.build.outcome == 'success'"
         run: Scripts/test-ui.sh test-without-building
+      - name: Check launch preferences and translations
+        if: "!cancelled()"
+        run: |
+          swift Scripts/check-localizations.swift
+          swiftc -swift-version 6 Vellune/Core/LaunchPreferences.swift \
+            Scripts/check-launch-preferences.swift -o "$RUNNER_TEMP/check-preferences"
+          "$RUNNER_TEMP/check-preferences" -unlockWithTouchID NO \
+            -showRecentCopyInMenuBar YES -historyExpiry 12 -AppleLocale zh_CN
       - name: Native panel screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

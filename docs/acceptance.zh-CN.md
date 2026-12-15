@@ -11,6 +11,7 @@
 | 命令 | 覆盖范围 |
 | --- | --- |
 | `swift test` | 布局、来源过滤、清理时限、Unicode 输入、存储加密、故障注入和迁移恢复。也可在 Linux 上运行 |
+| `swift Scripts/check-localizations.swift` | 读取所有语言的字符串表，比对英文基础文案与简体中文译文，核对格式参数 |
 | `Scripts/test-macos.sh` | 构建 Xcode 项目，测试 AppKit、SwiftData、系统剪贴板、登录钥匙串和授权流程 |
 | `Scripts/test-ui.sh` | 使用 XCUITest 操作卡片面板和设置，需要已登录的 macOS 图形会话 |
 | `UI_SUITE=VelluneUITests/VelluneUITests Scripts/test-ui.sh` | 单独测试经典列表、菜单栏、快捷键、图片文字识别和固定项拖拽等 |

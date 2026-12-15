@@ -11,9 +11,10 @@ On macOS, select Xcode 26.6 or newer with the macOS SDK. Keep test machines free
 | Command | What runs |
 | --- | --- |
 | `swift test` | Placement, filtering, exclusions, expiration, Unicode, encrypted storage, fault injection and migration verification |
+| `swift Scripts/check-localizations.swift` | Parse every string table and compare Simplified Chinese translations and format arguments with the English base |
 | `Scripts/test-macos.sh` | Resolve the Xcode project, build test products, run VelluneTests |
 | `Scripts/test-ui.sh` | Run the card-panel UI tests in a logged-in macOS session |
-| `UI_SUITE=VelluneUITests Scripts/test-ui.sh` | Include the classic-list regression suite |
+| `UI_SUITE=VelluneUITests/VelluneUITests Scripts/test-ui.sh` | Run the classic list regression suite separately |
 | `Scripts/package.sh` | Build Release for arm64 and x86_64, verify architectures, entitlements, signatures and bundled licenses, package with ditto and check SHA-256 |
 
 The native test job builds once and reuses its test products for the card interface. The classic list runs in a separate macOS session to isolate global shortcuts and pasteboard changes. Only screenshots explicitly named by the fictional card fixtures are included in the screenshots artifact. Pull requests have read access to repository contents. For a push build, CI downloads the packaged ZIP on fresh macOS 26 (Apple silicon) and macOS 15 (Intel) runners. It verifies the checksum and signature again and uses Launch Services to start, reopen and dismiss the app. The check looks for the expected panel dimensions and native architecture. It requires no screen pixels, Accessibility authorization or test-only launch arguments. A pushed version tag creates a draft release after these checks pass. Publishing a draft, Developer ID signing and Apple notarization are separate distribution decisions.
