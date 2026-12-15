@@ -7,7 +7,9 @@
 
 Press **⇧⌘C**, type a few letters, then press **Return** to copy or **⌥Return** to paste. Vellune keeps your history on this Mac. It uses a SwiftUI interface inside an AppKit panel and builds on [Maccy](https://github.com/p0deje/Maccy).
 
-<!-- panel-image -->
+![Vellune showing notes, a color and a link in a centered card panel](Artwork/Panels/center.png)
+
+[More screenshots and settings](docs/interface.md)
 
 ## Make it yours
 

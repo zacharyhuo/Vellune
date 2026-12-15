@@ -1,19 +1,21 @@
 <p align="center"><img src="Artwork/Vellune.png" width="96" height="96" alt="Vellune"></p>
 <h1 align="center">Vellune</h1>
 <p align="center">随手复制，随时找回。为 macOS 设计的原生剪贴板管理器。</p>
-<p align="center"><a href="README.md">English</a> · <a href="docs/privacy.md">隐私与存储</a> · <a href="docs/acceptance.md">测试与验收</a> · <a href="LICENSE">MIT 许可</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="docs/privacy.zh-CN.md">隐私与存储</a> · <a href="docs/acceptance.zh-CN.md">测试与验收</a> · <a href="LICENSE">MIT 许可</a></p>
 
 [![macOS 构建和测试](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml)
 
 按 **⇧⌘C**，直接输入关键词。按 **回车** 复制选中项，按 **⌥回车** 粘贴到之前的应用。Vellune 基于 [Maccy](https://github.com/p0deje/Maccy) 开发，用 SwiftUI 和 AppKit 实现，历史记录保存在这台 Mac 上。
 
-<!-- panel-image -->
+![Vellune 简体中文深色界面，显示来自备忘录、预览和 Safari 的卡片](Artwork/Panels/dark-zh.png)
+
+[更多面板与设置截图](docs/interface.md)
 
 ## 让面板适应你的习惯
 
 - 在 **面板** 中选择从屏幕中央淡入、从顶部或底部滑出的横排卡片、从左右两侧滑出的竖排卡片，或切回经典列表。拖动边缘即可调整大小。面板和卡片共用液态玻璃开关，默认开启。macOS 26 使用原生 Liquid Glass，macOS 14 和 15 使用系统材质，并尊重“减弱动态效果”和“降低透明度”。
 - 搜索支持精确、模糊、正则和混合模式，可按文本、链接、图片、文件及固定项目筛选。图片文字由系统 Vision 在本地识别。卡片显示来源应用与图标、复制时间、内容类型和可用快捷键。
-- **忽略** 中保留了应用排除列表、仅允许指定应用、忽略剪贴板类型和正则表达式。默认跳过标记为保密、临时或自动生成的内容。[复制来源识别有局限](docs/privacy.md#capture)，处理敏感信息时也可暂停记录。
+- **忽略** 中保留了应用排除列表、仅允许指定应用、忽略剪贴板类型和正则表达式。默认跳过标记为保密、临时或自动生成的内容。[复制来源识别有局限](docs/privacy.zh-CN.md#先决定要记录什么)，处理敏感信息时也可暂停记录。
 - **隐私** 中可独立开启触控 ID 或 Mac 密码验证、钥匙串存储、系统支持的截屏隐藏，以及两个定时清理选项。上述功能默认均关闭。两个计时器都能选择预设时长或自定义秒数。
 - 开启 **面板 → 多选批量粘贴** 后，按选择顺序用换行、空格、制表符或空分隔符拼接文本。文件和混合内容使用系统多项目剪贴板，接收应用决定能读取哪些项目。
 - 开启 **面板 → 模拟输入** 后，可将文本用 Unicode 键盘事件送入之前的应用，系统剪贴板保持不变。需要辅助功能权限。切换应用、开启安全输入或按下修饰键会中断发送。
@@ -53,12 +55,12 @@
 
 **定时清理会误删新复制的内容吗？** 系统剪贴板计时器只针对本次运行期间记录的那次复制，写入计数变化后旧计时器失效。历史清理按最后复制时间计算，保留固定项。如果新时限会立即删除已有记录，应用会先请你确认。
 
-**屏幕共享时一定能隐藏吗？** 部分现代录屏软件使用 ScreenCaptureKit，可能忽略窗口共享限制。分享屏幕前请关闭包含敏感内容的面板。更多说明见[隐私与存储](docs/privacy.md)。
+**屏幕共享时一定能隐藏吗？** 部分现代录屏软件使用 ScreenCaptureKit，可能忽略窗口共享限制。分享屏幕前请关闭包含敏感内容的面板。更多说明见[隐私与存储](docs/privacy.zh-CN.md)。
 
 **会联网吗？** 没有遥测、账号或应用内云同步。手动检查更新或主动开启自动检查后，会从 GitHub 请求公开版本信息，下载由用户自行发起。
 
 ## 开发与致谢
 
-`swift test` 可运行布局、策略和加密存储的跨平台测试。原生测试、UI 自动化和硬件检查请见[验收指南](docs/acceptance.md)。[提交问题](https://github.com/zacharyhuo/Vellune/issues)时请使用虚构样本，避免上传真实剪贴板、数据库、钥匙串或未脱敏日志。
+`swift test` 可运行布局、策略和加密存储的跨平台测试。原生测试、UI 自动化和硬件检查请见[验收指南](docs/acceptance.zh-CN.md)。[提交问题](https://github.com/zacharyhuo/Vellune/issues)时请使用虚构样本，避免上传真实剪贴板、数据库、钥匙串或未脱敏日志。
 
 Vellune 的名字取自 *vellum*（书写用的羊皮纸）和 *lune*（月亮）。项目基于 Alex Rodionov 及贡献者的 Maccy 独立开发，沿用 [MIT 许可](LICENSE)。上游基线为 [4f633766](https://github.com/p0deje/Maccy/commit/4f63376667ef8f104f3e211d615551b1983df0ef)。导入时保留源码和作者历史，转换到 SHA-256 仓库后提交标识改变，原提交签名无法保留。[Deck](https://github.com/yuzeguitarist/Deck) 仅用于功能参考，项目中没有使用其源码和美术资源。
