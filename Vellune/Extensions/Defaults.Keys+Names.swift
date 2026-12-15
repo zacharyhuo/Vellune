@@ -28,6 +28,7 @@ nonisolated extension Defaults.Keys {
   static let lastUpdateCheck = Key<Date>("lastUpdateCheck", default: .distantPast, suite: preferencesSuite)
   static let useCards = Key<Bool>("useCards", default: true, suite: preferencesSuite)
   static let placement = Key<PanelPlacement>("placement", default: .center, suite: preferencesSuite)
+  static let previewCards = Key<Bool>("previewCards", default: false, suite: preferencesSuite)
   static let glassEnabled = Key<Bool>("glassEnabled", default: true, suite: preferencesSuite)
   static let centerSize = Key<NSSize>("centerSize", default: PanelPlacement.center.defaultSize, suite: preferencesSuite)
   static let horizontalSize = Key<NSSize>("horizontalSize", default: PanelPlacement.bottom.defaultSize, suite: preferencesSuite)

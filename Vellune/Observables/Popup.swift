@@ -75,6 +75,7 @@ class Popup {
     guard let eventsMonitor else { return }
 
     NSEvent.removeMonitor(eventsMonitor)
+    self.eventsMonitor = nil
   }
 
   func open(height: CGFloat, at popupPosition: PopupPosition = Defaults[.popupPosition]) {
@@ -86,8 +87,12 @@ class Popup {
     KeyboardShortcuts.enable(.popup)
   }
 
-  func close() {
-    AppState.shared.appDelegate?.panel.close()  // close() calls reset
+  func close(immediate: Bool = false) {
+    if immediate {
+      AppState.shared.appDelegate?.panel?.dismissImmediately()
+    } else {
+      AppState.shared.appDelegate?.panel?.close()
+    }
   }
 
   func isClosed() -> Bool {
@@ -123,9 +128,10 @@ class Popup {
     guard !AppState.shared.isEditingItem else { return }
 
     if isClosed() {
-      open(height: height)
+      guard Storage.shared.canCapture, !HistoryAccess.shared.authenticating else { return }
       state = .opening
       KeyboardShortcuts.disable(.popup)  // Handle events via eventsMonitor. Re-enable on popup close
+      open(height: height)
       return
     }
 
@@ -134,7 +140,7 @@ class Popup {
   }
 
   private func handleEvent(_ event: NSEvent) -> NSEvent? {
-    guard !AppState.shared.isEditingItem else { return event }
+    guard !isClosed(), !AppState.shared.isEditingItem else { return event }
 
     switch event.type {
     case .keyDown:

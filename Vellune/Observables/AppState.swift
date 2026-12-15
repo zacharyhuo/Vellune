@@ -8,7 +8,7 @@ import SwiftUI
 class AppState: Sendable {
   static let shared = AppState(history: History.shared, footer: Footer())
 
-  let multiSelectionEnabled = false
+  var multiSelectionEnabled: Bool { Defaults[.batchEnabled] }
 
   var appDelegate: AppDelegate?
   var popup: Popup
@@ -31,6 +31,7 @@ class AppState: Sendable {
   }
 
   var menuIconText: String {
+    guard !Defaults[.unlockWithTouchID], !Defaults[.hideFromCapture], !Storage.shared.isProtected else { return "" }
     var title = history.firstUnpinnedItem?.text.shortened(to: 100)
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     title.unicodeScalars.removeAll(where: CharacterSet.newlines.contains)
@@ -60,8 +61,18 @@ class AppState: Sendable {
   func select(flags modifierFlags: NSEvent.ModifierFlags) {
     if !navigator.selection.isEmpty {
       if navigator.isMultiSelectInProgress {
+        let batch = navigator.selection.items
+        let action = HistoryItemAction(modifierFlags)
+        guard multiSelectionEnabled, modifierFlags.isEmpty || action != .unknown else { return }
+        let paste = modifierFlags.isEmpty ? Defaults[.pasteByDefault] : action != .copy
+        let plain = modifierFlags.isEmpty ? Defaults[.removeFormattingByDefault] : action == .pasteWithoutFormatting
+        guard Clipboard.shared.copyBatch(batch, plain: plain) else {
+          NSSound.beep()
+          return
+        }
         navigator.isManualMultiSelect = false
-        history.startPasteStack(selection: &navigator.selection, flags: modifierFlags)
+        popup.close(immediate: true)
+        if paste { Clipboard.shared.paste() }
       } else {
         history.select(navigator.selection.first, flags: modifierFlags)
       }
@@ -111,7 +122,21 @@ class AppState: Sendable {
   }
 
   @MainActor
-  func openPreferences() { // swiftlint:disable:this function_body_length
+  func closePreferences() {
+    settingsWindowController?.close()
+  }
+
+  func openPreferences() {
+    if Defaults[.unlockWithTouchID] && popup.isClosed() {
+      Task {
+        if await HistoryAccess.shared.authenticate() { showPreferences() }
+      }
+    } else {
+      showPreferences()
+    }
+  }
+
+  private func showPreferences() { // swiftlint:disable:this function_body_length
     if settingsWindowController == nil {
       let generalTitle = NSLocalizedString("Title", tableName: "GeneralSettings", comment: "")
       let storageTitle = NSLocalizedString("Title", tableName: "StorageSettings", comment: "")

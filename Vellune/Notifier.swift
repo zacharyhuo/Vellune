@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import UserNotifications
 
 class Notifier {
@@ -15,6 +16,8 @@ class Notifier {
   static func notify(body: String?, sound: NSSound?) {
     guard !AppDelegate.isTesting, let body else { return }
 
+    let redact = Defaults[.unlockWithTouchID] || Defaults[.hideFromCapture] || Storage.shared.isProtected
+    let message = redact ? String(localized: "Clipboard updated") : body
     authorize()
 
     center.getNotificationSettings { settings in
@@ -26,7 +29,7 @@ class Notifier {
 
       let content = UNMutableNotificationContent()
       if isAlertEnabled {
-        content.body = body
+        content.body = message
       }
 
       let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)

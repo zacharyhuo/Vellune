@@ -164,6 +164,8 @@ class Clipboard {
     }
 
     changeCount = pasteboard.changeCount
+    Retention.shared.invalidatePasteboard()
+    guard Storage.shared.canCapture else { return }
 
     if pasteboard.pasteboardItems?.contains(where: { $0.types.contains(.fromVellune) }) != true {
       // External copy occurred. Stop the current paste stack.
@@ -187,9 +189,10 @@ class Clipboard {
       return
     }
 
-    if let sourceAppBundle = sourceApp?.bundleIdentifier, shouldIgnore(sourceAppBundle) {
-      return
-    }
+    let app = sourceApp?.bundleIdentifier
+    let source = pasteboard.string(forType: .source)
+    let policy = CapturePolicy(applications: Set(Defaults[.ignoredApps]), allowList: Defaults[.ignoreAllAppsExceptListed])
+    guard policy.permits(foreground: app, declared: source) else { return }
 
     // Some applications (BBEdit, Edge) add 2 items to pasteboard when copying
     // so it's better to merge all data into a single record.
@@ -222,7 +225,7 @@ class Clipboard {
       }
     })
 
-    guard !contents.isEmpty else {
+    guard !contents.isEmpty, changeCount == pasteboard.changeCount else {
       return
     }
 
@@ -233,7 +236,8 @@ class Clipboard {
       try? History.shared.insertIntoStorage(historyItem)
     }
 
-    historyItem.application = sourceApp?.bundleIdentifier
+    historyItem.application = app
+    Retention.shared.observedCopy(changeCount: changeCount)
     historyItem.title = historyItem.generateTitle()
 
     onNewCopyHooks.forEach({ $0(historyItem) })
@@ -247,14 +251,6 @@ class Clipboard {
       !types.isDisjoint(with: ignoredTypes)
   }
 
-  private func shouldIgnore(_ sourceAppBundle: String) -> Bool {
-    if Defaults[.ignoreAllAppsExceptListed] {
-      return !Defaults[.ignoredApps].contains(sourceAppBundle)
-    } else {
-      return Defaults[.ignoredApps].contains(sourceAppBundle)
-    }
-  }
-
   private func shouldIgnore(_ item: NSPasteboardItem) -> Bool {
     for regexp in Defaults[.ignoreRegexp] {
       if let string = item.string(forType: .string) {
@@ -264,7 +260,7 @@ class Clipboard {
             return true
           }
         } catch {
-          return false
+          continue
         }
       }
     }
@@ -327,5 +323,61 @@ class Clipboard {
     }
 
     return newContents
+  }
+}
+
+extension Clipboard {
+  static func joinedText(_ items: [HistoryItemDecorator]) -> String? {
+    guard !items.isEmpty else { return nil }
+    var values: [String] = []
+    for item in items {
+      guard item.kind != .image, item.kind != .file else { return nil }
+      guard let value = item.item.text ?? item.item.rtf?.string ?? item.item.html?.string else { return nil }
+      values.append(value)
+    }
+    return Defaults[.batchSeparator].join(values)
+  }
+
+  /// Commit all items at once. Text joins in selection order. Mixed payloads
+  /// use the native multi-item pasteboard, leaving representation choice to
+  /// the receiving application.
+  @discardableResult
+  func copyBatch(_ items: [HistoryItemDecorator], plain: Bool) -> Bool {
+    let output: [NSPasteboardItem]
+    if let text = Self.joinedText(items) {
+      let object = NSPasteboardItem()
+      object.setString(text, forType: .string)
+      output = [object]
+    } else {
+      var objects: [NSPasteboardItem] = []
+      for item in items {
+        if item.kind == .file {
+          for url in item.item.fileURLs {
+            let object = NSPasteboardItem()
+            object.setString(url.absoluteString, forType: .fileURL)
+            objects.append(object)
+          }
+        } else {
+          let object = NSPasteboardItem()
+          let values = plain ? clearFormatting(item.item.contents) : item.item.contents
+          for entry in values {
+            let type = NSPasteboard.PasteboardType(entry.type)
+            guard let data = entry.value, type != .source, type != .fromVellune else { continue }
+            object.setData(data, forType: type)
+          }
+          guard !object.types.isEmpty else { return false }
+          objects.append(object)
+        }
+      }
+      output = objects
+    }
+    guard let first = output.first else { return false }
+    first.setString("", forType: .fromVellune)
+    pasteboard.clearContents()
+    guard pasteboard.writeObjects(output) else { return false }
+    // Do not merge independent originals into a duplicate history item.
+    changeCount = pasteboard.changeCount
+    Retention.shared.observedCopy(changeCount: changeCount)
+    return true
   }
 }

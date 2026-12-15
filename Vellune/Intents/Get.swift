@@ -40,13 +40,15 @@ struct Get: AppIntent, CustomIntentMigratedAppIntent {
   }
 
   func perform() async throws -> some IntentResult & ReturnsValue<HistoryItemAppEntity> {
+    try await HistoryAccess.shared.authorizeIntent()
     let contents = try await MainActor.run { () -> ItemContents in
       var item: HistoryItem?
       if selected {
         item = AppState.shared.navigator.selection.first?.item
       } else {
+        guard number >= positionOffset else { throw AppIntentError.notFound }
         let index = number - positionOffset
-        if AppState.shared.history.items.count >= index {
+        if AppState.shared.history.items.indices.contains(index) {
           item = AppState.shared.history.items[index].item
         }
       }
@@ -76,7 +78,7 @@ struct Get: AppIntent, CustomIntentMigratedAppIntent {
     }
 
     if let imageData = contents.image {
-      let file = URL.documentsDirectory.appending(path: "image.png")
+      let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
       try imageData.write(to: file, options: [.atomic, .completeFileProtection])
       intentItem.image = file
     }

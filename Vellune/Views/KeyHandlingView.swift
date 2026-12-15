@@ -28,6 +28,12 @@ struct KeyHandlingView<Content: View>: View {
           }
         }
 
+        if Defaults[.typingEnabled], KeyChord(NSApp.currentEvent) == .selectCurrentItem,
+           NSEvent.ModifierFlags.currentModifierFlags == .control {
+          appState.typeSelection(appState.navigator.selection.items)
+          return .handled
+        }
+
         switch KeyChord(NSApp.currentEvent) {
         case .clearHistory:
           if let item = appState.footer.items.first(where: { $0.title == "clear" }),
@@ -164,10 +170,8 @@ struct KeyHandlingView<Content: View>: View {
 
         if let item = appState.history.pressedShortcutItem {
           appState.navigator.select(item: item)
-          Task {
-            try? await Task.sleep(for: .milliseconds(50))
-            appState.history.select(item, flags: .currentModifierFlags)
-          }
+          let flags = NSEvent.ModifierFlags.currentModifierFlags
+          appState.history.select(item, flags: flags)
           return .handled
         }
 

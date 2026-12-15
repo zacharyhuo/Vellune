@@ -41,6 +41,13 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
     return url.deletingPathExtension().lastPathComponent
   }
 
+  var kind: ClipKind {
+    let types = item.contents.map { NSPasteboard.PasteboardType($0.type) }
+    let image = types.contains { StorageType.images.types.contains($0) }
+    let file = types.contains(.fileURL) && !(item.universalClipboard && (image || hasPlainText))
+    return ClipKind.classify(hasFiles: file, hasImage: image, text: title)
+  }
+
   var hasImage: Bool { item.image != nil }
   var hasFileURLs: Bool { !item.fileURLs.isEmpty }
   var hasPlainText: Bool { item.text != nil }
@@ -170,6 +177,8 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   func cleanupImages() {
     thumbnailImageGenerationTask?.cancel()
     previewImageGenerationTask?.cancel()
+    thumbnailImageGenerationTask = nil
+    previewImageGenerationTask = nil
     thumbnailImage?.recache()
     previewImage?.recache()
     thumbnailImage = nil

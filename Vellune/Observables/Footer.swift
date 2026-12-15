@@ -21,7 +21,7 @@ class Footer: ItemsContainer {
     return Defaults[.showFooter]
   }
   var containerVisible: Bool {
-    return showFooter
+    return showFooter && !Defaults[.useCards]
   }
 
   init() { // swiftlint:disable:this function_body_length

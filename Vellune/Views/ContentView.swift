@@ -1,3 +1,4 @@
+import Defaults
 import SwiftData
 import SwiftUI
 
@@ -7,48 +8,25 @@ struct ContentView: View {
   @State private var scenePhase: ScenePhase = .background
 
   @FocusState private var searchFocused: Bool
+  @Default(.useCards) private var useCards
+  @Default(.glassEnabled) private var glass
+  @Environment(\.accessibilityReduceTransparency) private var reduced
 
   var body: some View {
     ZStack {
-      if #available(macOS 26.0, *) {
+      if !glass || reduced {
+        Color(nsColor: .windowBackgroundColor)
+      } else if #available(macOS 26.0, *) {
         GlassEffectView()
       } else {
         VisualEffectView()
       }
 
       KeyHandlingView(searchQuery: $appState.history.searchQuery, searchFocused: $searchFocused) {
-        VStack(spacing: 0) {
-          SlideoutView(controller: appState.preview) {
-            HeaderView(
-              controller: appState.preview,
-              searchFocused: $searchFocused
-            )
-
-            VStack(alignment: .leading, spacing: 0) {
-              HistoryListView(
-                searchQuery: $appState.history.searchQuery,
-                searchFocused: $searchFocused
-              )
-
-              FooterView(footer: appState.footer)
-            }
-            .animation(.default.speed(3), value: appState.history.items)
-            .animation(
-              .default.speed(3),
-              value: appState.history.pasteStack?.id
-            )
-            .padding(.horizontal, Popup.horizontalPadding)
-            .onAppear {
-              searchFocused = true
-            }
-            .onMouseMove {
-              appState.navigator.isKeyboardNavigating = false
-            }
-          } slideout: {
-            SlideoutContentView()
-          }
-          .frame(minHeight: 0)
-          .layoutPriority(1)
+        if useCards {
+          CardPanel(searchFocused: $searchFocused, query: $appState.history.searchQuery)
+        } else {
+          classicPanel
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,6 +60,40 @@ struct ContentView: View {
       }
     }
   }
+  private var classicPanel: some View {
+    VStack(spacing: 0) {
+      SlideoutView(controller: appState.preview) {
+        HeaderView(
+          controller: appState.preview,
+          searchFocused: $searchFocused
+        )
+        VStack(alignment: .leading, spacing: 0) {
+          HistoryListView(
+            searchQuery: $appState.history.searchQuery,
+            searchFocused: $searchFocused
+          )
+          FooterView(footer: appState.footer)
+        }
+        .animation(.default.speed(3), value: appState.history.items)
+        .animation(
+          .default.speed(3),
+          value: appState.history.pasteStack?.id
+        )
+        .padding(.horizontal, Popup.horizontalPadding)
+        .onAppear {
+          searchFocused = true
+        }
+        .onMouseMove {
+          appState.navigator.isKeyboardNavigating = false
+        }
+      } slideout: {
+        SlideoutContentView()
+      }
+      .frame(minHeight: 0)
+      .layoutPriority(1)
+    }
+  }
+
 }
 
 #Preview {

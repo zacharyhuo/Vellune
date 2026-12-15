@@ -16,10 +16,12 @@ struct Delete: AppIntent, CustomIntentMigratedAppIntent {
   private let positionOffset = 1
 
   func perform() async throws -> some IntentResult {
+    try await HistoryAccess.shared.authorizeIntent()
     try await MainActor.run {
       let items = AppState.shared.history.items
+      guard number >= positionOffset else { throw AppIntentError.notFound }
       let index = number - positionOffset
-      guard items.count >= index else {
+      guard items.indices.contains(index) else {
         throw AppIntentError.notFound
       }
 

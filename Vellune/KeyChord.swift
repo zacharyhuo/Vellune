@@ -1,4 +1,5 @@
 import AppKit.NSEvent
+import Defaults
 import KeyboardShortcuts
 import Sauce
 
@@ -64,6 +65,10 @@ enum KeyChord: CaseIterable {
       return
     }
 
+    if Defaults[.useCards], !Defaults[.placement].isVertical, AppState.shared.history.searchQuery.isEmpty {
+      if key == .rightArrow { self.init(.downArrow, modifierFlags); return }
+      if key == .leftArrow { self.init(.upArrow, modifierFlags); return }
+    }
     self.init(key, modifierFlags)
   }
 

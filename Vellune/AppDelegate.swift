@@ -76,7 +76,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       }
     }
 
+    HistoryAccess.shared.observeWindows()
     synchronizeMenuIconText()
+    Task {
+      for await _ in Defaults.updates(.unlockWithTouchID) { refreshMenuTitle() }
+    }
+    Task {
+      for await _ in Defaults.updates(.hideFromCapture) { refreshMenuTitle() }
+    }
     Task {
       for await value in Defaults.updates(.showRecentCopyInMenuBar) {
         if value {
@@ -129,6 +136,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       try await History.shared.load()
       #endif
       Clipboard.shared.start()
+      Retention.shared.start()
       SoftwareUpdater.shared.checkForUpdates(automatic: true)
     } catch {
       let alert = NSAlert()
@@ -241,6 +249,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     panel.toggle(height: AppState.shared.popup.height, at: .statusItem)
+  }
+
+  func refreshMenuTitle() {
+    statusItem.button?.title = Defaults[.showRecentCopyInMenuBar] ? AppState.shared.menuIconText : ""
   }
 
   private func synchronizeMenuIconText() {

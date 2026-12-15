@@ -12,6 +12,7 @@ struct Clear: AppIntent, CustomIntentMigratedAppIntent {
   }
 
   func perform() async throws -> some IntentResult {
+    try await HistoryAccess.shared.authorizeIntent()
     if !Defaults[.suppressClearAlert] {
       try await requestConfirmation()
     }

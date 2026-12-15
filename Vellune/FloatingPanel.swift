@@ -4,12 +4,18 @@ import SwiftUI
 // An NSPanel subclass that implements floating panel traits.
 // https://stackoverflow.com/questions/46023769/how-to-show-a-window-without-stealing-focus-on-macos
 class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
+  private let motion = PanelMotion()
+  private var finishClose: Task<Void, Never>?
+  private var requestedOpen: Task<Void, Never>?
+  private var cards = false
+  private var placement: PanelPlacement = .center
+  private var animate: Bool { cards && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
   var isPresented: Bool = false
   var statusBarButton: NSStatusBarButton?
   let onClose: () -> Void
 
   override var isMovable: Bool {
-    get { Defaults[.popupPosition] != .statusItem }
+    get { cards || Defaults[.popupPosition] != .statusItem }
     set {}
   }
 
@@ -32,7 +38,8 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
     self.statusBarButton = statusBarButton
     self.identifier = NSUserInterfaceItemIdentifier(identifier)
 
-    Defaults[.windowSize] = contentRect.size
+    isReleasedWhenClosed = false
+    isOpaque = false
     delegate = self
 
     animationBehavior = .none
@@ -52,19 +59,22 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
     standardWindowButton(.miniaturizeButton)?.isHidden = true
     standardWindowButton(.zoomButton)?.isHidden = true
 
-    contentView = NSHostingView(
+    let host = NSHostingView(
       rootView: FloatingPanelRootView(
         content: view(),
+        motion: motion,
         onWindowDragEnded: { [weak self] in
           self?.saveWindowPosition()
         }
       )
     )
+    host.sizingOptions = []
+    contentView = host
     applyRoundedCorners()
   }
 
   private func applyRoundedCorners() {
-    let radius = Popup.cornerRadius + Popup.horizontalPadding
+    let radius: CGFloat = cards ? 24 : Popup.cornerRadius + Popup.horizontalPadding
 
     for view in [contentView, contentView?.superview].compactMap({ $0 }) {
       view.wantsLayer = true
@@ -75,7 +85,7 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 
   func toggle(height: CGFloat, at popupPosition: PopupPosition = Defaults[.popupPosition]) {
-    if isPresented {
+    if isPresented || requestedOpen != nil {
       close()
     } else {
       open(height: height, at: popupPosition)
@@ -83,24 +93,69 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 
   func open(height: CGFloat, at popupPosition: PopupPosition = Defaults[.popupPosition]) {
-    let size = Defaults[.windowSize]
-    let miniumHeight: CGFloat = AppState.shared.popup.minimumHeight
-    let finalWidth = min(frame.width, size.width)
-    let finalHeight = max(min(height, size.height), miniumHeight)
-    setContentSize(NSSize(width: finalWidth, height: finalHeight))
-    setFrameOrigin(popupPosition.origin(size: frame.size, statusBarButton: statusBarButton))
+    guard !isPresented, requestedOpen == nil, Storage.shared.canCapture else {
+      if !isPresented { onClose() }
+      return
+    }
+    UserTyping.shared.noteDestination()
+    if Defaults[.unlockWithTouchID] {
+      requestedOpen = Task { [weak self] in
+        let authenticated = await HistoryAccess.shared.authenticate()
+        guard let self, !Task.isCancelled else { return }
+        self.requestedOpen = nil
+        guard authenticated, Storage.shared.canCapture else {
+          self.onClose()
+          return
+        }
+        self.present(height: height, at: popupPosition)
+      }
+    } else {
+      present(height: height, at: popupPosition)
+    }
+  }
+
+  private func present(height: CGFloat, at popupPosition: PopupPosition) {
+    finishClose?.cancel()
+    finishClose = nil
+    cards = Defaults[.useCards]
+    placement = Defaults[.placement]
+    ignoresMouseEvents = false
+    applyRoundedCorners()
+    HistoryAccess.shared.protect(self)
+    if cards, let screen = NSScreen.forPopup ?? NSScreen.screens.first {
+      let target = placement.frame(in: screen.visibleFrame, preferred: Defaults[placement.sizePreference])
+      setFrame(target, display: false)
+      motion.offset = placement.hiddenOffset(for: target.size)
+    } else {
+      let size = Defaults[.windowSize]
+      let finalHeight = max(min(height, size.height), AppState.shared.popup.minimumHeight)
+      setContentSize(NSSize(width: size.width, height: finalHeight))
+      setFrameOrigin(popupPosition.origin(size: frame.size, statusBarButton: statusBarButton))
+      motion.offset = .zero
+    }
+
+    motion.shown = !animate
+    hasShadow = !animate
+    isPresented = true
     orderFrontRegardless()
     makeKey()
-    isPresented = true
-
+    if animate {
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.isPresented else { return }
+        withAnimation(.easeOut(duration: 0.19)) { self.motion.shown = true }
+        self.hasShadow = true
+      }
+    }
     if popupPosition == .statusItem {
-      DispatchQueue.main.async {
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.isPresented else { return }
         self.statusBarButton?.isHighlighted = true
       }
     }
   }
 
   func verticallyResize(to newHeight: CGFloat) {
+    guard !cards, !Defaults[.useCards] else { return }
     var newSize = frame.size
     newSize.height = newHeight
     var newOrigin = frame.origin
@@ -113,6 +168,7 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 
   func determinePreviewPlacement() {
+    guard !cards else { return }
     let preview = AppState.shared.preview
     guard !preview.state.isOpen else { return }
     let newSize = preview.computeSizeWithPreview(frame.size, state: .open)
@@ -120,6 +176,7 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 
   func saveWindowPosition() {
+    guard !cards else { return }
     if let screenFrame = screen?.visibleFrame {
       // Only store the size of the window without the preview
       let width = AppState.shared.preview.contentWidth
@@ -136,6 +193,10 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 
   func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+    if cards {
+      let screen = screen?.visibleFrame ?? NSScreen.forPopup?.visibleFrame ?? frame
+      return placement.frame(in: screen, preferred: frameSize, inset: 0).size
+    }
     let preview = AppState.shared.preview
 
     if inLiveResize && preview.resizingMode == .none {
@@ -191,7 +252,12 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
 
   func windowDidEndLiveResize(_ notification: Notification) {
     AppState.shared.preview.startAutoOpen()
-    AppState.shared.preview.endResize()
+    if cards {
+      Defaults[placement.sizePreference] = frame.size
+      motion.offset = placement.hiddenOffset(for: frame.size)
+    } else {
+      AppState.shared.preview.endResize()
+    }
   }
 
   func windowDidBecomeKey(_ notification: Notification) {
@@ -210,21 +276,64 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   override func resignKey() {
     super.resignKey()
     // Don't hide while a modal interaction from this panel is active.
-    if NSApp.alertWindow == nil && !AppState.shared.suppressPopupAutoClose {
+    if isPresented && NSApp.alertWindow == nil && !AppState.shared.suppressPopupAutoClose {
       close()
     }
   }
 
   override func close() {
+    dismiss(animated: animate && !Defaults[.unlockWithTouchID])
+  }
+
+  func dismissImmediately() { dismiss(animated: false) }
+
+  private func dismiss(animated: Bool) {
+    if requestedOpen != nil {
+      requestedOpen?.cancel()
+      requestedOpen = nil
+      HistoryAccess.shared.cancel()
+      onClose()
+    }
+    guard isPresented else {
+      if !animated && finishClose != nil {
+        finishClose?.cancel()
+        finishClose = nil
+        closeWindow()
+      }
+      return
+    }
+    isPresented = false
+    ignoresMouseEvents = true
+    let appState = AppState.shared
+    appState.preview.disableAutoOpen()
+    if animated {
+      hasShadow = false
+      withAnimation(.easeIn(duration: 0.13)) { motion.shown = false }
+      finishClose = Task { [weak self] in
+        try? await Task.sleep(for: .milliseconds(145))
+        guard let self, !Task.isCancelled, !self.isPresented else { return }
+        self.finishClose = nil
+        self.closeWindow()
+      }
+    } else {
+      closeWindow()
+    }
+    statusBarButton?.isHighlighted = false
+    onClose()
+  }
+
+  private func closeWindow() {
+    if let sheet = attachedSheet { endSheet(sheet, returnCode: .cancel) }
     super.close()
     let appState = AppState.shared
     appState.preview.state = .closed
     appState.isEditingItem = false
     appState.navigator.isDragAndDropInProgress = false
     appState.navigator.isManualMultiSelect = false
-    isPresented = false
-    statusBarButton?.isHighlighted = false
-    onClose()
+    if cards {
+      appState.history.resetFilters()
+      appState.navigator.select()
+    }
   }
 
   // Allow text inputs inside the panel can receive focus
@@ -233,16 +342,26 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 }
 
+@Observable
+private final class PanelMotion {
+  var shown = true
+  var offset: CGSize = .zero
+}
+
 private struct FloatingPanelRootView<Content: View>: View {
   @State private var appState = AppState.shared
 
   let content: Content
+  let motion: PanelMotion
   let onWindowDragEnded: () -> Void
 
   var body: some View {
     content
       // The safe area is ignored because the title bar still interferes with the geometry
       .ignoresSafeArea()
+      .offset(motion.shown ? .zero : motion.offset)
+      .opacity(motion.shown ? 1 : 0)
+      .clipped()
       .gesture(
         DragGesture()
           .onEnded { _ in

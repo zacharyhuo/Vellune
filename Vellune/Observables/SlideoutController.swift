@@ -159,6 +159,12 @@ class SlideoutController {
     }
 
     cancelAutoOpen()
+    if Defaults[.useCards] {
+      withAnimation(.easeInOut(duration: 0.15)) {
+        state = state.isOpen ? .closed : .open
+      }
+      return
+    }
     withAnimation(.easeInOut(duration: Self.animationDuration), completionCriteria: .removed) {
       if let window = nswindow {
         togglePreviewStateWithAnimation(windowFrame: window.frame)
@@ -220,10 +226,14 @@ class SlideoutController {
     resizingMode = .none
   }
 
+  private var autoPreview: Bool {
+    Defaults[.useCards] ? Defaults[.previewCards] : Defaults[.openPreviewAutomatically]
+  }
+
   func startAutoOpen() {
     cancelAutoOpen()
 
-    guard Defaults[.openPreviewAutomatically] else { return }
+    guard autoPreview else { return }
     guard autoOpenEnabled else { return }
     guard !autoOpenSuppressed else { return }
     guard !state.isOpen else { return }
@@ -231,7 +241,7 @@ class SlideoutController {
     autoOpenTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(Defaults[.previewDelay]))
       guard !Task.isCancelled else { return }
-      guard Defaults[.openPreviewAutomatically] else { return }
+      guard autoPreview else { return }
 
       if !state.isOpen {
         togglePreview(trigger: .autoOpen)

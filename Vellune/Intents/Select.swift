@@ -19,10 +19,12 @@ struct Select: AppIntent, CustomIntentMigratedAppIntent {
   private let positionOffset = 1
 
   func perform() async throws -> some IntentResult & ReturnsValue<String> {
+    try await HistoryAccess.shared.authorizeIntent()
     let value = try await MainActor.run { () -> String in
       let items = AppState.shared.history.items
+      guard number >= positionOffset else { throw AppIntentError.notFound }
       let index = number - positionOffset
-      guard items.count >= index else {
+      guard items.indices.contains(index) else {
         throw AppIntentError.notFound
       }
 
