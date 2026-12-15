@@ -14,15 +14,18 @@ nonisolated extension Defaults.Keys {
 #if DEBUG
   // UI Tests bundle preferences
   static let testingSuiteName = "\(Bundle.main.bundleIdentifier ?? "io.github.zacharyhuo.Vellune").uitests"
-
-  // When UI tests run with the `enable-testing` argument, window and pin
-  // preferences are stored in a separate xcuitest bundle
-  nonisolated(unsafe) private static let preferencesSuite: UserDefaults = AppDelegate.isTesting
-    ? (UserDefaults(suiteName: testingSuiteName) ?? .standard)
-    : .standard
-#else
-  nonisolated(unsafe) private static let preferencesSuite: UserDefaults = .standard
 #endif
+
+  nonisolated(unsafe) private static let preferencesSuite: UserDefaults = {
+    #if DEBUG
+    if AppDelegate.isTesting, let suite = UserDefaults(suiteName: testingSuiteName) {
+      return suite
+    }
+    #endif
+    let defaults = UserDefaults.standard
+    LaunchPreferences.protect(defaults)
+    return defaults
+  }()
 
   static let notificationsEnabled = Key<Bool>("notificationsEnabled", default: false, suite: preferencesSuite)
   static let notificationPreviews = Key<Bool>("notificationPreviews", default: false, suite: preferencesSuite)

@@ -12,6 +12,8 @@ Vellune discards pending changes when an excluded application loses focus. An ig
 
 macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Check the app shown on a card before using **Ignore copies from this app**. The action adds a normal exclusion, or removes that app from an enabled allowlist. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Use the ignore-type controls when a producer supplies a dedicated type. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
 
+Release builds ignore temporary launch argument overrides for privacy, source filtering and clearing. They respect saved preferences and the system locale. This precaution cannot protect against software able to modify the account’s stored preferences or control the operating system.
+
 ## Local storage
 
 By default, history is stored in a SwiftData database in the sandbox's Application Support directory. In a normal sandboxed installation the root is under `~/Library/Containers/io.github.zacharyhuo.Vellune/Data/Library/Application Support/Vellune/`. Preferences such as the app list, keyboard shortcuts, pin ordering and display choices use user defaults. They remain outside the encrypted history.

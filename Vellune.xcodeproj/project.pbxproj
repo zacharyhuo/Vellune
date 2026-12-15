@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A112D320D702B37F714AD90 /* LaunchPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60FB283F4956853BA8AB246 /* LaunchPreferences.swift */; };
 		51010E5C25A200B90B29BA9A /* HTMLPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6AE49FA4C23A6BFC0F863C2 /* HTMLPreview.swift */; };
 		4D68D91FA8243777324F5438 /* VelluneFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */; };
 		1D20647DDDD5CE7387FFD0AB /* CardPanelUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */; };
@@ -210,6 +211,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F60FB283F4956853BA8AB246 /* LaunchPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchPreferences.swift; sourceTree = "<group>"; };
 		F6AE49FA4C23A6BFC0F863C2 /* HTMLPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPreview.swift; sourceTree = "<group>"; };
 		F563CCC14D217343FC5554A4 /* VelluneFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VelluneFeatureTests.swift; sourceTree = "<group>"; };
 		4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPanelUITests.swift; sourceTree = "<group>"; };
@@ -694,6 +696,7 @@
 		583BA4B62BCA8D359B278805 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				F60FB283F4956853BA8AB246 /* LaunchPreferences.swift */,
 				5DB256EE8A399962AF66A7F0 /* ClipboardPolicy.swift */,
 				7881D2796A674F5972F8BC47 /* HistoryVault.swift */,
 				7B6A984009DAB00BA8A4E339 /* PanelGeometry.swift */,
@@ -1223,6 +1226,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A112D320D702B37F714AD90 /* LaunchPreferences.swift in Sources */,
 				51010E5C25A200B90B29BA9A /* HTMLPreview.swift in Sources */,
 				938BFF5B32568ECE051BC0C4 /* PanelFixtures.swift in Sources */,
 				514F823573B06D3C217B49BA /* PanelSettingsPane.swift in Sources */,

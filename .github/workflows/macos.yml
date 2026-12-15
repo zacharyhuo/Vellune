@@ -27,7 +27,12 @@ jobs:
           xcodebuild -version
           swift --version
       - name: Policy and encrypted storage tests
-        run: swift test
+        run: |
+          swift test
+          swiftc -swift-version 6 Vellune/Core/LaunchPreferences.swift \
+            Scripts/check-launch-preferences.swift -o "$RUNNER_TEMP/check-preferences"
+          "$RUNNER_TEMP/check-preferences" -unlockWithTouchID NO \
+            -showRecentCopyInMenuBar YES -historyExpiry 12 -AppleLocale zh_CN
       - name: Build native app and test bundles
         id: build
         run: Scripts/test-macos.sh build
