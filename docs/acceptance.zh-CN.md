@@ -23,6 +23,18 @@
 
 推送版本标签会在验收成功后创建 GitHub Release 草稿。预览包使用临时签名，未使用 Developer ID，也未经 Apple 公证。系统可能会阻止下载的构建运行。建议从源码构建，长期使用钥匙串时应保持可信签名身份一致。
 
+## 加密历史的性能检查
+
+在 macOS 上运行以下命令，可复现 CI 中的存储压力测试。脚本使用虚构内容、真实的 CryptoKit 加密和临时磁盘文件，用内存实现代替登录钥匙串。时间不包含钥匙串、SwiftData 或界面开销。
+
+```sh
+swiftc -O -whole-module-optimization -swift-version 6 -parse-as-library \
+  Vellune/Core/HistoryVault.swift Scripts/measure-vault.swift -o /tmp/measure-vellune-vault
+/tmp/measure-vellune-vault
+```
+
+脚本分别装入 200 和 999 条记录，每 20 条中含有一个 1 MiB 附件。每组修改 300 次并重复保存 300 次，输出迁移验证耗时、重新载入耗时、单条变更的中位数和第 95 百分位数。每次修改只应写入变更对象和索引，重复保存不应新增写入。脚本还会再次打开并逐条核对内容，确认旧对象和测试文件已被清理。耗时用于同一环境中的对比，CI 只按正确性判定成败。
+
 ## 在个人 Mac 上复核
 
 以下项目依赖真实设备、系统许可或第三方应用的行为。请用虚构内容验证。

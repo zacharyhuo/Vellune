@@ -19,6 +19,18 @@ On macOS, select Xcode 26.6 or newer with the macOS SDK. Keep test machines free
 
 The native test job builds once and reuses its test products for the card interface. The classic list runs in a separate macOS session to isolate global shortcuts and pasteboard changes. Only screenshots explicitly named by the fictional card fixtures are included in the screenshots artifact. Pull requests have read access to repository contents. For a push build, CI downloads the packaged ZIP on fresh macOS 26 (Apple silicon) and macOS 15 (Intel) runners. It verifies the checksum and signature again and uses Launch Services to start, reopen and dismiss the app. The check looks for the expected panel dimensions and native architecture. It requires no screen pixels, Accessibility authorization or test-only launch arguments. A pushed version tag creates a draft release after these checks pass. Publishing a draft, Developer ID signing and Apple notarization are separate distribution decisions.
 
+## Measure encrypted history
+
+On macOS, reproduce the CI storage check with the commands below. It uses synthetic data, CryptoKit and real temporary files. A memory store stands in for Keychain. The timings exclude Keychain, SwiftData and interface latency.
+
+```sh
+swiftc -O -whole-module-optimization -swift-version 6 -parse-as-library \
+  Vellune/Core/HistoryVault.swift Scripts/measure-vault.swift -o /tmp/measure-vellune-vault
+/tmp/measure-vellune-vault
+```
+
+The script uses 200 and 999 entries with one 1 MiB attachment per 20 records. For each data set it measures migration with verification, reopening, 300 edits and 300 redundant saves. Each edit must write exactly the changed object and index. An identical save must write nothing. The script checks the reopened contents and verifies cleanup. Compare the median and 95th percentile on the same machine. CI enforces correctness without fixed timing thresholds.
+
 ## Hands-on acceptance
 
 Use throwaway content, never a password or private file. In addition to the automated checks, run through the following before a signed release.

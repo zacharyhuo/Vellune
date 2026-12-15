@@ -9,10 +9,12 @@ private final class TestStore: SecretStore, @unchecked Sendable {
   private var storage: [String: Data] = [:]
   private var readFailure = false
   private var failIndex = false
+  private var duplicateFirstObject = false
   private var writeCount = 0
 
   func failReads() { lock.withLock { readFailure = true } }
   func failNextCommit() { lock.withLock { failIndex = true } }
+  func repeatFirstObject() { lock.withLock { duplicateFirstObject = true } }
   var writes: Int { lock.withLock { writeCount } }
   func get(_ account: String) throws -> Data? {
     try lock.withLock {
@@ -28,7 +30,11 @@ private final class TestStore: SecretStore, @unchecked Sendable {
         throw Fault.unavailable
       }
       writeCount += 1
-      storage[account] = data
+      if duplicateFirstObject, account != "history-v1", let first = storage.values.first {
+        storage[account] = first
+      } else {
+        storage[account] = data
+      }
     }
   }
 
@@ -78,6 +84,21 @@ private struct Fixture {
   #expect(fixture.store.accounts().count == 3)
   let reordered = try await fixture.vault.load()
   #expect(reordered == [records[1], edited])
+}
+
+@Test func migrationVerifiesEveryRecordBeforeAcceptingWrites() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  let records = [fixture.record("First"), fixture.record("Second")]
+  let vault = fixture.vault
+  // Both returned objects decode successfully, but the second is wrong.
+  fixture.store.repeatFirstObject()
+  await #expect(throws: HistoryVault.Failure.verificationFailed) {
+    try await vault.initialize(with: records)
+  }
+  await #expect(throws: HistoryVault.Failure.notLoaded) {
+    try await vault.save(records)
+  }
 }
 
 @Test func largeObjectsAreSealedAndAuthenticated() async throws {

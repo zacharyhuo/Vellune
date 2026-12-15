@@ -106,19 +106,35 @@ actor HistoryVault {
     live = [:]
     orderedAccounts = nil
     try save(records)
-    guard try load() == records else { throw Failure.verificationFailed }
+    _ = try readSnapshot(verifying: records)
   }
 
   func load() throws -> [ClipRecord] {
+    try readSnapshot(verifying: nil)
+  }
+
+  private func readSnapshot(verifying source: [ClipRecord]?) throws -> [ClipRecord] {
     live = nil
     let (index, file) = try read(Index.self, account: Self.indexAccount)
     guard index.version == 1, Set(index.accounts).count == index.accounts.count else {
       throw Failure.invalidRecord
     }
+    if let source, source.count != index.accounts.count { throw Failure.verificationFailed }
     var entries: [UUID: Entry] = [:]
     var records: [ClipRecord] = []
-    for account in index.accounts {
-      let (record, file) = try read(ClipRecord.self, account: account.uuidString)
+    entries.reserveCapacity(index.accounts.count)
+    records.reserveCapacity(index.accounts.count)
+    for (offset, account) in index.accounts.enumerated() {
+      let (decoded, file) = try read(ClipRecord.self, account: account.uuidString)
+      let record: ClipRecord
+      if let source {
+        // Verify each object before sharing its original copy-on-write buffers
+        // with the model. Avoid retaining a second set of large attachments.
+        guard decoded == source[offset] else { throw Failure.verificationFailed }
+        record = source[offset]
+      } else {
+        record = decoded
+      }
       guard entries[record.id] == nil else { throw Failure.invalidRecord }
       entries[record.id] = Entry(record: record, account: account, file: file)
       records.append(record)
@@ -144,6 +160,8 @@ actor HistoryVault {
     var updated: [UUID: Entry] = [:]
     var ordered: [UUID] = []
     var staged: [Entry] = []
+    updated.reserveCapacity(records.count)
+    ordered.reserveCapacity(records.count)
     do {
       for record in records {
         let entry: Entry

@@ -44,6 +44,12 @@ jobs:
             Scripts/check-launch-preferences.swift -o "$RUNNER_TEMP/check-preferences"
           "$RUNNER_TEMP/check-preferences" -unlockWithTouchID NO \
             -showRecentCopyInMenuBar YES -historyExpiry 12 -AppleLocale zh_CN
+      - name: Measure encrypted history at capacity
+        if: "!cancelled()"
+        run: |
+          swiftc -O -whole-module-optimization -swift-version 6 -parse-as-library \
+            Vellune/Core/HistoryVault.swift Scripts/measure-vault.swift -o "$RUNNER_TEMP/measure-vault"
+          "$RUNNER_TEMP/measure-vault"
       - name: Native panel screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
