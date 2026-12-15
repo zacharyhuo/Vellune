@@ -12,9 +12,9 @@ On macOS, select Xcode 26.6 or newer with the macOS SDK. Keep test machines free
 | `Scripts/test-macos.sh` | Resolve the Xcode project, build test products, run VelluneTests |
 | `Scripts/test-ui.sh` | Run the card-panel UI tests in a logged-in macOS session |
 | `UI_SUITE=VelluneUITests Scripts/test-ui.sh` | Include the classic-list regression suite |
-| `Scripts/package.sh` | Build Release for arm64 and x86_64, verify architectures and signature, package with ditto and check SHA-256 |
+| `Scripts/package.sh` | Build Release for arm64 and x86_64, verify architectures, entitlements, signatures and bundled licenses, package with ditto and check SHA-256 |
 
-CI builds all test products once and reuses them for the native and UI steps. Only screenshots explicitly named by the fictional card fixtures are included in the screenshots artifact. Pull requests have read access to repository contents. A pushed version tag creates a draft release after successful tests and packaging. Publishing a draft, Developer ID signing and Apple notarization are separate distribution decisions.
+The native test job builds once and reuses its test products for the card interface. The classic list runs in a separate macOS session to isolate global shortcuts and pasteboard changes. Only screenshots explicitly named by the fictional card fixtures are included in the screenshots artifact. Pull requests have read access to repository contents. For a push build, CI downloads the packaged ZIP on fresh macOS 26 (Apple silicon) and macOS 15 (Intel) runners. It verifies the checksum and signature again and uses Launch Services to start, reopen and dismiss the app. The check looks for the expected panel dimensions and native architecture. It requires no screen pixels, Accessibility authorization or test-only launch arguments. A pushed version tag creates a draft release after these checks pass. Publishing a draft, Developer ID signing and Apple notarization are separate distribution decisions.
 
 ## Hands-on acceptance
 
@@ -31,9 +31,9 @@ Use throwaway content, never a password or private file. In addition to the auto
 | Storage migration | Use short text, a large image and a pin. Enable Keychain, relaunch with the same signature, verify all items. Switch back and verify again. Deny a test build access in a disposable account. The app must not start recording to a new plain store. |
 | Unlock | With either storage mode, turn on Touch ID and test success, cancel and Mac password fallback. Reopen, lock the screen, unlock and try a Shortcuts action. Dismissal must not authorize the next access. |
 | Screen capture | Test the built-in screenshot tool and a ScreenCaptureKit recorder with fictional content. Record OS and capture tool versions. Treat visibility in clients that ignore AppKit restrictions as a known system limitation. |
-| Retention | Set the system timer to 15 seconds. Replace content just before expiry. The new copy survives the first deadline. Check history expiry on unpinned items and after sleep. |
+| Retention | Set the system timer to 15 seconds. Replace content just before expiry. The new copy survives the first deadline. Enter a custom delay, cancel it and check the previous value. Confirm that shortening history retention warns before immediately deleting old unpinned entries. Check again after sleep. |
 | Batch | Select in nonchronological order. Try each text separator, then two Finder files. Check cancel and the saved default action. |
 | Type Text | Authorize Accessibility for a trusted build. In a blank TextEdit document, send a short multilingual string. Confirm the clipboard is unchanged. Interrupt a longer sample by switching apps and pressing a modifier. |
-| Legacy and hardware | Check classic list, menu bar hotkey, settings, launch at login, the oldest supported OS, and an Intel Mac. A universal binary inspection alone does not test execution on both processors. |
+| Legacy and hardware | Check classic list, menu bar hotkey cycling with physical keys, settings, launch at login, macOS 14, full-screen Spaces and an external display. A launch check on each processor covers only a small part of the UI. |
 
 Report the commit, system version, machine and the exact check performed. A passing test run is evidence for the checks it ran. Real biometrics, permissions and third-party capture behavior require a compatible Mac.

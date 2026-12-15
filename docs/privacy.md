@@ -8,7 +8,7 @@ The app watches the change counter of the general pasteboard. It checks the fron
 
 Vellune discards pending changes when an excluded application loses focus. An ignored type or a match against an item's plain text excludes the whole copy, including any alternate representations in other items. Vellune checks for another pasteboard write before accepting the copy. Markers for concealed, transient and automatically generated content are always ignored.
 
-macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Use the ignore-type controls when a producer supplies a dedicated type. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
+macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Check the app shown on a card before using **Ignore copies from this app**. The action adds a normal exclusion, or removes that app from an enabled allowlist. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Use the ignore-type controls when a producer supplies a dedicated type. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
 
 ## Local storage
 
@@ -35,9 +35,9 @@ Notifications are off by default. Clipboard text in notifications and the menu b
 
 ## Timers and deletion
 
-The system timer starts with an eligible copy observed during this run. It clears only if the pasteboard still has the recorded change counter when the timer fires. Quitting stops the timer. Ignored or paused copies are outside this feature. Vellune cannot guarantee precise erasure while the Mac sleeps. It checks again on wake.
+Both timers accept presets or a custom number of seconds. The system timer starts with an eligible copy observed during this run. It clears only if the pasteboard still has the recorded change counter when the timer fires. Quitting stops the timer. Ignored or paused copies are outside this feature. Vellune cannot guarantee precise erasure while the Mac sleeps. It checks again on wake.
 
-History expiration uses each item's last copy time and skips pins. It also applies to existing entries when enabled. The separate **Advanced** options control clearing on quit and whether clearing history should clear the current system clipboard. The normal trash action keeps pins. Hold Shift to include them. A normal database deletion is not a forensic wipe.
+History expiration uses each item's last copy time and skips pins. It also applies to existing entries. If a shorter limit would already expire some entries, Vellune asks before applying it. The separate **Advanced** options control clearing on quit and whether clearing history should clear the current system clipboard. The normal trash action keeps pins. Hold Shift to include them. A normal database deletion is not a forensic wipe.
 
 ## Permissions and networking
 
