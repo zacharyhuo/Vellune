@@ -125,6 +125,7 @@ struct PrivacySettingsPane: View {
 private struct ExpiryPicker: View {
   let history: Bool
   @Binding var interval: Int
+  @State private var choice = 0
   @State private var editing = false
   @State private var draft = ""
   @State private var pending = 0
@@ -148,7 +149,7 @@ private struct ExpiryPicker: View {
   }
 
   var body: some View {
-    Picker(title, selection: Binding(get: { interval }, set: { seconds in select(seconds) })) {
+    Picker(title, selection: $choice) {
       Text("Off").tag(0)
       ForEach(choices, id: \.0) { entry in
         Text(entry.1).tag(entry.0)
@@ -160,6 +161,12 @@ private struct ExpiryPicker: View {
       Text("Custom…").tag(-1)
     }
     .accessibilityIdentifier(history ? "history-expiry" : "clipboard-expiry")
+    .onChange(of: interval, initial: true) { choice = interval }
+    .onChange(of: choice) {
+      select(choice)
+      // A pending confirmation or custom editor keeps the old value active.
+      choice = interval
+    }
     .alert(title, isPresented: $editing) {
       TextField("Seconds", text: $draft)
       Button("Cancel", role: .cancel) {}
