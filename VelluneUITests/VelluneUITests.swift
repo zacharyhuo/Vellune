@@ -521,22 +521,28 @@ class VelluneUITests: XCTestCase {
     ])
   }
 
-  // Click outside the popup to close it
+  // The classic inspector expands horizontally after a delay. A point just
+  // beside the dialog can be inside its preview by the time XCTest clicks.
+  // Use the larger vertical gap and stay away from the menu bar and Dock.
   private func closePopupByClickingOutside() {
     let popup = app.dialogs.firstMatch
-    guard popup.exists else {
-      return
-    }
-
-    let popupFrame = popup.frame
-    let screenWidth = NSScreen.screens.first?.frame.width ?? popupFrame.maxX + 100
-    let margin: CGFloat = 50
-    let targetX = popupFrame.maxX + margin < screenWidth
-      ? popupFrame.maxX + margin
-      : popupFrame.minX - margin
-    popup.coordinate(withNormalizedOffset: .zero)
-      .withOffset(CGVector(dx: targetX - popupFrame.minX, dy: popupFrame.height / 2))
+    guard popup.exists else { return XCTFail("Missing dialog before outside click") }
+    let frame = popup.frame
+    // XCUITest uses screen coordinates relative to the top left, AppKit
+    // relative to the bottom left of the primary screen.
+    guard let top = NSScreen.screens.first?.frame.maxY,
+          let screen = NSScreen.screens.first(where: {
+            $0.frame.contains(CGPoint(x: frame.midX, y: top - frame.midY))
+          }) else { return XCTFail("No display for dialog at \(frame)") }
+    let above = frame.minY - (top - screen.visibleFrame.maxY)
+    let below = top - screen.visibleFrame.minY - frame.maxY
+    let margin = min(100, max(above, below) / 2)
+    guard margin > 20 else { return XCTFail("No vertical gap outside dialog at \(frame)") }
+    let clickAbove = above > below
+    popup.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: clickAbove ? 0 : 1))
+      .withOffset(CGVector(dx: 0, dy: clickAbove ? -margin : margin))
       .click()
+    assertPopupDismissed()
   }
 
   private func popUpWithMouse() {
