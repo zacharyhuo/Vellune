@@ -7,12 +7,16 @@ import Testing
   #expect(!filter.permits(foreground: "private", declared: "safe"))
   #expect(!filter.permits(foreground: "safe", declared: "private"))
   #expect(filter.permits(foreground: "notes", declared: nil))
+  #expect(!filter.permits(foreground: "notes", declared: "PRIVATE \n"))
+  #expect(!filter.permits(foreground: "Private", declared: nil))
   #expect(filter.permits(foreground: nil, declared: nil))
   let whitelist = CapturePolicy(applications: ["notes"], allowList: true)
   #expect(!whitelist.permits(foreground: nil, declared: "notes"))
   #expect(!whitelist.permits(foreground: "notes", declared: "private"))
   #expect(!whitelist.permits(foreground: "private", declared: "notes"))
   #expect(whitelist.permits(foreground: "notes", declared: nil))
+  #expect(whitelist.permits(foreground: "NOTES", declared: "Notes"))
+  #expect(!whitelist.permits(foreground: " \n", declared: "notes"))
   #expect(whitelist.permits(foreground: "notes", declared: "notes"))
 }
 

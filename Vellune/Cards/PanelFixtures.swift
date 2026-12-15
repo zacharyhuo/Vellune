@@ -22,7 +22,6 @@ enum PanelFixtures {
     Defaults[.placement] = placement
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
     Defaults[.batchEnabled] = true
-    Defaults[.showSpecialSymbols] = false
     if CommandLine.arguments.contains("compact-cards") {
       Defaults[placement.sizePreference] = placement.minimumSize
     }
@@ -30,6 +29,19 @@ enum PanelFixtures {
 
   static func present(in panel: FloatingPanel) {
     guard placement != nil else { return }
+    if let data = NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath).tiffRepresentation {
+      let image = HistoryItem()
+      Storage.shared.context.insert(image)
+      image.contents = [HistoryItemContent(type: NSPasteboard.PasteboardType.tiff.rawValue, value: data)]
+      image.firstCopiedAt = .now - 4_000
+      image.lastCopiedAt = image.firstCopiedAt
+      image.application = "com.apple.Preview"
+      image.title = "Vellune"
+      History.shared.add(image)
+    }
+    let note = CommandLine.arguments.contains("zh_CN")
+      ? "观月笔记\n\n蓝调时刻从 18:40 开始。带上便携三脚架和 50 mm 镜头。"
+      : "Observing the moon\n\nBlue hour begins at 18:40. Bring the small tripod and a 50 mm lens."
     let samples: [(String, String, TimeInterval)] = [
       ("com.apple.TextEdit", "The moon is a friend for the lonesome to talk to.", 3820),
       ("com.apple.finder", "file:///Users/Shared/Field%20notes.pdf", 2840),
@@ -37,7 +49,7 @@ enum PanelFixtures {
       ("com.apple.TextEdit", "Locate the crescent just above the western horizon.", 840),
       ("com.apple.Safari", "https://developer.apple.com/design/human-interface-guidelines/", 490),
       ("com.apple.Preview", "#248B81", 156),
-      ("com.apple.Notes", "Observing the moon\n\nBlue hour begins at 18:40. Bring the small tripod and a 50 mm lens.", 24)
+      ("com.apple.Notes", note, 24)
     ]
     for (application, text, age) in samples {
       let item = HistoryItem()

@@ -125,26 +125,59 @@ final class CardPanelUITests: XCTestCase {
   func testSettingsEntryAndPrivacyOptions() throws {
     try launch("center")
     app.buttons["card-settings"].click()
-    let window = app.windows["vellune-settings"].firstMatch
-    XCTAssertTrue(window.waitForExistence(timeout: 5))
-    let toolbar = window.toolbars.firstMatch
-    XCTAssertTrue(toolbar.waitForExistence(timeout: 4))
-    let panelTab = toolbar.buttons["Panel"].firstMatch
-    XCTAssertTrue(panelTab.waitForExistence(timeout: 3))
-    panelTab.click()
-    XCTAssertTrue(window.descendants(matching: .any)["history-view-style"].firstMatch.waitForExistence(timeout: 4))
+    // AppKit may expose the preferences window as a dialog or a window.
+    // A preferences toolbar is unique to Settings in the running app.
+    let toolbar = app.toolbars.firstMatch
+    guard toolbar.waitForExistence(timeout: 5) else {
+      return XCTFail("No settings toolbar. \(app.debugDescription)")
+    }
+    let window = app.children(matching: .any).containing(.toolbar, identifier: nil).firstMatch
+    guard window.waitForExistence(timeout: 3) else {
+      return XCTFail("No settings container. \(app.debugDescription)")
+    }
+    capture("settings-general", element: window)
+    func selectPane(_ title: String) {
+      let tab = toolbar.descendants(matching: .any)[title].firstMatch
+      guard tab.waitForExistence(timeout: 3) else {
+        return XCTFail("Missing \(title) tab. \(toolbar.debugDescription)")
+      }
+      tab.click()
+    }
+    selectPane("Panel")
+    XCTAssertTrue(window.buttons["Reset size"].firstMatch.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-panel", element: window)
-    toolbar.buttons["Privacy"].firstMatch.click()
+    selectPane("Privacy")
     let lock = window.descendants(matching: .any)["require-unlock"].firstMatch
-    XCTAssertTrue(lock.waitForExistence(timeout: 4))
+    XCTAssertTrue(lock.waitForExistence(timeout: 4), window.debugDescription)
     XCTAssertTrue(lock.isEnabled)
     let keychain = window.descendants(matching: .any)["keychain-history"].firstMatch
     XCTAssertTrue(keychain.exists)
     // The fixture store is in-memory and must never be migrated.
     XCTAssertFalse(keychain.isEnabled)
     capture("settings-privacy", element: window)
-    toolbar.buttons["Ignore"].firstMatch.click()
-    XCTAssertTrue(window.descendants(matching: .any)["ignore-running-app"].firstMatch.waitForExistence(timeout: 4))
+    selectPane("Ignore")
+    let running = window.descendants(matching: .any)["ignore-running-app"].firstMatch
+    XCTAssertTrue(running.waitForExistence(timeout: 4), window.debugDescription)
+    capture("settings-ignore", element: window)
+  }
+
+  func testFilterFilesAndCopyImage() throws {
+    try launch("center")
+    let files = panel.descendants(matching: .any)["Files"].firstMatch
+    XCTAssertTrue(files.waitForExistence(timeout: 3), panel.debugDescription)
+    files.click()
+    let file = cards.matching(NSPredicate(format: "label CONTAINS %@", "Finder")).firstMatch
+    XCTAssertTrue(file.waitForExistence(timeout: 4))
+    XCTAssertEqual(cards.count, 1)
+    panel.descendants(matching: .any)["Images"].firstMatch.click()
+    let image = cards.matching(NSPredicate(format: "label CONTAINS %@", "Preview")).firstMatch
+    XCTAssertTrue(image.waitForExistence(timeout: 4))
+    XCTAssertEqual(cards.count, 1)
+    capture("images")
+    app.typeKey("1", modifierFlags: .command)
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+    let data = try XCTUnwrap(NSPasteboard.general.data(forType: .tiff))
+    XCTAssertNotNil(NSImage(data: data))
   }
 
   func testSelectionOrder() throws {

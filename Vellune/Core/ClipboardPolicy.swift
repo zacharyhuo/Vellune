@@ -6,13 +6,26 @@ nonisolated struct CapturePolicy: Sendable {
   let applications: Set<String>
   let allowList: Bool
 
+  init(applications: Set<String>, allowList: Bool) {
+    self.applications = Set(applications.compactMap(Self.identifier))
+    self.allowList = allowList
+  }
+
+  // Bundle identifiers are case-insensitive. Normalize a producer-supplied
+  // identifier the same way as one read from an application bundle.
+  private static func identifier(_ raw: String?) -> String? {
+    guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+    return value.lowercased()
+  }
+
   func permits(foreground: String?, declared: String?) -> Bool {
-    let sources = [foreground, declared].compactMap { $0 }.filter { !$0.isEmpty }
+    let front = Self.identifier(foreground)
+    let source = Self.identifier(declared)
     if allowList {
-      guard let foreground, !foreground.isEmpty else { return false }
-      return sources.allSatisfy(applications.contains)
+      guard let front, applications.contains(front) else { return false }
+      return source.map(applications.contains) ?? true
     }
-    return applications.isDisjoint(with: sources)
+    return !(front.map(applications.contains) ?? false) && !(source.map(applications.contains) ?? false)
   }
 }
 

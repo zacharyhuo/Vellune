@@ -72,7 +72,7 @@ class Clipboard {
   func setPaused(_ paused: Bool, skipOne: Bool = false) {
     // Resuming before the next poll must not capture the final private
     // copy made while paused. Keep the change counter as the boundary.
-    if !paused && Defaults[.ignoreEvents] { discardPendingCopy() }
+    if paused || Defaults[.ignoreEvents] { discardPendingCopy() }
     Defaults[.ignoreOnlyNextEvent] = paused && skipOne
     Defaults[.ignoreEvents] = paused
   }
@@ -82,7 +82,7 @@ class Clipboard {
     guard changeCount != current else { return }
     changeCount = current
     Retention.shared.invalidatePasteboard()
-    if Defaults[.ignoreEvents] && Defaults[.ignoreOnlyNextEvent] {
+    if Defaults[.ignoreOnlyNextEvent] {
       Defaults[.ignoreOnlyNextEvent] = false
       Defaults[.ignoreEvents] = false
     }
@@ -213,7 +213,7 @@ class Clipboard {
     Retention.shared.invalidatePasteboard()
     guard Storage.shared.canCapture else { return }
 
-    if Defaults[.ignoreEvents] {
+    if Defaults[.ignoreEvents] || Defaults[.ignoreOnlyNextEvent] {
       if Defaults[.ignoreOnlyNextEvent] {
         Defaults[.ignoreEvents] = false
         Defaults[.ignoreOnlyNextEvent] = false

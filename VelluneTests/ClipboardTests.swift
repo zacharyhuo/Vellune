@@ -120,6 +120,25 @@ extension SharedStateTests {
       #expect(!Defaults[.ignoreOnlyNextEvent])
     }
 
+    @Test("The one-copy defaults command also works on its own")
+    func oneShotIgnoreCommand() {
+      let changes = Clipboard.shared
+      var count = 0
+      changes.onNewCopy { _ in count += 1 }
+      defer { changes.clearHooks() }
+      Defaults[.ignoreEvents] = false
+      Defaults[.ignoreOnlyNextEvent] = true
+      pasteboard.clearContents()
+      pasteboard.setString("skip this fixture", forType: .string)
+      changes.checkForChangesInPasteboard()
+      #expect(!Defaults[.ignoreOnlyNextEvent])
+      #expect(count == 0)
+      pasteboard.clearContents()
+      pasteboard.setString("keep this fixture", forType: .string)
+      changes.checkForChangesInPasteboard()
+      #expect(count == 1)
+    }
+
     @Test("Resuming before the poll never admits a copy made while paused")
     func pendingPausedCopy() {
       clipboard.setPaused(true)

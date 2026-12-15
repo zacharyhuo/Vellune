@@ -554,10 +554,10 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   @MainActor
   private func updateTitlesForSpecialSymbols() {
+    let showSymbols = Defaults[.showSpecialSymbols]
     for item in allPinnedItems + allUnpinnedItems where item.kind != .image {
-      let title = item.item.generateTitle()
-      item.title = title
-      item.item.title = title
+      item.item.refreshGeneratedTitle(showSymbols: showSymbols)
+      item.title = item.item.title
     }
     if filtering { updateSearchResults() }
     Storage.shared.commitChanges()

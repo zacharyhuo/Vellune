@@ -121,12 +121,24 @@ class HistoryItem {
       return ""
     }
 
-    // 1k characters is trade-off for performance
-    var title = previewableText
+    return Self.formattedTitle(previewableText, showSymbols: Defaults[.showSpecialSymbols])
+  }
+
+  @MainActor
+  func refreshGeneratedTitle(showSymbols: Bool) {
+    let source = previewableText
+    // A user-edited alias belongs to the entry and survives global formatting changes.
+    guard title == Self.formattedTitle(source, showSymbols: !showSymbols) else { return }
+    title = Self.formattedTitle(source, showSymbols: showSymbols)
+  }
+
+  @MainActor
+  static func formattedTitle(_ text: String, showSymbols: Bool) -> String {
+    var title = text
       .shortened(to: 1_000)
       .removingScalarsUnsafeForTitleLayout()
 
-    if Defaults[.showSpecialSymbols] {
+    if showSymbols {
       if let range = title.range(of: "^ +", options: .regularExpression) {
         title = title.replacingOccurrences(of: " ", with: "·", range: range)
       }

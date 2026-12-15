@@ -131,6 +131,8 @@ class AppState: Sendable {
   }
 
   private func showPreferences() { // swiftlint:disable:this function_body_length
+    // Return keyboard handling to AppKit before activating the settings window.
+    popup.close(immediate: true)
     if settingsWindowController == nil {
       let generalTitle = NSLocalizedString("Title", tableName: "GeneralSettings", comment: "")
       let storageTitle = NSLocalizedString("Title", tableName: "StorageSettings", comment: "")
@@ -207,10 +209,10 @@ class AppState: Sendable {
         ]
       )
     }
-    settingsWindowController?.show()
     if let window = settingsWindowController?.window {
       window.setAccessibilityIdentifier("vellune-settings")
       HistoryAccess.shared.protect(window)
+      settingsWindowController?.show()
       window.orderFrontRegardless()
     }
   }

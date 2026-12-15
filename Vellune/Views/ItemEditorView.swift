@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import SwiftUI
 
 struct ItemEditorView: View {
@@ -190,8 +191,9 @@ struct ItemEditorView: View {
 
   private func applyChanges() {
     if !item.hasImage && editableTitle != item.item.title {
-      item.item.title = editableTitle
-      item.title = editableTitle
+      let alias = editableTitle.removingScalarsUnsafeForTitleLayout()
+      item.item.title = alias
+      item.title = alias
     }
 
     if let selectedPin {
@@ -203,6 +205,12 @@ struct ItemEditorView: View {
           let data = editableContent.text.data(using: .utf8) else { return }
 
     let historyItem = item.item
+    let showSymbols = Defaults[.showSpecialSymbols]
+    let previousTitle = HistoryItem.formattedTitle(historyItem.previewableText, showSymbols: showSymbols)
+    if historyItem.title == previousTitle {
+      historyItem.title = HistoryItem.formattedTitle(editableContent.text, showSymbols: showSymbols)
+      item.title = historyItem.title
+    }
     let stringType = NSPasteboard.PasteboardType.string.rawValue
     let removed = historyItem.contents.filter { $0.type != stringType }
     historyItem.contents.removeAll { $0.type != stringType }

@@ -84,7 +84,7 @@ struct CardHeader: View {
 
       // The field stays mounted to receive type-to-search and IME input
       // even when the compact presentation shows only a magnifying glass.
-      TextField("search_placeholder", text: $query)
+      TextField("Search history", text: $query)
         .textFieldStyle(.plain)
         .lineLimit(1)
         .disableAutocorrection(true)

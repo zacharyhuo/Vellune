@@ -42,9 +42,23 @@ extension SharedStateTests {
       )
     }
 
-    @Test("Title for string", arguments: stringTitleCases)
+    @Test("Title for string with visible formatting marks", arguments: stringTitleCases)
     func titleForString(input: String, title: String) {
+      let original = Defaults[.showSpecialSymbols]
+      defer { Defaults[.showSpecialSymbols] = original }
+      Defaults[.showSpecialSymbols] = true
       #expect(historyItem(input).title == title)
+    }
+
+    @Test("Default titles retain line breaks and user aliases survive formatting changes")
+    func formattingKeepsAliases() {
+      let item = historyItem("First\nSecond")
+      #expect(item.title == "First\nSecond")
+      item.refreshGeneratedTitle(showSymbols: true)
+      #expect(item.title == "First⏎Second")
+      item.title = "Custom"
+      item.refreshGeneratedTitle(showSymbols: false)
+      #expect(item.title == "Custom")
     }
 
     // U+FFFC arrives from rich text with inline attachments and hangs CoreText
