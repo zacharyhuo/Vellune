@@ -28,17 +28,7 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   var shortcuts: [KeyShortcut] = []
 
   var application: String? {
-    if item.universalClipboard {
-      return "iCloud"
-    }
-
-    guard let bundle = item.application,
-      let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
-    else {
-      return nil
-    }
-
-    return url.deletingPathExtension().lastPathComponent
+    item.universalClipboard ? "iCloud" : applicationImage.displayName
   }
 
   var kind: ClipKind {

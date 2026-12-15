@@ -143,3 +143,14 @@
 "Unlock Vellune to access clipboard history." = "请先解锁 Vellune 以访问剪贴板历史记录。";
 "Include text in notifications" = "在通知中显示剪贴板文本";
 "Notify me when the clipboard changes" = "剪贴板更改时通知我";
+"Running apps" = "运行中的应用";
+"Add rule" = "添加规则";
+"Remove rule" = "移除规则";
+"Edit rule" = "编辑规则";
+"Regular expression" = "正则表达式";
+"Pasteboard type" = "剪贴板类型";
+"Pattern" = "匹配表达式";
+"Type identifier" = "类型标识符";
+"Invalid regular expression" = "正则表达式无效";
+"This rule already exists" = "这条规则已经存在";
+"Save" = "存储";

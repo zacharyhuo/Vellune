@@ -79,15 +79,15 @@ struct CardPanel: View {
                 cards(width: nil, height: min(max(bounds.size.width * 0.58, 166), 270))
               }
               .padding(.horizontal, 14)
-              .padding(.vertical, 3)
+              .padding(.vertical, 5)
             } else {
               LazyHStack(spacing: 12) {
-                cards(width: min(max(bounds.size.height * 1.07, 220), 340), height: bounds.size.height - 6)
+                cards(width: min(max(bounds.size.height * 1.07, 220), 340), height: bounds.size.height - 10)
               }
               .padding(.horizontal, 14)
             }
           }
-          .scrollIndicators(.automatic)
+          .scrollIndicators(.hidden)
           .accessibilityIdentifier("card-history")
           .task(id: state.navigator.scrollTarget) {
             guard let id = state.navigator.scrollTarget else { return }
@@ -186,11 +186,11 @@ private struct CardFooter: View {
       }
     }
     .foregroundStyle(.secondary)
-    .font(.caption)
+    .font(.subheadline)
     .controlSize(.small)
     .padding(.horizontal, 20)
-    .padding(.top, 6)
-    .frame(height: 31)
+    .padding(.top, 3)
+    .frame(height: 29)
   }
 
   private func iconButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {

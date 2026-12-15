@@ -44,11 +44,19 @@ jobs:
           path: .build-products/Screenshots/
           retention-days: 7
           if-no-files-found: warn
+
+  package:
+    name: Universal macOS preview
+    if: github.event_name != 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build universal macOS preview
-        if: github.event_name != 'pull_request'
         run: Scripts/package.sh
       - name: Upload verified app archive
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Vellune-universal
@@ -58,7 +66,7 @@ jobs:
 
   release:
     name: Draft tagged release
-    needs: verify
+    needs: [verify, package]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

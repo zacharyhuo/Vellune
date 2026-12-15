@@ -47,14 +47,15 @@ struct HistoryCard: View {
     Button(action: select) {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 7) {
-          AppImageView(appImage: item.applicationImage, size: CGSize(width: 22, height: 22))
-          Text(verbatim: appName).font(.callout.weight(.semibold)).lineLimit(1)
+          AppImageView(appImage: item.applicationImage, size: CGSize(width: 24, height: 24))
+          Text(verbatim: appName).font(.body.weight(.semibold)).lineLimit(1)
           Spacer(minLength: 2)
           if item.isPinned {
             Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.tint)
           }
-          Text(item.item.lastCopiedAt, style: .relative)
-            .lineLimit(1).font(.caption).foregroundStyle(.secondary)
+          Text(item.item.lastCopiedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+            .lineLimit(1).font(.subheadline).foregroundStyle(.secondary)
+            .help(Text(item.item.lastCopiedAt, format: .dateTime))
         }
         preview(kind)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -75,7 +76,7 @@ struct HistoryCard: View {
               .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
           }
         }
-        .font(.caption.weight(.medium))
+        .font(.subheadline.weight(.medium))
         .frame(height: 21)
       }
       .padding(14)
@@ -113,8 +114,12 @@ struct HistoryCard: View {
     case .link:
       VStack(alignment: .leading, spacing: 6) {
         if let host = URL(string: item.title)?.host {
-          Text(verbatim: host)
-            .font(.headline).foregroundStyle(.tint).lineLimit(1)
+          Label {
+            Text(verbatim: host).lineLimit(1).truncationMode(.middle)
+          } icon: {
+            Image(systemName: "globe")
+          }
+          .font(.headline).foregroundStyle(.tint)
         }
         textPreview
       }

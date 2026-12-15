@@ -3,7 +3,7 @@ import SwiftUI
 
 // An NSPanel subclass that implements floating panel traits.
 // https://stackoverflow.com/questions/46023769/how-to-show-a-window-without-stealing-focus-on-macos
-class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
+final class FloatingPanel: NSPanel, NSWindowDelegate {
   private let motion = PanelMotion()
   private var finishClose: Task<Void, Never>?
   private var requestedOpen: Task<Void, Never>?
@@ -24,7 +24,7 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
     identifier: String = "",
     statusBarButton: NSStatusBarButton? = nil,
     onClose: @escaping () -> Void,
-    view: () -> Content
+    view: () -> ContentView
   ) {
     self.onClose = onClose
 
@@ -336,7 +336,28 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
     }
   }
 
-  // Allow text inputs inside the panel can receive focus
+  /// Traditional wheels only report vertical ticks. Translate them over
+  /// the horizontal history strip without intercepting trackpad gestures,
+  /// modified scrolling or events in another window.
+  override func sendEvent(_ event: NSEvent) {
+    if event.type == .scrollWheel, cards, !placement.isVertical,
+       !event.hasPreciseScrollingDeltas, event.scrollingDeltaX == 0, event.scrollingDeltaY != 0,
+       event.modifierFlags.isDisjoint(with: [.shift, .control, .command, .option]),
+       let contentView, let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil)),
+       let scroll = (hit as? NSScrollView) ?? hit.enclosingScrollView, let document = scroll.documentView {
+      let clip = scroll.contentView
+      if document.frame.width > clip.bounds.width && document.frame.height <= clip.bounds.height + 1 {
+        var proposed = clip.bounds
+        proposed.origin.x -= event.scrollingDeltaY * 48
+        clip.scroll(to: clip.constrainBoundsRect(proposed).origin)
+        scroll.reflectScrolledClipView(clip)
+        return
+      }
+    }
+    super.sendEvent(event)
+  }
+
+  // Allow text inputs inside the panel to receive focus.
   override var canBecomeKey: Bool {
     return true
   }

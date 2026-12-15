@@ -4,6 +4,7 @@ import SwiftUI
 struct CardSurface: ViewModifier {
   @Default(.glassEnabled) private var glass
   @Environment(\.accessibilityReduceTransparency) private var reduced
+  @Environment(\.colorScheme) private var scheme
   @Environment(\.colorSchemeContrast) private var contrast
   let selected: Bool
 
@@ -17,6 +18,7 @@ struct CardSurface: ViewModifier {
         if glass && !reduced {
           if #available(macOS 26.0, *) {
             Color.clear.glassEffect(.regular, in: shape)
+              .overlay { shape.fill(Color(nsColor: .controlBackgroundColor).opacity(scheme == .dark ? 0.18 : 0.42)) }
           } else {
             shape.fill(.regularMaterial)
           }

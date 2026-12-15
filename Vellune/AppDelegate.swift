@@ -8,7 +8,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   #else
   nonisolated static let isTesting = false
   #endif
-  var panel: FloatingPanel<ContentView>!
+  var panel: FloatingPanel!
 
   @objc
   private lazy var statusItem: NSStatusItem = {

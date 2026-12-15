@@ -1,81 +1,43 @@
-import Defaults
-import SwiftUI
+import AppKit
 
-class ApplicationImage {
-  fileprivate static let fallbackImage = NSImage(
+/// Resolve the name and icon on first display. A time-based refresh also
+/// handles installed or removed apps without tracking every bundle on disk.
+final class ApplicationImage {
+  private static let fallback = NSImage(
     systemSymbolName: "questionmark.app.dashed",
     accessibilityDescription: nil
   )!
-  private static let retryInterval: TimeInterval = 60 * 60
 
   let bundleIdentifier: String?
   private var image: NSImage?
-  private var lastChecked: Date?
-  private var eventSource: (any DispatchSourceFileSystemObject)?
+  private var name: String?
+  private var nextRefresh = Date.distantPast
 
-  init(bundleIdentifier: String?, image: NSImage? = nil) {
+  init(bundleIdentifier: String?) {
     self.bundleIdentifier = bundleIdentifier
-    self.image = image
   }
 
   var nsImage: NSImage {
-    guard let bundleIdentifier else {
-      return Self.fallbackImage
+    refreshIfNeeded()
+    return image ?? Self.fallback
+  }
+
+  var displayName: String? {
+    refreshIfNeeded()
+    return name
+  }
+
+  private func refreshIfNeeded() {
+    guard let bundleIdentifier, Date.now >= nextRefresh else { return }
+    let workspace = NSWorkspace.shared
+    guard let url = workspace.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
+      image = nil
+      name = nil
+      nextRefresh = .now + 60
+      return
     }
-
-    if let image {
-      return image
-    }
-
-    // The image has been queried before but since the application has been deleted.
-    // Check from time to time if the application has returned.
-    if let lastChecked,
-      Date().timeIntervalSince(lastChecked) < Self.retryInterval {
-      return Self.fallbackImage
-    }
-    lastChecked = .now
-
-    if let appURL = NSWorkspace.shared.urlForApplication(
-      withBundleIdentifier: bundleIdentifier
-    ) {
-      let img = NSWorkspace.shared.icon(forFile: appURL.path)
-      image = img
-
-      let descriptor = open(appURL.path, O_EVTONLY)
-      if descriptor == -1 {
-        let errorCode = errno
-        print("Error code: \(errorCode)")
-        print("Error message: \(String(cString: strerror(errorCode)))")
-      } else if descriptor > 0 {
-        let source = DispatchSource.makeFileSystemObjectSource(
-          fileDescriptor: descriptor,
-          eventMask: [.write, .delete],
-          queue: .main
-        )
-        eventSource = source
-        source.setEventHandler {
-          let event = source.data
-          if event.contains(.delete) {
-            // File was deleted.
-            print("Deleted", appURL.path)
-            source.cancel()
-            self.image = nil
-            self.lastChecked = nil
-          } else if event.contains(.write) {
-            // File was modified. Fetch new icon
-            print("Modified", appURL.path)
-            self.image = NSWorkspace.shared.icon(forFile: appURL.path)
-          }
-        }
-        source.setCancelHandler {
-          close(descriptor)
-        }
-        source.resume()
-      }
-
-      return img
-    }
-
-    return Self.fallbackImage
+    name = workspace.applicationName(url: url)
+    image = workspace.icon(forFile: url.path)
+    nextRefresh = .now + 900
   }
 }

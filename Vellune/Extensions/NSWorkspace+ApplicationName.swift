@@ -10,6 +10,6 @@ extension NSWorkspace {
       }
     }
 
-    return url.deletingLastPathComponent().lastPathComponent
+    return url.deletingPathExtension().lastPathComponent
   }
 }

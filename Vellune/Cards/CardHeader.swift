@@ -58,7 +58,8 @@ struct CardHeader: View {
       if narrow { categories }
     }
     .padding(.horizontal, 16)
-    .padding(.vertical, 12)
+    .padding(.top, 13)
+    .padding(.bottom, 8)
     .onChange(of: phase) {
       if phase == .background { expanded = false }
     }
@@ -106,7 +107,8 @@ struct CardHeader: View {
     }
     .padding(.leading, 3)
     .frame(width: searchOpen ? min(max(width - 192, 112), narrow ? 250 : 186) : 31, height: 30)
-    .background(.quaternary.opacity(searchOpen ? 0.65 : 0), in: Capsule())
+    .background(.background.opacity(searchOpen ? 0.70 : 0), in: Capsule())
+    .overlay { Capsule().strokeBorder(.primary.opacity(searchOpen ? 0.10 : 0)) }
     .excludeFromWindowMovableByBackground()
   }
 
@@ -130,6 +132,8 @@ struct CardHeader: View {
     }
     .labelsHidden()
     .pickerStyle(.segmented)
+    .controlSize(narrow || useSymbols ? .regular : .large)
+    .tint(.accentColor)
     .frame(maxWidth: narrow ? .infinity : 438)
     .accessibilityIdentifier("card-categories")
     .excludeFromWindowMovableByBackground()

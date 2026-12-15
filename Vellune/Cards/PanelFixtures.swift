@@ -28,7 +28,7 @@ enum PanelFixtures {
     }
   }
 
-  static func present(in panel: FloatingPanel<ContentView>) {
+  static func present(in panel: FloatingPanel) {
     guard placement != nil else { return }
     let samples: [(String, String, TimeInterval)] = [
       ("com.apple.TextEdit", "The moon is a friend for the lonesome to talk to.", 3820),

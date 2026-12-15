@@ -1,35 +1,22 @@
-class ApplicationImageCache {
+import Foundation
+
+final class ApplicationImageCache {
   static let shared = ApplicationImageCache()
 
-  private let universalClipboardIdentifier: String =
-  "com.apple.finder.Open-iCloudDrive"
   private let fallback = ApplicationImage(bundleIdentifier: nil)
-  private var cache: [String: ApplicationImage] = [:]
+  private let cache = NSCache<NSString, ApplicationImage>()
 
-  func getImage(item: HistoryItem) -> ApplicationImage {
-    guard let bundleIdentifier = bundleIdentifier(for: item) else {
-      return fallback
-    }
-
-    if let image = cache[bundleIdentifier] {
-      return image
-    }
-
-    let image = ApplicationImage(bundleIdentifier: bundleIdentifier)
-    cache[bundleIdentifier] = image
-
-    return image
+  private init() {
+    cache.countLimit = 128
   }
 
-  private func bundleIdentifier(for item: HistoryItem) -> String? {
-    if item.universalClipboard {
-      return universalClipboardIdentifier
-    }
-
-    if let bundleIdentifier = item.application {
-      return bundleIdentifier
-    }
-
-    return nil
+  func getImage(item: HistoryItem) -> ApplicationImage {
+    let identifier = item.universalClipboard ? "com.apple.finder.Open-iCloudDrive" : item.application
+    guard let identifier, !identifier.isEmpty else { return fallback }
+    let key = identifier as NSString
+    if let image = cache.object(forKey: key) { return image }
+    let image = ApplicationImage(bundleIdentifier: identifier)
+    cache.setObject(image, forKey: key)
+    return image
   }
 }

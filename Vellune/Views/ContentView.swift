@@ -22,6 +22,12 @@ struct ContentView: View {
         VisualEffectView()
       }
 
+      if useCards && !reduced {
+        LinearGradient(colors: [Color.accentColor.opacity(0.13), .primary.opacity(0.045)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+          .allowsHitTesting(false)
+      }
+
       KeyHandlingView(searchQuery: $appState.history.searchQuery, searchFocused: $searchFocused) {
         if useCards {
           CardPanel(searchFocused: $searchFocused, query: $appState.history.searchQuery)
