@@ -118,6 +118,11 @@ jobs:
           uname -m
           xcrun swiftc -swift-version 5 ../Scripts/check-preview.swift -o "$RUNNER_TEMP/check-preview"
           "$RUNNER_TEMP/check-preview" "$app"
+      - name: Diagnose launch sequence without clipboard data
+        if: failure()
+        run: |
+          /usr/bin/log show --style compact --last 2m \
+            --predicate 'subsystem == "io.github.zacharyhuo.Vellune" AND category == "Lifecycle"'
 
   release:
     name: Draft tagged release

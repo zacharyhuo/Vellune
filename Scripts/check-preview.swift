@@ -36,8 +36,9 @@ func openPreview() throws {
 
 // Window Server exposes geometry without accessing window pixels or titles.
 // Disregard the menu bar item and any unrelated windows.
-func windowFrames(pid: pid_t) -> [CGRect] {
-  let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+func windowFrames(pid: pid_t, includeHidden: Bool = false) -> [CGRect] {
+  let options: CGWindowListOption = includeHidden ? [.optionAll] : [.optionOnScreenOnly, .excludeDesktopElements]
+  let info = CGWindowListCopyWindowInfo(options, kCGNullWindowID)
   guard let windows = info as? [[String: Any]] else { return [] }
   return windows.compactMap { window in
     guard (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
@@ -80,7 +81,8 @@ guard pasteboard.setString("Vellune preview — native panel", forType: .string)
 RunLoop.current.run(until: .now.addingTimeInterval(1.0))
 try openPreview()
 guard waitFor({ showsPanel(pid: app.processIdentifier) }) else {
-  fatalError("Expected \(expectedWidth) × \(expectedHeight) on \(visible). Vellune frames: \(windowFrames(pid: app.processIdentifier)), exited: \(app.isTerminated)")
+  let frames = windowFrames(pid: app.processIdentifier, includeHidden: true)
+  fatalError("Expected \(expectedWidth) × \(expectedHeight) on \(visible). Vellune frames including hidden windows: \(frames), active: \(app.isActive), hidden: \(app.isHidden), exited: \(app.isTerminated)")
 }
 RunLoop.current.run(until: .now.addingTimeInterval(0.45))
 try openPreview()

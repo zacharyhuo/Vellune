@@ -1,4 +1,5 @@
 import Defaults
+import OSLog
 import SwiftUI
 
 class AppDelegate: NSObject, NSApplicationDelegate {
@@ -8,6 +9,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   nonisolated static let isTesting = false
   #endif
   var panel: FloatingPanel!
+  private var reopenAfterLaunch = false
+  private let lifecycle = Logger(subsystem: "io.github.zacharyhuo.Vellune", category: "Lifecycle")
 
   @objc
   private lazy var statusItem: NSStatusItem = {
@@ -142,6 +145,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       #endif
       Clipboard.shared.start()
       Retention.shared.start()
+      lifecycle.notice("Clipboard monitor ready")
+      if reopenAfterLaunch {
+        reopenAfterLaunch = false
+        panel.open()
+      }
       SoftwareUpdater.shared.checkForUpdates(automatic: true)
     } catch {
       let alert = NSAlert()
@@ -158,7 +166,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    panel.toggle()
+    // AppKit can report a completed launch before the asynchronous store
+    // opens. A Finder reopen during that interval must not be lost.
+    if !Storage.shared.ready {
+      lifecycle.notice("Deferring reopen during launch")
+      reopenAfterLaunch = true
+    } else {
+      lifecycle.notice("Received reopen request")
+      panel.toggle()
+    }
     return true
   }
 
