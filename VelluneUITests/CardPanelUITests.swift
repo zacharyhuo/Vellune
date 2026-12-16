@@ -193,6 +193,27 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
   }
 
+  func testDraggingTheTabSelectionFiltersTheSameHistory() throws {
+    try launch("center")
+    let tabs = panel.descendants(matching: .radioGroup)["card-categories"]
+    let all = tabs.radioButtons["All"]
+    let links = tabs.radioButtons["Links"]
+    XCTAssertTrue(all.waitForExistence(timeout: 3), panel.debugDescription)
+    let middle = CGVector(dx: 0.5, dy: 0.5)
+    all.coordinate(withNormalizedOffset: middle).click(
+      forDuration: 0.3, thenDragTo: links.coordinate(withNormalizedOffset: middle),
+      withVelocity: .slow, thenHoldForDuration: 0.2
+    )
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+      .waitForNonExistence(timeout: 3), panel.debugDescription)
+    XCTAssertEqual(cards.count, 1)
+    XCTAssertTrue(cards.firstMatch.label.contains("developer.apple.com"))
+    capture("tab-drag")
+    all.click()
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+      .waitForExistence(timeout: 3))
+  }
+
   func testCustomShortcutsOpenSearchPauseAndConfirmClear() throws {
     func assigned(_ action: String, _ code: Int) -> [String] {
       ["-KeyboardShortcuts_\(action)",
@@ -234,6 +255,8 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(all.frame.minX, panel.buttons["card-search-button"].frame.maxX)
     XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
     capture("tight-tabs")
+    let viewport = panel.scrollViews.containing(.radioGroup, identifier: "card-categories").firstMatch
+    XCTAssertLessThanOrEqual(pinned.frame.maxX, viewport.frame.maxX + 1, panel.debugDescription)
   }
 
   func testOverflowScrollsToTheChosenTabAndKeepsToolsFixed() throws {
@@ -249,6 +272,8 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
     XCTAssertEqual(tools.frame.minX, original, accuracy: 1)
     capture("overflow")
+    let viewport = panel.scrollViews.containing(.radioGroup, identifier: "card-categories").firstMatch
+    XCTAssertLessThanOrEqual(pinned.frame.maxX, viewport.frame.maxX + 1, panel.debugDescription)
     app.typeKey("]", modifierFlags: .command)
     XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3))
     XCTAssertTrue(panel.descendants(matching: .any)["All"].firstMatch.isHittable)

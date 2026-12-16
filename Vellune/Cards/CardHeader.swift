@@ -177,7 +177,7 @@ struct CardHeader: View {
         Button("clear_alert_confirm", role: .destructive) { state.clear(scope) }
           .accessibilityIdentifier("confirmation-confirm")
         Button("clear_alert_cancel", role: .cancel) {}
-      } message: {
+      } message: { _ in
         Text("clear_alert_comment")
       }
       .dialogSuppressionToggle(isSuppressed: $suppressClearAlert)
