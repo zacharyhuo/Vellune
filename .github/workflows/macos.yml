@@ -111,6 +111,7 @@ jobs:
           shasum -a 256 --check ./*.sha256
           ditto -x -k ./*.zip FirstLaunch
           codesign --verify --strict --deep --verbose=2 FirstLaunch/Vellune.app
+          touch FirstLaunch/.disposable-runner
       - name: Complete first launch in the packaged app
         env:
           UI_SUITE: VelluneUITests/SetupWizardUITests

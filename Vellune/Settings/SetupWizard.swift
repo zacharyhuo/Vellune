@@ -49,6 +49,7 @@ struct SetupWizard: View {
         Text(step.title)
           .font(.system(size: 24, weight: .semibold))
           .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("setup-title")
           .padding(.top, 10)
         Text(step.detail)
           .font(.body)

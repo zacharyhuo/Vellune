@@ -8,7 +8,9 @@ final class SetupWizardUITests: XCTestCase {
   func testFirstLaunchOfPackagedApp() throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let url = root.appending(path: "dist/FirstLaunch/Vellune.app")
-    try XCTSkipUnless(FileManager.default.fileExists(atPath: url.path), "Requires the disposable preview job")
+    let marker = url.deletingLastPathComponent().appending(path: ".disposable-runner")
+    try XCTSkipUnless(FileManager.default.fileExists(atPath: marker.path), "Requires the disposable preview job")
+    XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
     continueAfterFailure = false
     let app = XCUIApplication(url: url)
     let window = app.windows["vellune-setup"].firstMatch
@@ -34,7 +36,9 @@ final class SetupWizardUITests: XCTestCase {
     }
 
     func choose(_ title: String) {
-      let position = window.descendants(matching: .any)[title].firstMatch
+      let position = window.descendants(matching: .any).matching(NSPredicate(
+        format: "label == %@ OR title == %@ OR identifier == %@", title, title, title
+      )).firstMatch
       XCTAssertTrue(position.waitForExistence(timeout: 4), window.debugDescription)
       position.click()
     }
@@ -52,16 +56,19 @@ final class SetupWizardUITests: XCTestCase {
     XCTAssertLessThanOrEqual(size.width, 540)
     XCTAssertLessThanOrEqual(size.height, 520)
     XCTAssertFalse(panel.exists)
-    XCTAssertTrue(window.staticTexts["欢迎使用 Vellune"].firstMatch.exists, window.debugDescription)
     capture("shortcut-zh")
+    XCTAssertEqual(control("title").label, "欢迎使用 Vellune", window.debugDescription)
+    XCTAssertEqual(control("next").label, "下一步")
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(window.exists && !panel.exists)
     control("next").click()
     choose("底部")
     capture("position-zh")
     control("next").click()
     control("encryption").click()
     control("login").click()
-    XCTAssertTrue(isOn("encryption") && isOn("login"), window.debugDescription)
     capture("privacy-zh")
+    XCTAssertTrue(isOn("encryption") && isOn("login"), window.debugDescription)
     control("back").click()
     control("back").click()
     _ = control("shortcut")
@@ -69,13 +76,15 @@ final class SetupWizardUITests: XCTestCase {
     control("next").click()
     XCTAssertTrue(isOn("encryption") && isOn("login"))
     XCTAssertEqual(window.frame.size, size)
-    app.terminate()
+    window.buttons[XCUIIdentifierCloseWindow].click()
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 6))
 
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
     XCTAssertTrue(window.waitForExistence(timeout: 10), app.debugDescription)
     let recorder = control("shortcut")
     capture("shortcut")
+    XCTAssertEqual(control("title").label, "Welcome to Vellune", window.debugDescription)
     recorder.click()
     app.typeKey("j", modifierFlags: [.command, .option, .shift])
     control("next").click()
@@ -86,6 +95,9 @@ final class SetupWizardUITests: XCTestCase {
     control("encryption").click()
     XCTAssertTrue(isOn("encryption"))
     capture("privacy")
+    control("back").click()
+    control("next").click()
+    XCTAssertTrue(isOn("encryption"))
     let before = "Copied before finishing setup"
     pasteboard.clearContents()
     XCTAssertTrue(pasteboard.setString(before, forType: .string))
