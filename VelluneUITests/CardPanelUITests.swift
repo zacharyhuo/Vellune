@@ -267,25 +267,62 @@ final class CardPanelUITests: XCTestCase {
     try launch("center")
     let all = panel.descendants(matching: .any)["All"].firstMatch
     let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
-    let initialWidth = all.frame.width
+    let group = panel.descendants(matching: .tabGroup)["card-categories"]
+    let initialWidth = group.frame.width
+    let shortWidth = all.frame.width
+    let longWidth = pinned.frame.width
     let edge = panel.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
       .withOffset(CGVector(dx: -1, dy: 0))
     edge.click(forDuration: 0.3, thenDragTo: edge.withOffset(CGVector(dx: -350, dy: 0)),
                withVelocity: .slow, thenHoldForDuration: 0.2)
     XCTAssertFalse(panel.textFields["card-search-field"].exists)
-    XCTAssertLessThan(all.frame.width, initialWidth - 2)
+    // Short labels hit the native minimum before longer ones do.
+    XCTAssertLessThan(group.frame.width, initialWidth - 48)
+    XCTAssertLessThan(all.frame.width, shortWidth)
+    XCTAssertLessThan(pinned.frame.width, longWidth - 7)
+    XCTAssertEqual(pinned.frame.maxX - all.frame.minX, group.frame.width, accuracy: 3)
     XCTAssertTrue(all.isHittable && pinned.isHittable, panel.debugDescription)
     XCTAssertGreaterThanOrEqual(all.frame.minX, panel.buttons["card-search-button"].frame.maxX)
     XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
-    let compactWidth = all.frame.width
+    let compactWidth = group.frame.width
     app.typeKey("f", modifierFlags: .command)
     XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
     app.typeKey(.escape, modifierFlags: [])
     XCTAssertTrue(panel.textFields["card-search-field"].waitForNonExistence(timeout: 3))
-    XCTAssertEqual(all.frame.width, compactWidth, accuracy: 1)
+    XCTAssertEqual(group.frame.width, compactWidth, accuracy: 1)
     capture("tight-tabs")
     let viewport = panel.scrollViews.containing(.tabGroup, identifier: "card-categories").firstMatch
     XCTAssertLessThanOrEqual(pinned.frame.maxX, viewport.frame.maxX + 1, panel.debugDescription)
+  }
+
+  func testManyShortAppGroupsRemainReachableWithoutClippingTheLastTab() throws {
+    try launch("center", extra: ["many-tabs"])
+    let tabs = panel.descendants(matching: .tabGroup)["card-categories"]
+    let viewport = panel.scrollViews.containing(.tabGroup, identifier: "card-categories").firstMatch
+    let first = tabs.descendants(matching: .tab)["All"]
+    let last = tabs.descendants(matching: .tab)["设计"]
+    let controls = panel.buttons["card-settings"].frame
+    XCTAssertEqual(tabs.descendants(matching: .tab).count, 20)
+    XCTAssertGreaterThan(tabs.frame.width, viewport.frame.width)
+    XCTAssertTrue(first.isHittable)
+    app.typeKey("[", modifierFlags: .command)
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+      .waitForNonExistence(timeout: 4))
+    XCTAssertEqual(cards.count, 1)
+    XCTAssertTrue(cards.firstMatch.label.contains("developer.apple.com"))
+    XCTAssertTrue(last.isHittable)
+    XCTAssertEqual(last.frame.maxX - first.frame.minX, tabs.frame.width, accuracy: 3)
+    XCTAssertLessThanOrEqual(last.frame.maxX, viewport.frame.maxX + 1)
+    app.typeKey("f", modifierFlags: .command)
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
+    XCTAssertLessThanOrEqual(last.frame.maxX, viewport.frame.maxX + 1)
+    XCTAssertTrue(last.isHittable)
+    XCTAssertEqual(panel.buttons["card-settings"].frame.minX, controls.minX, accuracy: 1)
+    app.typeKey("]", modifierFlags: .command)
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+      .waitForExistence(timeout: 4))
+    XCTAssertTrue(first.isHittable)
+    XCTAssertGreaterThanOrEqual(first.frame.minX, viewport.frame.minX - 1)
   }
 
   func testOverflowScrollsToTheChosenTabAndKeepsToolsFixed() throws {

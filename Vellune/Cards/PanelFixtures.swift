@@ -18,6 +18,15 @@ enum PanelFixtures {
     } else {
       NSApp.appearance = NSAppearance(named: .aqua)
     }
+    if CommandLine.arguments.contains("many-tabs") {
+      var tabs = PanelTabs()
+      for title in ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "Development", "文档", "设计"] {
+        if let tab = AppTab(name: title, applications: ["com.apple.Safari"]) {
+          tabs.save(tab)
+        }
+      }
+      Defaults[.panelTabs] = tabs
+    }
     Defaults[.placement] = placement
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
     Defaults[.batchEnabled] = CommandLine.arguments.contains("batch-cards")
