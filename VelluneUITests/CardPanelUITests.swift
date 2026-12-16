@@ -18,11 +18,14 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["card-settings"].exists)
   }
 
-  private func capture(_ name: String, element: XCUIElement? = nil) {
-    let shot = XCTAttachment(screenshot: (element ?? panel).screenshot())
+  @discardableResult
+  private func capture(_ name: String, element: XCUIElement? = nil) -> XCUIScreenshot {
+    let screenshot = (element ?? panel).screenshot()
+    let shot = XCTAttachment(screenshot: screenshot)
     shot.name = "Vellune-" + name
     shot.lifetime = .keepAlways
     add(shot)
+    return screenshot
   }
 
   override func tearDown() async throws {
@@ -71,6 +74,9 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(fourth.isSelected, panel.debugDescription)
     XCTAssertEqual(panel.frame.maxX - fourth.frame.maxX, 14, accuracy: 1)
     capture("row-aligned")
+    panel.scrollViews["card-history"].firstMatch.scroll(byDeltaX: -126, deltaY: 0)
+    checkCardMargins()
+    capture("row-middle")
 
     app.typeKey(.rightArrow, modifierFlags: .command)
     let last = cards.matching(NSPredicate(format: "label BEGINSWITH %@", "Image, ")).firstMatch
@@ -86,6 +92,57 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(first.isSelected, panel.debugDescription)
     checkCardMargins()
     XCTAssertEqual(first.frame.minX - panel.frame.minX, 14, accuracy: 1)
+  }
+
+  func testLightCardEdgesAreSymmetric() throws {
+    try checkMatchingFades(dark: false)
+  }
+
+  func testDarkCardEdgesAreSymmetric() throws {
+    try checkMatchingFades(dark: true)
+  }
+
+  private func checkMatchingFades(dark: Bool) throws {
+    let options = ["solid-cards", "paired-swatches"] + (dark ? ["dark-cards"] : [])
+    try launch("center", extra: options)
+    for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: []) }
+    panel.scrollViews["card-history"].firstMatch.scroll(byDeltaX: -126, deltaY: 0)
+    checkCardMargins()
+
+    // Both edges cross the same teal. Compare their color at mirrored
+    // positions in points. Green minus red works on both light and dark.
+    let shot = capture(dark ? "paired-swatches-dark" : "paired-swatches")
+    let image = try XCTUnwrap(NSBitmapImageRep(data: shot.pngRepresentation))
+    let scale = CGFloat(image.pixelsWide) / panel.frame.width
+    func teal(_ x: Int) throws -> CGFloat {
+      let pixel = image.colorAt(x: x, y: image.pixelsHigh / 2)
+      let color = try XCTUnwrap(pixel?.usingColorSpace(.sRGB))
+      return color.greenComponent - color.redComponent
+    }
+    let samples = try (0...20).map { point -> CGFloat in
+      let x = Int((CGFloat(point) + 0.5) * scale)
+      let value = try teal(x)
+      XCTAssertEqual(value, try teal(image.pixelsWide - 1 - x), accuracy: 0.025, "Inset \(point) pt")
+      return value
+    }
+    let contrast = samples[20] - samples[4]
+    XCTAssertGreaterThan(contrast, 0.3)
+    XCTAssertEqual(samples[7], samples[4], accuracy: 0.02)
+    XCTAssertEqual((samples[10] - samples[4]) / contrast, 0.60, accuracy: 0.12)
+    XCTAssertEqual(samples[14], samples[20], accuracy: 0.02)
+  }
+
+  func testFilteredSwatchReturnsToTheFullInset() throws {
+    try launch("center")
+    app.typeKey(.rightArrow, modifierFlags: .command)
+    app.typeKey("f", modifierFlags: .command)
+    app.typeText("248B81")
+    let color = cards.matching(NSPredicate(format: "label CONTAINS %@", "#248B81")).firstMatch
+    XCTAssertTrue(color.waitForExistence(timeout: 4), panel.debugDescription)
+    checkCardMargins()
+    XCTAssertEqual(cards.count, 1)
+    XCTAssertEqual(color.frame.minX - panel.frame.minX, 14, accuracy: 1)
+    capture("filtered-swatch")
   }
 
   func testDarkChinesePanel() throws {

@@ -44,29 +44,6 @@ nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
   }
 }
 
-/// Only a card crossing the viewport edge should fade. Measuring the row
-/// as a whole avoids accumulating subpixel rounding over a long history.
-nonisolated struct CardRowGeometry: Equatable, Sendable {
-  static let spacing: CGFloat = 12
-  let leadingFade: CGFloat
-  let trailingFade: CGFloat
-
-  init(visible: CGRect = .zero, contentWidth: CGFloat = 0, cardCount: Int = 0) {
-    let overflow = max(0, contentWidth - visible.width)
-    let offset = min(overflow, max(0, visible.minX))
-    let step = (contentWidth + Self.spacing) / CGFloat(max(1, cardCount))
-    let limit = min(24, visible.width / 2)
-
-    // The nearest multiple of the step is where a full card lines up
-    // with this edge, including after a keyboard jump in either direction.
-    func fade(_ hidden: CGFloat) -> CGFloat {
-      min(limit, abs(hidden.remainder(dividingBy: step)).rounded(.down))
-    }
-    leadingFade = fade(offset)
-    trailingFade = fade(overflow - offset)
-  }
-}
-
 /// Keep the group on the panel centerline. Only the insets flex. Use
 /// off-center space before allowing the strip to scroll.
 nonisolated struct TabStripGeometry {

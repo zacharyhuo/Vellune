@@ -80,7 +80,7 @@ struct CardPanel: View {
         ScrollViewReader { proxy in
           ScrollView(.horizontal) {
             let width = min(max(bounds.size.height * 1.07, 220), 340)
-            LazyHStack(spacing: CardRowGeometry.spacing) {
+            LazyHStack(spacing: 12) {
               ForEach(items) { item in
                 HistoryCard(item: item) { edit(item) }
                   .frame(width: width, height: max(110, bounds.size.height - 10))
@@ -92,8 +92,7 @@ struct CardPanel: View {
           .scrollIndicators(.never)
           .scrollContentBackground(.hidden)
           .accessibilityIdentifier("card-history")
-          .modifier(CardRowEdges(count: items.count))
-          .padding(.horizontal, 14)
+          .modifier(CardRowEdges())
           .onChange(of: bounds.size) {
             // Opening the inspector takes space from the strip. Keep the
             // selected card visible in the remaining viewport.
@@ -139,25 +138,29 @@ struct CardPanel: View {
 }
 
 private struct CardRowEdges: ViewModifier {
-  let count: Int
-  @State private var edges = CardRowGeometry()
+  private let inset: CGFloat = 14
+  private let fade: CGFloat = 6
+  private let ramp = Gradient(stops: [
+    .init(color: .clear, location: 0),
+    .init(color: .black.opacity(0.68), location: 0.5),
+    .init(color: .black, location: 1)
+  ])
 
   func body(content: Content) -> some View {
+    // Reserve the fade inside the inset. Native scrolling keeps complete
+    // cards and their selection rings within the opaque part of the mask.
     content
-      .onScrollGeometryChange(for: CardRowGeometry.self) { geometry in
-        CardRowGeometry(visible: geometry.visibleRect, contentWidth: geometry.contentSize.width, cardCount: count)
-      } action: { _, newValue in
-        edges = newValue
-      }
+      .contentMargins(.horizontal, fade, for: .scrollContent)
       .mask {
         HStack(spacing: 0) {
-          LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-            .frame(width: edges.leadingFade)
+          LinearGradient(gradient: ramp, startPoint: .leading, endPoint: .trailing)
+            .frame(width: fade)
           Color.black
-          LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-            .frame(width: edges.trailingFade)
+          LinearGradient(gradient: ramp, startPoint: .trailing, endPoint: .leading)
+            .frame(width: fade)
         }
       }
+      .padding(.horizontal, inset - fade)
   }
 }
 

@@ -48,51 +48,6 @@ func panelFitsDisplay(_ position: PanelPlacement) {
   }
 }
 
-@Test func cardRowFadesOnlyAtEdgesWithHiddenContent() {
-  func fade(at x: CGFloat) -> CardRowGeometry {
-    let viewport = CGRect(x: x, y: 0, width: 500, height: 220)
-    return CardRowGeometry(visible: viewport, contentWidth: 900, cardCount: 3)
-  }
-
-  #expect(fade(at: 0).leadingFade == 0)
-  #expect(fade(at: 0).trailingFade == 24)
-  #expect(fade(at: 8).leadingFade == 8)
-  #expect(fade(at: 200).leadingFade == 24)
-  #expect(fade(at: 200).trailingFade == 24)
-  #expect(fade(at: 395).trailingFade == 5)
-  #expect(fade(at: 400).leadingFade == 24)
-  #expect(fade(at: 400).trailingFade == 0)
-  #expect(fade(at: -15) == fade(at: 0))
-  #expect(fade(at: 420) == fade(at: 400))
-}
-
-@Test func alignedCardsStaySharpInsideAScrolledRow() {
-  // Eight 275-point cards with 12-point gaps. A keyboard jump places
-  // card four against the right edge, with more cards still offscreen.
-  func fade(at x: CGFloat) -> CardRowGeometry {
-    let viewport = CGRect(x: x, y: 0, width: 884, height: 257)
-    return CardRowGeometry(visible: viewport, contentWidth: 2284, cardCount: 8)
-  }
-  #expect(fade(at: 252).trailingFade == 0)
-  #expect(fade(at: 252).leadingFade == 24)
-  #expect(fade(at: 244).trailingFade == 8)
-  #expect(fade(at: 287).leadingFade == 0)
-  #expect(fade(at: 287).trailingFade == 24)
-  #expect(fade(at: 293).leadingFade == 6)
-}
-
-@Test func cardRowFadesDisappearWhenAllCardsFit() {
-  let viewport = CGRect(x: 12, y: 0, width: 500, height: 220)
-  for (count, width) in [0, 220, 500].enumerated() {
-    let fade = CardRowGeometry(visible: viewport, contentWidth: CGFloat(width), cardCount: count)
-    #expect(fade.leadingFade == 0)
-    #expect(fade.trailingFade == 0)
-  }
-  let almostFits = CardRowGeometry(visible: viewport, contentWidth: 516, cardCount: 2)
-  #expect(almostFits.leadingFade == 12)
-  #expect(almostFits.trailingFade == 4)
-}
-
 @Test func searchSpaceCanChangeWithoutDisplacingCenteredTabs() {
   let labels: [CGFloat] = [16, 25, 30, 44, 25, 39]
   let resting = TabStripGeometry(labels: labels, viewport: 694, center: 392)

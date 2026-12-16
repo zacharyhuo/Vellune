@@ -55,10 +55,12 @@ enum PanelFixtures {
     let note = chinese
       ? "观月笔记\n\n蓝调时刻从 18:40 开始。带上便携三脚架和 50 mm 镜头。"
       : "Observing the moon\n\nBlue hour begins at 18:40. Bring the small tripod and a 50 mm lens."
+    // Vary the case so two distinct history items render the same swatch.
+    let terminal = CommandLine.arguments.contains("paired-swatches") ? "#248b81" : "swift test --filter PanelGeometry"
     let samples: [(String, String, TimeInterval)] = [
       ("com.apple.TextEdit", chinese ? "九月，在湖边等月升。" : "September, waiting by the lake for moonrise.", 3820),
       ("com.apple.finder", "file:///Users/Shared/Field%20notes.pdf", 2840),
-      ("com.apple.Terminal", "swift test --filter PanelGeometry", 1640),
+      ("com.apple.Terminal", terminal, 1640),
       ("com.apple.TextEdit", chinese ? "往西望去，弯月就在地平线上方。" : "Locate the crescent just above the western horizon.", 840),
       ("com.apple.Safari", "https://developer.apple.com/design/human-interface-guidelines/", 490),
       ("com.apple.Preview", "#248B81", 156),

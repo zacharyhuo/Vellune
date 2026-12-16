@@ -25,7 +25,7 @@ struct ContentView: View {
           // The system can choose a solid material. Keep the cards
           // visually distinct even with Reduce Transparency enabled.
           LinearGradient(colors: [Color.accentColor.opacity(0.10), Color.primary.opacity(0.065)],
-                         startPoint: .topLeading, endPoint: .bottomTrailing)
+                         startPoint: .top, endPoint: .bottom)
           .allowsHitTesting(false)
         }
     }
