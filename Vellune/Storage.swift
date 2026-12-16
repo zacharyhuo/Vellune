@@ -16,6 +16,7 @@ final class Storage {
   private(set) var isProtected = false
   private(set) var writeFailed = false
   private(set) var cleanupPending = false
+  var needsSetup: Bool { manifest?.needsSetup == true }
   var canCapture: Bool { ready && !busy }
   var size: String {
     guard let location = manifest?.active, !location.protected else { return "" }
@@ -65,6 +66,12 @@ final class Storage {
     defer { busy = false }
     let state = try StoreManifest.open(in: root)
     manifest = state
+    if state.needsSetup {
+      // An interrupted first run has no committed history. Keep the model
+      // in memory and recording disabled until the user finishes setup.
+      await cleanRetiredStore()
+      return
+    }
     if state.active.protected {
       let source = store(for: state.active)
       let records = try await source.load()
@@ -78,6 +85,23 @@ final class Storage {
     }
     isProtected = state.active.protected
     await cleanRetiredStore()
+    ready = true
+  }
+
+  func finishSetup(protected: Bool) async throws {
+    guard !ready, !busy, needsSetup else { throw StoreManifest.Failure.invalidTransition }
+    busy = true
+    defer { busy = false }
+    if cleanupPending { await cleanRetiredStore() }
+    guard let initial = manifest, initial.retired == nil else { throw StoreManifest.Failure.pendingCleanup }
+    if protected {
+      // Stage and verify the empty vault without ever opening a plaintext database.
+      try await moveHistory([], from: initial)
+    } else {
+      let local = try Self.makeContainer(disk: initial.active.directory(in: root))
+      manifest = try initial.useLocalStorage(in: root)
+      container = local
+    }
     ready = true
   }
 
@@ -139,7 +163,10 @@ final class Storage {
     defer { busy = false }
     await writer?.value
     guard !writeFailed else { throw HistoryVault.Failure.verificationFailed }
-    let source = try records(in: context)
+    try await moveHistory(records(in: context), from: initial)
+  }
+
+  private func moveHistory(_ source: [ClipRecord], from initial: StoreManifest) async throws {
     let staged = try initial.staging(in: root)
     manifest = staged
     guard let candidate = staged.retired else { throw StoreManifest.Failure.invalidTransition }

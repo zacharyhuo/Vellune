@@ -261,12 +261,68 @@ extension SharedStateTests {
       #expect(written[1].string(forType: .string) == "Second")
     }
 
+    @Test func recordingWaitsForSetupAndLocalHistoryReopensWithoutSetup() async throws {
+      let files = FileManager.default
+      let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: root) }
+      let first = Storage(root: root, temporary: false)
+      try await first.prepare()
+      #expect(!first.ready && !first.canCapture && first.needsSetup)
+      let local = try StoreManifest.open(in: root).active.directory(in: root)
+      #expect(!files.fileExists(atPath: local.path))
+
+      let resumed = Storage(root: root, temporary: false)
+      try await resumed.prepare()
+      #expect(!resumed.canCapture && resumed.needsSetup)
+      try await resumed.finishSetup(protected: false)
+      #expect(resumed.canCapture && !resumed.isProtected && !resumed.needsSetup)
+      #expect(files.fileExists(atPath: local.appendingPathComponent("History.sqlite").path))
+
+      let reopened = Storage(root: root, temporary: false)
+      try await reopened.prepare()
+      #expect(reopened.canCapture && !reopened.needsSetup)
+      do {
+        try await reopened.finishSetup(protected: true)
+        Issue.record("Setup must never replace an existing history")
+      } catch StoreManifest.Failure.invalidTransition {
+        #expect(!reopened.isProtected)
+      }
+    }
+
+    @Test func encryptedSetupStartsInKeychainAndReopensWithoutALocalDatabase() async throws {
+      let files = FileManager.default
+      let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: root) }
+      let storage = Storage(root: root, temporary: false)
+      try await storage.prepare()
+      let unused = try StoreManifest.open(in: root).active.directory(in: root)
+      try await storage.finishSetup(protected: true)
+      let active = try StoreManifest.open(in: root).active
+      let secrets = KeychainStore(id: active.id)
+      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      #expect(active.protected && storage.isProtected && storage.canCapture)
+      #expect(!files.fileExists(atPath: unused.path))
+      #expect(try secrets.accounts() == ["history-v1"])
+      let entry = HistoryItem()
+      entry.title = "First private copy"
+      storage.context.insert(entry)
+      storage.commitChanges()
+      #expect(await storage.flush())
+      #expect(try files.contentsOfDirectory(atPath: active.directory(in: root).path).isEmpty)
+
+      let reopened = Storage(root: root, temporary: false)
+      try await reopened.prepare()
+      #expect(!reopened.needsSetup && reopened.isProtected && reopened.canCapture)
+      #expect(try reopened.context.fetch(FetchDescriptor<HistoryItem>()).first?.title == "First private copy")
+    }
+
     @Test func shortRecordsLiveInKeychainAndMissingIndexFailsClosed() async throws {
       defer { cleanUp() }
       let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       defer { try? FileManager.default.removeItem(at: root) }
       let storage = Storage(root: root, temporary: false)
       try await storage.prepare()
+      try await storage.finishSetup(protected: false)
       let entry = HistoryItem()
       storage.context.insert(entry)
       let note = "A short local note"
@@ -323,6 +379,7 @@ extension SharedStateTests {
       defer { try? files.removeItem(at: root) }
       let storage = Storage(root: root, temporary: false)
       try await storage.prepare()
+      try await storage.finishSetup(protected: false)
       let entry = HistoryItem()
       storage.context.insert(entry)
       let title = "Example large encrypted note"
@@ -409,6 +466,7 @@ extension SharedStateTests {
       defer { try? FileManager.default.removeItem(at: root) }
       let storage = Storage(root: root, temporary: false)
       try await storage.prepare()
+      try await storage.finishSetup(protected: false)
       let original = HistoryItem()
       storage.context.insert(original)
       original.title = "Keychain test 🗝"
