@@ -264,23 +264,22 @@ class HistoryItem {
       return nil
     }
 
-    let requestHandler = VNImageRequestHandler(data: data)
-    let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
-    request.automaticallyDetectsLanguage = true
+    func recognize(_ level: VNRequestTextRecognitionLevel) throws -> String? {
+      let request = VNRecognizeTextRequest()
+      request.recognitionLevel = level
+      request.automaticallyDetectsLanguage = true
+      try VNImageRequestHandler(data: data).perform([request])
+      return request.results?
+        .compactMap { $0.topCandidates(1).first?.string }
+        .joined(separator: "\n")
+    }
 
     do {
-      try requestHandler.perform([request])
+      return try recognize(.accurate)
     } catch {
-      return nil
+      // The accurate model can be unavailable. Retry locally only on errors,
+      // never for a successfully analyzed image that contains no text.
+      return try? recognize(.fast)
     }
-
-    guard let observations = request.results else {
-      return nil
-    }
-
-    return observations
-      .compactMap { $0.topCandidates(1).first?.string }
-      .joined(separator: "\n")
   }
 }
