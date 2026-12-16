@@ -122,8 +122,7 @@ struct CardHeader: View {
       let strip = TabStripGeometry(
         labels: labels.map(CategoryPicker.measure),
         viewport: available,
-        center: width / 2 - viewport.frame(in: .named("card-header")).minX,
-        minimumSegmentWidth: CategoryPicker.minimumTabWidth
+        center: width / 2 - viewport.frame(in: .named("card-header")).minX
       )
       ScrollView(.horizontal) {
         CategoryPicker(labels: labels, widths: strip.widths, selected: selected) { index in
@@ -131,7 +130,7 @@ struct CardHeader: View {
           searchFocused = state.searchExpanded
         }
         .controlSize(.extraLarge)
-        .frame(width: strip.widths.reduce(0, +), height: 36)
+        .frame(width: strip.width, height: 36)
         .glassEffect(glass ? .regular : .identity, in: Capsule())
         .padding(.vertical, 6)
         .padding(.leading, strip.leading)

@@ -52,76 +52,75 @@ func panelFitsDisplay(_ position: PanelPlacement) {
   let labels: [CGFloat] = [16, 25, 30, 44, 25, 39]
   let resting = TabStripGeometry(labels: labels, viewport: 694, center: 392)
   let changed = TabStripGeometry(labels: labels, viewport: 514, center: 212)
-  #expect(resting.inset == 13)
-  #expect(changed.inset == 13)
+  #expect(resting.widths == changed.widths)
+  #expect(resting.width == 350)
   #expect(resting.leading + 64 == changed.leading + 244)
-  #expect(resting.contentWidth == 694)
-  #expect(changed.contentWidth == 514)
+  #expect(resting.leading + resting.width / 2 == 392)
+  #expect(changed.leading + changed.width / 2 == 212)
 }
 
 @Test func tabInsetsCompressBeforeAnyHorizontalOverflow() {
   // Four unequal titles need 151 points, plus three 3-point gaps.
-  let labels: [CGFloat] = [15, 70, 40, 26]
+  let labels: [CGFloat] = [30, 55, 40, 26]
   let snug = TabStripGeometry(labels: labels, viewport: 240, center: 120)
-  #expect(snug.inset == 10)
+  #expect(snug.widths == [52.25, 77.25, 62.25, 48.25])
   #expect(snug.leading == 0)
-  #expect(snug.contentWidth == 240)
+  #expect(snug.width == 240)
   let minimum = TabStripGeometry(labels: labels, viewport: 216, center: 108)
-  #expect(minimum.inset == 7)
-  #expect(minimum.contentWidth == 216)
+  #expect(minimum.width == 216)
+  #expect(minimum.widths == [46.25, 71.25, 56.25, 42.25])
   let offset = TabStripGeometry(labels: labels, viewport: 228, center: 65)
-  #expect(offset.inset == 7)
+  #expect(offset.widths == minimum.widths)
   #expect(offset.leading == 0)
-  #expect(offset.contentWidth == 228)
+  #expect(offset.offset(for: 3, in: 228) == 0)
   let overflow = TabStripGeometry(labels: labels, viewport: 215, center: 107)
-  #expect(overflow.inset == 7)
+  #expect(overflow.widths == minimum.widths)
   #expect(overflow.leading == 0)
-  #expect(overflow.contentWidth == 216)
+  #expect(overflow.offset(for: 3, in: 215) == 1)
   let more = TabStripGeometry(labels: labels + [168], viewport: 240, center: 120)
-  #expect(more.contentWidth == 401)
-  #expect(more.inset == 7)
+  #expect(abs(more.width - 401) < 0.001)
 }
 
 @Test func emptyAndSingleTabStayWithinTheirViewport() {
   let empty = TabStripGeometry(labels: [], viewport: 170, center: 90)
-  #expect(empty.contentWidth == 170)
-  #expect(empty.inset.isFinite)
+  #expect(empty.width == 0)
+  #expect(empty.widths.isEmpty)
   let only = TabStripGeometry(labels: [20], viewport: 76, center: -10)
   #expect(only.leading == 0)
-  #expect(only.contentWidth == 76)
+  #expect(only.width == 42)
   let long = TabStripGeometry(labels: [437], viewport: 90, center: 45)
-  #expect(long.contentWidth == 451)
+  #expect(long.width == 451)
   #expect(long.leading == 0)
 }
 
 @Test func segmentsKeepTheirIndividualWidthsAndScrollOnlyInsideTheAvailableSpace() {
-  let strip = TabStripGeometry(labels: [20, 80, 34], viewport: 100, center: 50)
-  #expect(strip.widths.reduce(0, +) == strip.contentWidth)
+  let strip = TabStripGeometry(labels: [30, 90, 34], viewport: 100, center: 50)
+  #expect(strip.widths.reduce(0, +) == strip.width)
   #expect(strip.widths[1] - strip.widths[0] == 60)
   #expect(strip.offset(for: 0, in: 100) == 0)
   #expect(strip.offset(for: 1, in: 100) > 0)
-  #expect(strip.offset(for: 2, in: 100) == strip.contentWidth - 100)
-  let ample = TabStripGeometry(labels: [20, 80, 34], viewport: 500, center: 200)
+  #expect(strip.offset(for: 2, in: 100) == strip.width - 100)
+  let ample = TabStripGeometry(labels: [30, 90, 34], viewport: 500, center: 200)
   #expect(ample.offset(for: 2, in: 500) == 0)
 }
 
 @Test func shortLabelsRespectTheSystemTabMinimumBeforeScrolling() {
   let labels: [CGFloat] = [16, 25, 31, 43, 27, 43]
-  let narrow = TabStripGeometry(labels: labels, viewport: 344, center: 217, minimumSegmentWidth: 42)
+  let narrow = TabStripGeometry(labels: labels, viewport: 344, center: 217)
   #expect(narrow.widths[0] == 42)
   #expect(narrow.widths[1] == 42)
   #expect(narrow.leading + narrow.widths.reduce(0, +) == 344)
   #expect(narrow.offset(for: 5, in: 344) == 0)
 
-  let centered = TabStripGeometry(labels: labels, viewport: 330, center: 165, minimumSegmentWidth: 42)
+  let centered = TabStripGeometry(labels: labels, viewport: 330, center: 165)
   #expect(centered.widths.allSatisfy { $0 >= 42 })
   #expect(abs(centered.widths.reduce(0, +) - 330) < 0.001)
   #expect(centered.leading < 0.001)
 
   let short = Array(repeating: CGFloat(8), count: 12)
-  let fit = TabStripGeometry(labels: short, viewport: 504, center: 252, minimumSegmentWidth: 42)
+  let fit = TabStripGeometry(labels: short, viewport: 504, center: 252)
   #expect(fit.widths == Array(repeating: 42, count: 12))
   #expect(fit.offset(for: 11, in: 504) == 0)
-  let overflow = TabStripGeometry(labels: short, viewport: 503, center: 251, minimumSegmentWidth: 42)
+  let overflow = TabStripGeometry(labels: short, viewport: 503, center: 251)
   #expect(overflow.offset(for: 11, in: 503) == 1)
 }
