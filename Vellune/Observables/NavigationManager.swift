@@ -62,6 +62,9 @@ class NavigationManager { // swiftlint:disable:this type_body_length
   var isMultiSelectInProgress: Bool {
     return isManualMultiSelect || selection.count > 1
   }
+  var draggedPins: Set<UUID> = [] {
+    didSet { isDragAndDropInProgress = !draggedPins.isEmpty }
+  }
   var isDragAndDropInProgress: Bool = false {
     didSet {
       updateSelectionState()

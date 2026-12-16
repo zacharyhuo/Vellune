@@ -126,6 +126,7 @@ struct ToolbarView: View {
             Image(systemName: "text.viewfinder")
           }
           .shortcutKeyHelp(key: "CopyExtractedText", tableName: "PreviewItemView")
+          .accessibilityIdentifier("copy-extracted-text")
           .disabled(selectedImageText == nil)
         }
 

@@ -73,14 +73,15 @@ struct CardPanel: View {
       GeometryReader { bounds in
         ScrollViewReader { proxy in
           ScrollView(.horizontal) {
+            let width = min(max(bounds.size.height * 1.07, 220), 340)
             LazyHStack(spacing: 12) {
               ForEach(state.history.items) { item in
                 HistoryCard(item: item) {
                   state.isEditingItem = true
                   editing = item
                 }
-                .frame(width: min(max(bounds.size.height * 1.07, 220), 340),
-                       height: max(110, bounds.size.height - 10))
+                .frame(width: width, height: max(110, bounds.size.height - 10))
+                .modifier(PinReordering(item: item, width: width))
                 .id(item.id)
               }
             }

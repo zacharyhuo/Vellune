@@ -79,7 +79,7 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   // Describe the complete item independently of its potentially truncated visual content.
   var accessibilityLabel: String {
     var parts: [String] = []
-    if hasImage, let image = item.image {
+    if kind == .image, let image = item.image {
       let size = image.pixelSize
       parts.append(
         String(
@@ -89,11 +89,9 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
         )
       )
     } else {
-      parts.append(title)
+      parts.append(title.shortened(to: 180))
     }
-    if let application = application {
-      parts.append(application)
-    }
+    parts.append(application ?? item.application ?? String(localized: "Unknown app"))
     if isPinned {
       parts.append(NSLocalizedString("history_item_pinned_accessibility_value", comment: ""))
     }

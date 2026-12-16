@@ -432,10 +432,15 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
   }
 
+  var canReorderPins: Bool {
+    searchQuery.isEmpty && (category == .all || category == .pinned)
+  }
+
   @MainActor
   func movePin(from source: IndexSet, to destination: Int) {
-    guard !filtering else { return }
+    guard canReorderPins else { return }
     pinManager.move(from: source, to: destination)
+    if category == .pinned { updateSearchResults() }
   }
 
   @MainActor

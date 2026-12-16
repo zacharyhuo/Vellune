@@ -96,7 +96,7 @@ struct HistoryCard: View {
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: [appName, item.title.shortened(to: 180)].joined(separator: ", ")))
+    .accessibilityLabel(Text(verbatim: item.accessibilityLabel))
     .accessibilityValue(Text(kind.label) + Text(" ") + Text(item.item.lastCopiedAt, style: .relative))
     .accessibilityAddTraits(item.isSelected ? .isSelected : [])
     .accessibilityIdentifier("history-card")
@@ -218,7 +218,7 @@ struct HistoryCard: View {
       if !state.preview.state.isOpen { state.preview.togglePreview() }
     }
     Button("Edit…", action: edit)
-    if item.isPinned && state.history.category == .all && state.history.searchQuery.isEmpty,
+    if item.isPinned && state.history.canReorderPins,
        let index = state.history.pinnedItems.firstIndex(of: item) {
       Button("Move pin earlier") { state.history.movePin(from: IndexSet(integer: index), to: index - 1) }
         .disabled(index == 0)

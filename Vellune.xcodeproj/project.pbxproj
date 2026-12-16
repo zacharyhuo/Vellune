@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5699E118FE15E2E6712E870C /* PinReordering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01FB50F1F4E42587C56F210D /* PinReordering.swift */; };
 		9E1C21F203C7FEFD72464A86 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18644D4E05D3F873AD7BFA79 /* SettingsView.swift */; };
 		FC2911FC614430F847A4DE5B /* CategoryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B4F96C9348975F8DD55317 /* CategoryPicker.swift */; };
 		F5B81FF750F7F11B4BF16ABB /* ApplicationList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80982BBC98020C264536DC95 /* ApplicationList.swift */; };
@@ -211,6 +212,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		01FB50F1F4E42587C56F210D /* PinReordering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinReordering.swift; sourceTree = "<group>"; };
 		18644D4E05D3F873AD7BFA79 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		95B4F96C9348975F8DD55317 /* CategoryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPicker.swift; sourceTree = "<group>"; };
 		80982BBC98020C264536DC95 /* ApplicationList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationList.swift; sourceTree = "<group>"; };
@@ -684,6 +686,7 @@
 		4E22737813B8CDB83C5261BF /* Cards */ = {
 			isa = PBXGroup;
 			children = (
+				01FB50F1F4E42587C56F210D /* PinReordering.swift */,
 				95B4F96C9348975F8DD55317 /* CategoryPicker.swift */,
 				2ACAD6E31BC5C2596500A3E0 /* PanelFixtures.swift */,
 				C847442BC89E902C642B2A26 /* CardHeader.swift */,
@@ -1225,6 +1228,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5699E118FE15E2E6712E870C /* PinReordering.swift in Sources */,
 				9E1C21F203C7FEFD72464A86 /* SettingsView.swift in Sources */,
 				FC2911FC614430F847A4DE5B /* CategoryPicker.swift in Sources */,
 				F5B81FF750F7F11B4BF16ABB /* ApplicationList.swift in Sources */,
