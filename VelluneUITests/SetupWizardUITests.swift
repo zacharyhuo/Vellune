@@ -69,10 +69,12 @@ final class SetupWizardUITests: XCTestCase {
     let window = app.windows["vellune-setup"].firstMatch
     let panel = app.dialogs.firstMatch
     let pasteboard = NSPasteboard.general
+    let originalAppearance = XCUIDevice.shared.appearance
     pasteboard.clearContents()
     defer {
       app.terminate()
       pasteboard.clearContents()
+      XCUIDevice.shared.appearance = originalAppearance
     }
 
     func capture(_ name: String) {
@@ -84,8 +86,8 @@ final class SetupWizardUITests: XCTestCase {
     }
 
     // Returning to a previous step preserves the draft. Exiting abandons it.
-    app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
-                           "-NSAppearanceName", "NSAppearanceNameDarkAqua"]
+    XCUIDevice.shared.appearance = .dark
+    app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
     app.launch()
     XCTAssertTrue(window.waitForExistence(timeout: 10), app.debugDescription)
     XCTAssertFalse(panel.exists)
@@ -114,6 +116,7 @@ final class SetupWizardUITests: XCTestCase {
     window.buttons[XCUIIdentifierCloseWindow].click()
     XCTAssertTrue(app.wait(for: .notRunning, timeout: 6))
 
+    XCUIDevice.shared.appearance = .light
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
     XCTAssertTrue(window.waitForExistence(timeout: 10), app.debugDescription)

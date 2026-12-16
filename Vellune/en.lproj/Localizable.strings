@@ -204,7 +204,7 @@
 /* First launch */
 "Set up Vellune" = "Set up Vellune";
 "Welcome to Vellune" = "Welcome to Vellune";
-"Choose a shortcut to open your clipboard history from any app." = "Choose a shortcut to open your clipboard history from any app.";
+"Choose a shortcut to open your clipboard history." = "Choose a shortcut to open your clipboard history.";
 "Restore default shortcut" = "Restore default shortcut";
 "Where should Vellune appear?" = "Where should Vellune appear?";
 "Slide in from an edge or fade in at the center." = "Slide in from an edge or fade in at the center.";

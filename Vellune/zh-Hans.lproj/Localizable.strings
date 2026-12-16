@@ -204,7 +204,7 @@
 /* First launch */
 "Set up Vellune" = "设置 Vellune";
 "Welcome to Vellune" = "欢迎使用 Vellune";
-"Choose a shortcut to open your clipboard history from any app." = "设置一个快捷键，在任意应用中打开剪贴板历史。";
+"Choose a shortcut to open your clipboard history." = "设置一个快捷键，在任意应用中打开剪贴板历史。";
 "Restore default shortcut" = "恢复默认快捷键";
 "Where should Vellune appear?" = "你希望面板在哪里显示？";
 "Slide in from an edge or fade in at the center." = "从屏幕顶部或底部滑入，或在中央淡入。";

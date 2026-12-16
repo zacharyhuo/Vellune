@@ -26,7 +26,7 @@ struct SetupWizard: View {
 
     var detail: LocalizedStringKey {
       switch self {
-      case .shortcut: "Choose a shortcut to open your clipboard history from any app."
+      case .shortcut: "Choose a shortcut to open your clipboard history."
       case .position: "Slide in from an edge or fade in at the center."
       case .privacy: "Vellune starts recording new copies when you finish."
       }
@@ -259,7 +259,7 @@ private struct PlacementPreview: View {
         HStack(spacing: 3) {
           ForEach(0..<4) { _ in
             RoundedRectangle(cornerRadius: 4)
-              .fill(.white.opacity(0.8))
+              .fill(.primary.opacity(0.16))
           }
         }
         .padding(5)
