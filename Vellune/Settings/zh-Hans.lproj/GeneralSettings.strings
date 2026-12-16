@@ -13,8 +13,8 @@
 "Behavior" = "行为：";
 "PasteAutomatically" = "自动粘贴";
 "PasteWithoutFormatting" = "粘贴时移除格式";
-"Modifiers" = "选择项目时按住以下按键\n• %@ 复制\n• %@ 复制并粘贴\n• %@ 以纯文本粘贴";
-"Search" = "搜索：";
+"Modifiers" = "按住 %@ 复制，%@ 粘贴，%@ 以纯文本粘贴。";
+"Search" = "搜索方式";
 "Exact" = "精确";
 "Fuzzy" = "模糊";
 "Regex" = "正则表达式";

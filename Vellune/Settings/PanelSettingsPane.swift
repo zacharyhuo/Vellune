@@ -13,7 +13,6 @@ extension PanelPlacement {
 }
 
 struct PanelSettingsPane: View {
-  @Default(.useCards) private var useCards
   @Default(.placement) private var placement
   @Default(.popupScreen) private var screen
   @Default(.batchEnabled) private var batch
@@ -25,46 +24,34 @@ struct PanelSettingsPane: View {
   var body: some View {
     Form {
       Section {
-        Picker("History view", selection: $useCards) {
-          Text("Cards").tag(true)
-          Text("Classic list").tag(false)
+        Picker("Position", selection: $placement) {
+          ForEach(PanelPlacement.allCases, id: \.self) { position in
+            Text(position.title).tag(position)
+          }
         }
         .pickerStyle(.segmented)
-        .accessibilityIdentifier("history-view-style")
-
-        if useCards {
-          Picker("Position", selection: $placement) {
-            ForEach(PanelPlacement.allCases, id: \.self) { position in
-              Text(position.title).tag(position)
+        .accessibilityIdentifier("panel-position")
+        if screens.count > 1 {
+          Picker("Display", selection: $screen) {
+            Text("Active display").tag(0)
+            ForEach(Array(screens.enumerated()), id: \.offset) { index, display in
+              Text(verbatim: display.localizedName).tag(index + 1)
             }
           }
-          .pickerStyle(.segmented)
-          .accessibilityIdentifier("panel-position")
-
-          if screens.count > 1 {
-            Picker("Display", selection: $screen) {
-              Text("Active display").tag(0)
-              ForEach(Array(screens.enumerated()), id: \.offset) { index, display in
-                Text(verbatim: display.localizedName).tag(index + 1)
-              }
-            }
-          }
-          LabeledContent("Tabs") {
-            Button("Manage tabs…") { managingTabs = true }
-              .accessibilityIdentifier("manage-tabs")
-          }
-          LabeledContent("Panel size") {
-            Button("Reset size") { Defaults[placement.sizePreference] = placement.defaultSize }
-          }
+        }
+        LabeledContent("Tabs") {
+          Button("Manage tabs…") { managingTabs = true }
+            .accessibilityIdentifier("manage-tabs")
+        }
+        LabeledContent("Panel size") {
+          Button("Reset size") { Defaults[placement.sizePreference] = placement.defaultSize }
         }
         Defaults.Toggle(key: .glassEnabled) { Text("Liquid Glass on panel and cards") }
       } footer: {
         if reduced {
           Text("Reduce Transparency is on. Solid backgrounds take precedence.")
-        } else if useCards {
-          Text("Drag the panel edges to resize.")
         } else {
-          Text("Use Appearance to customize the classic list and its position.")
+          Text("Drag the panel edges to resize.")
         }
       }
 
@@ -89,13 +76,7 @@ struct PanelSettingsPane: View {
         Text("Sends text as keystrokes without changing the clipboard. Requires Accessibility permission. Switching apps or pressing a modifier stops typing.")
       }
     }
-    .formStyle(.grouped)
-    .frame(width: 600, height: 514)
     .sheet(isPresented: $managingTabs) { TabSettingsView() }
-    .onChange(of: useCards) {
-      AppState.shared.popup.close(immediate: true)
-      AppState.shared.history.resetFilters()
-    }
     .onChange(of: placement) { AppState.shared.popup.close(immediate: true) }
     .onChange(of: batch) {
       let navigator = AppState.shared.navigator

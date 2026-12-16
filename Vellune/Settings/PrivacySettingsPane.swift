@@ -79,8 +79,6 @@ struct PrivacySettingsPane: View {
         Text("System clearing applies only to the last recorded copy while Vellune runs. History expiry uses each item’s last copy time and may remove existing items immediately.")
       }
     }
-    .formStyle(.grouped)
-    .frame(width: 600, height: 530)
     .disabled(authenticating || storage.busy)
     .confirmationDialog(storage.isProtected ? "Move history to an unencrypted local database?" : "Move history to Keychain?",
                         isPresented: $confirming, titleVisibility: .visible) {

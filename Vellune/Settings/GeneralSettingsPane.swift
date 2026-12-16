@@ -1,98 +1,67 @@
-import SwiftUI
 import Defaults
 import LaunchAtLogin
-import Settings
+import SwiftUI
 
 struct GeneralSettingsPane: View {
+  @Default(.notificationsEnabled) private var notificationsEnabled
+  @Default(.searchMode) private var searchMode
+  @Default(.pasteByDefault) private var paste
+  @Default(.removeFormattingByDefault) private var plainText
+  @State private var updater = SoftwareUpdater.shared
+
   private let notificationsURL = URL(
     string: "x-apple.systempreferences:com.apple.preference.notifications?id=\(Bundle.main.bundleIdentifier ?? "")"
   )
 
-  @Default(.notificationsEnabled) private var notificationsEnabled
-  @Default(.searchMode) private var searchMode
-
-  @State private var copyModifier = HistoryItemAction.copy.modifierFlags.description
-  @State private var pasteModifier = HistoryItemAction.paste.modifierFlags.description
-  @State private var pasteWithoutFormatting = HistoryItemAction.pasteWithoutFormatting.modifierFlags.description
-
-  @State private var updater = SoftwareUpdater.shared
-
   var body: some View {
-    Settings.Container(contentWidth: 450) {
-      Settings.Section(title: "", bottomDivider: true) {
+    Form {
+      Section {
         LaunchAtLogin.Toggle {
           Text("LaunchAtLogin", tableName: "GeneralSettings")
         }
-        Toggle(isOn: $updater.automaticallyChecksForUpdates) {
-          Text("CheckForUpdates", tableName: "GeneralSettings")
+        Picker(selection: $searchMode) {
+          ForEach(Search.Mode.allCases) { mode in Text(mode.description) }
+        } label: {
+          Text("Search", tableName: "GeneralSettings")
         }
-        Button(
-          action: { updater.checkForUpdates() },
-          label: { Text("CheckNow", tableName: "GeneralSettings") }
-        )
       }
 
-      Settings.Section(
-        bottomDivider: true,
-        label: { Text("Search", tableName: "GeneralSettings") }
-      ) {
-        Picker("", selection: $searchMode) {
-          ForEach(Search.Mode.allCases) { mode in
-            Text(mode.description)
-          }
-        }
-        .labelsHidden()
-        .accessibilityLabel(Text("Search", tableName: "GeneralSettings"))
-        .frame(width: 180, alignment: .leading)
-      }
-
-      Settings.Section(
-        bottomDivider: true,
-        label: { Text("Behavior", tableName: "GeneralSettings") }
-      ) {
-        Defaults.Toggle(key: .pasteByDefault) {
-          Text("PasteAutomatically", tableName: "GeneralSettings")
-        }
-        .onChange(refreshModifiers)
-        .fixedSize()
-
-        Defaults.Toggle(key: .removeFormattingByDefault) {
-          Text("PasteWithoutFormatting", tableName: "GeneralSettings")
-        }
-        .onChange(refreshModifiers)
-        .fixedSize()
-
-        Text(String(
+      Section {
+        Toggle(isOn: $paste) { Text("PasteAutomatically", tableName: "GeneralSettings") }
+        Toggle(isOn: $plainText) { Text("PasteWithoutFormatting", tableName: "GeneralSettings") }
+      } footer: {
+        Text(verbatim: String(
           format: NSLocalizedString("Modifiers", tableName: "GeneralSettings", comment: ""),
-          copyModifier, pasteModifier, pasteWithoutFormatting
+          HistoryItemAction.copy.modifierFlags.description,
+          HistoryItemAction.paste.modifierFlags.description,
+          HistoryItemAction.pasteWithoutFormatting.modifierFlags.description
         ))
         .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(.gray)
-        .controlSize(.small)
       }
 
-      Settings.Section(title: "") {
+      Section {
         Toggle("Notify me when the clipboard changes", isOn: $notificationsEnabled)
           .onChange(of: notificationsEnabled) {
             if notificationsEnabled { Notifier.authorize() } else { Notifier.redact() }
           }
-        if let notificationsURL = notificationsURL {
-          Link(destination: notificationsURL, label: {
+        if let notificationsURL {
+          Link(destination: notificationsURL) {
             Text("NotificationsAndSounds", tableName: "GeneralSettings")
-          })
+          }
         }
+      }
+
+      Section {
+        Toggle(isOn: $updater.automaticallyChecksForUpdates) {
+          Text("CheckForUpdates", tableName: "GeneralSettings")
+        }
+        Button {
+          updater.checkForUpdates()
+        } label: {
+          Text("CheckNow", tableName: "GeneralSettings")
+        }
+        .disabled(updater.checking)
       }
     }
   }
-
-  private func refreshModifiers(_ sender: Sendable) {
-    copyModifier = HistoryItemAction.copy.modifierFlags.description
-    pasteModifier = HistoryItemAction.paste.modifierFlags.description
-    pasteWithoutFormatting = HistoryItemAction.pasteWithoutFormatting.modifierFlags.description
-  }
-}
-
-#Preview {
-  GeneralSettingsPane()
-    .environment(\.locale, .init(identifier: "en"))
 }

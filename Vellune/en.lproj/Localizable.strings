@@ -7,7 +7,7 @@
 "clear_all" = "Clear all";
 "about" = "About";
 "quit" = "Quit";
-"preferences" = "Preferences…";
+"preferences" = "Settings…";
 "clear_alert_message" = "Are you sure you want to clear the history?";
 "clear_alert_comment" = "You can't undo this action.";
 "clear_alert_cancel" = "Cancel";
@@ -203,3 +203,8 @@
 "This shortcut selects a numbered item." = "This shortcut selects a numbered item.";
 "This shortcut selects a pinned item." = "This shortcut selects a pinned item.";
 "This key is reserved for selection or dismissal." = "This key is reserved for selection or dismissal.";
+"Menu bar" = "Menu bar";
+"Menu bar icon" = "Menu bar icon";
+"Space used" = "Space used";
+"Scripting" = "Scripting";
+"Skip the next copy" = "Skip the next copy";

@@ -2,7 +2,7 @@
 "TurnOff" = "Turn off";
 "TurnOffDescription" = "Pause recording before copying sensitive data. When using a script, allow macOS time to apply each change.";
 "CopyDataComment" = "copy data";
-"TurnOffViaMenuIconDescription" = "Option-click the menu bar icon to pause or resume. To skip just the next copy, Shift-Option-click the icon or use this command.";
+"TurnOffViaMenuIconDescription" = "Option-click the menu bar icon to pause or resume. Shift-Option-click to skip the next copy.";
 "ClearHistoryOnQuit" = "Clear history on quit";
 "ClearHistoryOnQuitTooltip" = "Remove unpinned items before quitting.";
 "ClearSystemClipboard" = "Clear the system clipboard too";

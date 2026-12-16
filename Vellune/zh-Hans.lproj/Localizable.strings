@@ -210,3 +210,8 @@
 "This shortcut selects a numbered item." = "此快捷键已用于选择带编号的记录。";
 "This shortcut selects a pinned item." = "此快捷键已用于选择固定的记录。";
 "This key is reserved for selection or dismissal." = "此按键已用于选择或关闭面板。";
+"Menu bar" = "菜单栏";
+"Menu bar icon" = "菜单栏图标";
+"Space used" = "磁盘用量";
+"Scripting" = "脚本控制";
+"Skip the next copy" = "跳过下一次复制";

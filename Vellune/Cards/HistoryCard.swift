@@ -28,6 +28,7 @@ extension ClipKind {
 struct HistoryCard: View {
   @Environment(AppState.self) private var state
   @Environment(ModifierFlags.self) private var modifiers
+  @Default(.showApplicationIcons) private var showApplicationIcons
   @Default(.showHexColorSwatch) private var showColor
   @Default(.typingEnabled) private var typingEnabled
   @Default(.batchEnabled) private var batchEnabled
@@ -56,7 +57,9 @@ struct HistoryCard: View {
     Button(action: select) {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 7) {
-          AppImageView(appImage: item.applicationImage, size: CGSize(width: 24, height: 24))
+          if showApplicationIcons {
+            AppImageView(appImage: item.applicationImage, size: CGSize(width: 24, height: 24))
+          }
           Text(verbatim: appName).font(.body.weight(.semibold)).lineLimit(1)
           Spacer(minLength: 2)
           if item.isPinned {

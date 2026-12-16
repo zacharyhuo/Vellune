@@ -35,8 +35,6 @@ struct ShortcutSettingsPane: View {
           }
       }
     }
-    .formStyle(.grouped)
-    .frame(width: 600, height: 510)
   }
 
   private func recorder(_ command: PanelCommand) -> some View {

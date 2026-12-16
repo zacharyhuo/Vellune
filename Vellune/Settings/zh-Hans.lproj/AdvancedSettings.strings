@@ -2,7 +2,7 @@
 "TurnOff" = "暂停";
 "TurnOffDescription" = "复制敏感内容前，请先暂停记录。使用脚本时请为系统留出应用设置的时间。";
 "CopyDataComment" = "复制内容";
-"TurnOffViaMenuIconDescription" = "按住 ⌥ 点按菜单栏图标即可暂停或继续记录。按住 ⇧⌥ 点按或使用以下命令，仅跳过下一次复制。";
+"TurnOffViaMenuIconDescription" = "按住 ⌥ 点按菜单栏图标可暂停或继续记录。按住 ⇧⌥ 点按可跳过下一次复制。";
 "ClearHistoryOnQuit" = "退出时清除历史记录";
 "ClearHistoryOnQuitTooltip" = "退出应用时移除未固定的项目，保留固定项。";
 "ClearSystemClipboard" = "同时清除系统剪贴板";
