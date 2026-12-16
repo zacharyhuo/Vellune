@@ -4,8 +4,8 @@ Vellune third-party notices
 For Vellune and Maccy, see the accompanying LICENSE file. The following
 notices cover packages resolved by Vellune.xcodeproj, including build tools.
 
-Defaults, KeyboardShortcuts, LaunchAtLogin-Modern, Settings
------------------------------------------------------------
+Defaults, KeyboardShortcuts, LaunchAtLogin-Modern
+------------------------------------------------
 
 sindresorhus/Defaults 9.0.9
 https://github.com/sindresorhus/Defaults/blob/00a7465a0668a87fa159e779b9d80f1f9652357e/license
@@ -13,8 +13,6 @@ sindresorhus/KeyboardShortcuts 3.1.0
 https://github.com/sindresorhus/KeyboardShortcuts/blob/772133d9dbe800fdac0473226822994c5c162c58/license
 sindresorhus/LaunchAtLogin-Modern 1.1.0
 https://github.com/sindresorhus/LaunchAtLogin-Modern/blob/a04ec1c363be3627734f6dad757d82f5d4fa8fcc/license
-sindresorhus/Settings 3.1.2
-https://github.com/sindresorhus/Settings/blob/f41475771f65379ca10852c95119a7f53f0de5a5/license
 
 MIT License
 
