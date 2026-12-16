@@ -44,7 +44,6 @@ struct SetupWizard: View {
     VStack(spacing: 0) {
       VStack(spacing: 0) {
         illustration
-          .frame(height: 112)
           .accessibilityHidden(true)
         Text(step.title)
           .font(.system(size: 24, weight: .semibold))
@@ -90,6 +89,7 @@ struct SetupWizard: View {
       Image(nsImage: NSApp.applicationIconImage)
         .resizable()
         .scaledToFit()
+        .frame(width: 112)
     case .position:
       PlacementPreview(placement: choices.placement)
     case .privacy:
