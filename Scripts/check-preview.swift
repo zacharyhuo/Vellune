@@ -36,16 +36,24 @@ func openPreview() throws {
 
 // Window Server exposes geometry without accessing window pixels or titles.
 // Disregard the menu bar item and any unrelated windows.
-func showsPanel(pid: pid_t) -> Bool {
+func windowFrames(pid: pid_t) -> [CGRect] {
   let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-  guard let windows = info as? [[String: Any]] else { return false }
-  for window in windows {
+  guard let windows = info as? [[String: Any]] else { return [] }
+  return windows.compactMap { window in
     guard (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
-          let bounds = window[kCGWindowBounds as String] as? [String: Any],
-          let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { continue }
-    if abs(frame.width - 912) <= 2 && abs(frame.height - 346) <= 2 { return true }
+          let bounds = window[kCGWindowBounds as String] as? [String: Any] else { return nil }
+    return CGRect(dictionaryRepresentation: bounds as CFDictionary)
   }
-  return false
+}
+
+guard let display = NSScreen.main ?? NSScreen.screens.first else { fatalError("No test display") }
+let visible = display.visibleFrame
+let expectedWidth = min(912, max(380, visible.width - 24), visible.width)
+let expectedHeight = min(346, max(270, visible.height - 24), visible.height)
+func showsPanel(pid: pid_t) -> Bool {
+  windowFrames(pid: pid).contains {
+    abs($0.width - expectedWidth) <= 2 && abs($0.height - expectedHeight) <= 2
+  }
 }
 
 guard runningApp() == nil else { fatalError("A preview is already running") }
@@ -72,7 +80,7 @@ guard pasteboard.setString("Vellune preview — native panel", forType: .string)
 RunLoop.current.run(until: .now.addingTimeInterval(1.0))
 try openPreview()
 guard waitFor({ showsPanel(pid: app.processIdentifier) }) else {
-  fatalError("The default card panel did not appear")
+  fatalError("Expected \(expectedWidth) × \(expectedHeight) on \(visible). Vellune frames: \(windowFrames(pid: app.processIdentifier)), exited: \(app.isTerminated)")
 }
 RunLoop.current.run(until: .now.addingTimeInterval(0.45))
 try openPreview()
@@ -80,4 +88,4 @@ guard waitFor({ !showsPanel(pid: app.processIdentifier) }), !app.isTerminated el
   fatalError("The default card panel did not dismiss normally")
 }
 guard app.terminate(), waitFor({ app.isTerminated }) else { fatalError("Preview did not quit normally") }
-print("Packaged Vellune opened and dismissed the default 912 × 346 panel, then quit.")
+print("Packaged Vellune opened and dismissed the default \(expectedWidth) × \(expectedHeight) panel, then quit.")
