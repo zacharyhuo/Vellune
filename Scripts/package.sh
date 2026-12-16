@@ -15,6 +15,8 @@ app="$derived/Build/Products/Release/Vellune.app"
 binary="$app/Contents/MacOS/Vellune"
 xcrun lipo "$binary" -archs
 xcrun lipo "$binary" -verify_arch arm64 x86_64
+minimum=$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$app/Contents/Info.plist")
+[[ "$minimum" == "26.0" ]] || { echo "Unexpected minimum macOS version $minimum" >&2; exit 1; }
 codesign --verify --strict --deep --verbose=2 "$app"
 for notice in LICENSE THIRD_PARTY_NOTICES.txt; do
   cmp "$notice" "$app/Contents/Resources/$notice"

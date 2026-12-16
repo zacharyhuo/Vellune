@@ -62,7 +62,7 @@ struct PanelSettingsPane: View {
         if reduced {
           Text("Reduce Transparency is on. Solid backgrounds take precedence.")
         } else if useCards {
-          Text("Drag the panel edges to resize. On macOS 14 and 15, glass uses the system material.")
+          Text("Drag the panel edges to resize.")
         } else {
           Text("Use Appearance to customize the classic list and its position.")
         }

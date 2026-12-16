@@ -55,11 +55,7 @@ where Content: View, Slideout: View {
       .excludeFromWindowMovableByBackground()
       .onHover(perform: { inside in
         if inside {
-          if #available(macOS 15.0, *) {
-            NSCursor.columnResize.push()
-          } else {
-            NSCursor.resizeLeftRight.push()
-          }
+          NSCursor.columnResize.push()
         } else {
           NSCursor.pop()
         }

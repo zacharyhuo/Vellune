@@ -692,13 +692,7 @@ class VelluneUITests: XCTestCase {
   }
 
   private func search(_ string: String) {
-    // NOTE: app.typeText is broken in Sonoma and causes some
-    //       Chars to be submitted with a .command mask (e.g. 'p', 'k' or 'j')
-    if #available(macOS 15.0, *) {
-      app.typeText(string)
-    } else {
-      string.forEach { app.typeKey("\($0)", modifierFlags: []) }
-    }
+    app.typeText(string)
     waitForSearch()
   }
 

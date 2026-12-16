@@ -16,10 +16,8 @@ struct ContentView: View {
     ZStack {
       if !glass || reduced {
         Color(nsColor: .windowBackgroundColor)
-      } else if #available(macOS 26.0, *) {
-        GlassEffectView()
       } else {
-        VisualEffectView()
+        GlassEffectView()
       }
 
       Group {
@@ -100,6 +98,16 @@ struct ContentView: View {
     }
   }
 
+}
+
+private struct GlassEffectView: NSViewRepresentable {
+  func makeNSView(context: Context) -> NSGlassEffectView {
+    let view = NSGlassEffectView()
+    view.style = .regular
+    return view
+  }
+
+  func updateNSView(_ view: NSGlassEffectView, context: Context) {}
 }
 
 #Preview {

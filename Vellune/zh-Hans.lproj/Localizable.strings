@@ -85,7 +85,7 @@
 "Reset size" = "重置尺寸";
 "Liquid Glass on panel and cards" = "面板和卡片使用液态玻璃";
 "Reduce Transparency is on. Solid backgrounds take precedence." = "系统已开启“降低透明度”，将使用不透明背景。";
-"Drag the panel edges to resize. On macOS 14 and 15, glass uses the system material." = "拖动面板边缘可调整大小。macOS 14 和 15 使用系统半透明材质。";
+"Drag the panel edges to resize." = "拖动面板边缘可调整大小。";
 "Use Appearance to customize the classic list and its position." = "可在“外观”中自定义经典列表及其显示位置。";
 "Select and paste multiple items" = "启用多选和批量粘贴";
 "Join text with" = "文本分隔符";

@@ -16,12 +16,8 @@ struct CardSurface: ViewModifier {
     content
       .background {
         if glass && !reduced {
-          if #available(macOS 26.0, *) {
-            Color.clear.glassEffect(.regular, in: shape)
-              .overlay { shape.fill(Color(nsColor: .controlBackgroundColor).opacity(scheme == .dark ? 0.18 : 0.42)) }
-          } else {
-            shape.fill(.regularMaterial)
-          }
+          Color.clear.glassEffect(.regular, in: shape)
+            .overlay { shape.fill(Color(nsColor: .controlBackgroundColor).opacity(scheme == .dark ? 0.18 : 0.42)) }
         } else {
           shape.fill(Color(nsColor: .controlBackgroundColor))
         }

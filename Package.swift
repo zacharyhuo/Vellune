@@ -15,7 +15,7 @@ let crypto: [Target.Dependency] = []
 
 let package = Package(
   name: "VelluneCore",
-  platforms: [.macOS(.v14)],
+  platforms: [.macOS(.v26)],
   dependencies: packages,
   targets: [
     .target(name: "VelluneCore", dependencies: crypto, path: "Vellune/Core"),

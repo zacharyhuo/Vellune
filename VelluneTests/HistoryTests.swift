@@ -64,7 +64,6 @@ extension SharedStateTests {
     }
 
     @Test("Adding unsaved duplicate")
-    @available(macOS 15.0, *)
     func addingUnsavedDuplicate() throws {
       let first = historyItem("foo")
       first.title = "xyz"
