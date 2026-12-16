@@ -316,6 +316,54 @@ extension SharedStateTests {
       #expect(try reopened.context.fetch(FetchDescriptor<HistoryItem>()).first?.title == "First private copy")
     }
 
+    @Test func interruptedSetupPreservesRecordsWrittenByAnOlderBuild() async throws {
+      let files = FileManager.default
+      let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: root) }
+      let pending = try StoreManifest.open(in: root)
+      let local = pending.active.directory(in: root)
+      try files.createDirectory(at: local, withIntermediateDirectories: true)
+      // A pre-wizard build would read the reserved location as a local store.
+      let config = ModelConfiguration(url: local.appendingPathComponent("History.sqlite"))
+      let legacy = try ModelContainer(for: HistoryItem.self, configurations: config)
+      let entry = HistoryItem()
+      entry.title = "Saved by an older version"
+      legacy.mainContext.insert(entry)
+      try legacy.mainContext.save()
+
+      let resumed = Storage(root: root, temporary: false)
+      try await resumed.prepare()
+      #expect(resumed.needsSetup && !resumed.canCapture)
+      try await resumed.finishSetup(protected: true)
+      let secrets = KeychainStore(id: try StoreManifest.open(in: root).active.id)
+      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      let reopened = Storage(root: root, temporary: false)
+      try await reopened.prepare()
+      #expect(reopened.isProtected)
+      #expect(try reopened.context.fetch(FetchDescriptor<HistoryItem>()).first?.title == "Saved by an older version")
+    }
+
+    @Test func failedSetupCanRetryWithoutEnablingRecording() async throws {
+      let files = FileManager.default
+      let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: root) }
+      let storage = Storage(root: root, temporary: false)
+      try await storage.prepare()
+      // Block a journal write without modifying the login Keychain.
+      let manifest = root.appendingPathComponent("storage-v1.json")
+      try files.removeItem(at: manifest)
+      try files.createDirectory(at: manifest, withIntermediateDirectories: false)
+      do {
+        try await storage.finishSetup(protected: true)
+        Issue.record("A storage failure must leave setup pending")
+      } catch {
+        #expect(storage.needsSetup && !storage.canCapture && !storage.busy)
+      }
+      try files.removeItem(at: manifest)
+      try await storage.finishSetup(protected: false)
+      #expect(storage.canCapture && !storage.needsSetup)
+    }
+
     @Test func shortRecordsLiveInKeychainAndMissingIndexFailsClosed() async throws {
       defer { cleanUp() }
       let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -67,8 +67,12 @@ final class Storage {
     let state = try StoreManifest.open(in: root)
     manifest = state
     if state.needsSetup {
-      // An interrupted first run has no committed history. Keep the model
-      // in memory and recording disabled until the user finishes setup.
+      // A fresh reservation has no database. An older build launched during
+      // setup may have used it, so include any such records in the transfer.
+      let local = state.active.directory(in: root)
+      if FileManager.default.fileExists(atPath: local.appendingPathComponent("History.sqlite").path) {
+        container = try Self.makeContainer(disk: local)
+      }
       await cleanRetiredStore()
       return
     }
@@ -95,8 +99,7 @@ final class Storage {
     if cleanupPending { await cleanRetiredStore() }
     guard let initial = manifest, initial.retired == nil else { throw StoreManifest.Failure.pendingCleanup }
     if protected {
-      // Stage and verify the empty vault without ever opening a plaintext database.
-      try await moveHistory([], from: initial)
+      try await moveHistory(records(in: context), from: initial)
     } else {
       let local = try Self.makeContainer(disk: initial.active.directory(in: root))
       manifest = try initial.useLocalStorage(in: root)
