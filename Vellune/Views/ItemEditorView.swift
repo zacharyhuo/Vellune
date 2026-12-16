@@ -112,6 +112,7 @@ struct ItemEditorView: View {
         .keyboardShortcut(.cancelAction)
 
         Button(Self.doneButtonTitle, action: saveChanges)
+          .accessibilityIdentifier("save-item")
           .keyboardShortcut(.return, modifiers: .command)
           .disabled(!hasChangesToApply)
       }
@@ -120,10 +121,8 @@ struct ItemEditorView: View {
     .frame(minWidth: 540, minHeight: 360)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("EditItem", tableName: "PreviewItemView"))
-    .onAppear {
-      availablePins = appState.history.availablePins
-      focusedField = item.hasImage ? .pin : .title
-    }
+    .onAppear { availablePins = appState.history.availablePins }
+    .defaultFocus($focusedField, item.hasImage ? .pin : .title)
     .onExitCommand { dismiss() }
   }
 

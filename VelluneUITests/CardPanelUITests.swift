@@ -131,15 +131,40 @@ final class CardPanelUITests: XCTestCase {
     let title = app.textFields["card-alias"].firstMatch
     XCTAssertTrue(title.waitForExistence(timeout: 4), app.debugDescription)
     title.click()
-    app.typeKey("a", modifierFlags: .command)
-    app.typeText("Lunar checklist")
-    app.typeKey(.return, modifierFlags: .command)
+    title.typeKey("a", modifierFlags: .command)
+    title.typeText("Lunar checklist")
+    XCTAssertEqual(title.value as? String, "Lunar checklist")
+    XCTAssertTrue(app.buttons["save-item"].firstMatch.isEnabled)
+    title.typeKey(.return, modifierFlags: .command)
     XCTAssertTrue(title.waitForNonExistence(timeout: 4), app.debugDescription)
     let renamed = cards.matching(NSPredicate(format: "label CONTAINS %@", "Lunar checklist")).firstMatch
     XCTAssertTrue(renamed.waitForExistence(timeout: 4), panel.debugDescription)
     app.typeKey("1", modifierFlags: .command)
     XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
     XCTAssertTrue(try XCTUnwrap(NSPasteboard.general.string(forType: .string)).contains("tripod"))
+  }
+
+  func testCancellingCardMenuEditPreservesTheAliasAndReturnsFocusToSearch() throws {
+    try launch("center")
+    app.typeKey("f", modifierFlags: .command)
+    let search = panel.textFields["card-search-field"]
+    XCTAssertTrue(search.waitForExistence(timeout: 3))
+    cards.firstMatch.rightClick()
+    let action = app.menuItems["Edit…"].firstMatch
+    XCTAssertTrue(action.waitForExistence(timeout: 4))
+    action.click()
+    let title = app.textFields["card-alias"].firstMatch
+    XCTAssertTrue(title.waitForExistence(timeout: 4))
+    title.click()
+    title.typeKey("a", modifierFlags: .command)
+    title.typeText("Discard this")
+    XCTAssertEqual(title.value as? String, "Discard this")
+    title.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(title.waitForNonExistence(timeout: 4))
+    app.typeText("tripod")
+    XCTAssertEqual(search.value as? String, "tripod")
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch.exists)
+    XCTAssertFalse(cards.matching(NSPredicate(format: "label CONTAINS %@", "Discard this")).firstMatch.exists)
   }
 
   func testAutomaticInspectorCanBeDismissedUntilSelectionChanges() throws {

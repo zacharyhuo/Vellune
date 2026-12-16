@@ -58,6 +58,11 @@ struct CardPanel: View {
     }
   }
 
+  private func edit(_ item: HistoryItemDecorator) {
+    state.isEditingItem = true
+    editing = item
+  }
+
   @ViewBuilder private var history: some View {
     if state.history.items.isEmpty {
       ContentUnavailableView {
@@ -76,13 +81,10 @@ struct CardPanel: View {
             let width = min(max(bounds.size.height * 1.07, 220), 340)
             LazyHStack(spacing: 12) {
               ForEach(state.history.items) { item in
-                HistoryCard(item: item) {
-                  state.isEditingItem = true
-                  editing = item
-                }
-                .frame(width: width, height: max(110, bounds.size.height - 10))
-                .modifier(PinReordering(item: item, width: width))
-                .id(item.id)
+                HistoryCard(item: item) { edit(item) }
+                  .frame(width: width, height: max(110, bounds.size.height - 10))
+                  .modifier(PinReordering(item: item, width: width))
+                  .id(item.id)
               }
             }
             .padding(.horizontal, 14)
@@ -121,7 +123,7 @@ struct CardPanel: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Close preview"))
         .accessibilityIdentifier("card-close-preview")
-        ToolbarView()
+        ToolbarView(edit: edit)
       }
       if let item = state.navigator.leadHistoryItem {
         PreviewItemView(item: item).id(item.id)

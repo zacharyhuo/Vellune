@@ -61,18 +61,11 @@ struct ToolbarButton<Label: View>: View {
       )
     )
   }
-
 }
 
 struct ToolbarView: View {
-  @State private var appState = AppState.shared
-  @State private var editingItem: HistoryItemDecorator?
-
-  @Namespace var unionNamespace
-
-  enum Section: Hashable {
-    case itemOptions
-  }
+  @Environment(AppState.self) private var appState
+  let edit: (HistoryItemDecorator) -> Void
 
   private var shouldUnpin: Bool {
     return appState.navigator.selection.items.allSatisfy { $0.isPinned }
@@ -102,15 +95,11 @@ struct ToolbarView: View {
     return text.isEmpty ? nil : item.title
   }
 
-  private var editItemEnabled: Bool {
-    guard appState.navigator.selection.count == 1 else { return false }
-    guard let item = appState.navigator.selection.first else { return false }
-    return item.hasPlainText || item.hasRichText || item.hasImage
-  }
-
   private var editableItem: HistoryItemDecorator? {
-    guard editItemEnabled else { return nil }
-    return appState.navigator.selection.first
+    guard appState.navigator.selection.count == 1,
+          let item = appState.navigator.selection.first,
+          item.hasPlainText || item.hasRichText || item.hasImage else { return nil }
+    return item
   }
 
   var body: some View {
@@ -150,13 +139,12 @@ struct ToolbarView: View {
         .disabled(pinActionDisabled)
 
         ToolbarButton {
-          appState.isEditingItem = true
-          editingItem = editableItem
+          if let editableItem { edit(editableItem) }
         } label: {
           Image(systemName: "pencil.and.list.clipboard")
         }
         .shortcutKeyHelp(key: "EditItem", tableName: "PreviewItemView")
-        .disabled(!editItemEnabled)
+        .disabled(editableItem == nil)
         .accessibilityIdentifier("edit-item")
 
         ToolbarButton {
@@ -172,15 +160,5 @@ struct ToolbarView: View {
         )
       }
     }
-    .sheet(item: $editingItem, onDismiss: {
-      finishEditingPinnedItem()
-    }) { item in
-      ItemEditorView(for: item)
-    }
-  }
-
-  private func finishEditingPinnedItem() {
-    editingItem = nil
-    appState.isEditingItem = false
   }
 }
