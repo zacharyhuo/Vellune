@@ -19,8 +19,7 @@ struct CategoryPicker: NSViewRepresentable {
     picker.target = picker
     picker.action = #selector(Control.choose)
     picker.trackingMode = .selectOne
-    picker.controlSize = .large
-    picker.segmentStyle = .texturedSquare
+    picker.controlSize = .extraLarge
     picker.borderShape = .capsule
     picker.segmentDistribution = .fill
     picker.font = Self.font
@@ -37,15 +36,27 @@ struct CategoryPicker: NSViewRepresentable {
         picker.setLabel(labels[index], forSegment: index)
         picker.setToolTip(labels[index], forSegment: index)
       }
-      if picker.width(forSegment: index) != widths[index] {
-        picker.setWidth(widths[index], forSegment: index)
-      }
     }
+    picker.fit(widths)
     if picker.selectedSegment != selected { picker.selectedSegment = selected }
   }
 
   final class Control: NSSegmentedControl {
     var select: ((Int) -> Void)?
+    private var fittedWidths: [CGFloat] = []
+
+    func fit(_ widths: [CGFloat]) {
+      guard !widths.isEmpty, fittedWidths != widths else { return }
+      fittedWidths = widths
+      for i in widths.indices { setWidth(widths[i], forSegment: i) }
+
+      // The system adds its own insets and dividers outside the segment widths.
+      // Measure that space so the last segment fits inside the scroll view.
+      let extra = intrinsicContentSize.width - widths.reduce(0, +)
+      guard extra > 0 else { return }
+      let adjustment = extra / CGFloat(widths.count)
+      for i in widths.indices { setWidth(max(1, widths[i] - adjustment), forSegment: i) }
+    }
 
     @objc func choose() {
       guard selectedSegment >= 0 else { return }

@@ -34,6 +34,7 @@ struct CardHeader: View {
   @Default(.suppressClearAlert) private var suppressClearAlert
   @Default(.ignoreEvents) private var paused
   @Default(.panelTabs) private var tabs
+  @Default(.glassEnabled) private var glass
   @FocusState.Binding var searchFocused: Bool
   @Binding var query: String
   @State private var tabScroll = ScrollPosition(edge: .leading)
@@ -49,8 +50,7 @@ struct CardHeader: View {
       actions.fixedSize()
     }
     .padding(.horizontal, width < 500 ? 10 : 16)
-    .padding(.top, 12)
-    .padding(.bottom, 8)
+    .padding(.top, 4)
     .coordinateSpace(.named("card-header"))
     .animation(animation, value: state.searchExpanded)
     .onChange(of: tabs) {
@@ -129,7 +129,10 @@ struct CardHeader: View {
           state.history.setCategory(visible[index])
           searchFocused = state.searchExpanded
         }
-        .frame(width: strip.widths.reduce(0, +), height: 32)
+        .controlSize(.extraLarge)
+        .frame(width: strip.widths.reduce(0, +), height: 36)
+        .glassEffect(glass ? .regular : .identity, in: Capsule())
+        .padding(.vertical, 6)
         .padding(.leading, strip.leading)
       }
       .scrollIndicators(.never)
@@ -142,8 +145,7 @@ struct CardHeader: View {
         tabScroll.scrollTo(x: strip.offset(for: selected, in: available))
       }
     }
-    .frame(height: 32)
-    .clipped()
+    .frame(height: 48)
     .excludeFromWindowMovableByBackground()
   }
 
