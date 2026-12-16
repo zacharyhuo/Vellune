@@ -47,3 +47,49 @@ func panelFitsDisplay(_ position: PanelPlacement) {
     #expect(placement.hiddenOffset(for: placement.defaultSize).width == 0)
   }
 }
+
+@Test func searchSpaceCanChangeWithoutDisplacingCenteredTabs() {
+  let labels: [CGFloat] = [16, 25, 30, 44, 25, 39]
+  let resting = TabStripGeometry(labels: labels, viewport: 694, center: 392)
+  let changed = TabStripGeometry(labels: labels, viewport: 514, center: 212)
+  #expect(resting.inset == 13)
+  #expect(changed.inset == 13)
+  #expect(resting.leading + 64 == changed.leading + 244)
+  #expect(resting.contentWidth == 694)
+  #expect(changed.contentWidth == 514)
+}
+
+@Test func tabInsetsCompressBeforeAnyHorizontalOverflow() {
+  // Four unequal titles need 151 points, plus three 3-point gaps.
+  let labels: [CGFloat] = [15, 70, 40, 26]
+  let snug = TabStripGeometry(labels: labels, viewport: 240, center: 120)
+  #expect(snug.inset == 10)
+  #expect(snug.leading == 0)
+  #expect(snug.contentWidth == 240)
+  let minimum = TabStripGeometry(labels: labels, viewport: 216, center: 108)
+  #expect(minimum.inset == 7)
+  #expect(minimum.contentWidth == 216)
+  let offset = TabStripGeometry(labels: labels, viewport: 228, center: 65)
+  #expect(offset.inset == 7)
+  #expect(offset.leading == 0)
+  #expect(offset.contentWidth == 228)
+  let overflow = TabStripGeometry(labels: labels, viewport: 215, center: 107)
+  #expect(overflow.inset == 7)
+  #expect(overflow.leading == 0)
+  #expect(overflow.contentWidth == 216)
+  let more = TabStripGeometry(labels: labels + [168], viewport: 240, center: 120)
+  #expect(more.contentWidth == 401)
+  #expect(more.inset == 7)
+}
+
+@Test func emptyAndSingleTabStayWithinTheirViewport() {
+  let empty = TabStripGeometry(labels: [], viewport: 170, center: 90)
+  #expect(empty.contentWidth == 170)
+  #expect(empty.inset.isFinite)
+  let only = TabStripGeometry(labels: [20], viewport: 76, center: -10)
+  #expect(only.leading == 0)
+  #expect(only.contentWidth == 76)
+  let long = TabStripGeometry(labels: [437], viewport: 90, center: 45)
+  #expect(long.contentWidth == 451)
+  #expect(long.leading == 0)
+}

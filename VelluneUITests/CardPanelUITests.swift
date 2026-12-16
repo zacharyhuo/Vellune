@@ -121,7 +121,7 @@ final class CardPanelUITests: XCTestCase {
                    "Locate the crescent just above the western horizon.")
   }
 
-  func testSearchOpensOnRequestAndMovesOnlyTheTabs() throws {
+  func testSearchOpensWithoutMovingTabsWhenTheyAlreadyFit() throws {
     try launch("center")
     let button = panel.buttons["card-search-button"]
     let field = panel.textFields["card-search-field"]
@@ -135,12 +135,14 @@ final class CardPanelUITests: XCTestCase {
     let clear = panel.descendants(matching: .any)["card-clear"].firstMatch
     XCTAssertEqual(button.frame.width, button.frame.height, accuracy: 2)
     XCTAssertGreaterThanOrEqual(start - button.frame.maxX, 10)
-    XCTAssertEqual(start - button.frame.maxX, clear.frame.minX - pinned.frame.maxX, accuracy: 3)
+    let firstWidth = all.frame.width
+    XCTAssertEqual((start + pinned.frame.maxX) / 2, panel.frame.midX, accuracy: 2)
     app.typeKey("f", modifierFlags: .command)
     XCTAssertTrue(field.waitForExistence(timeout: 3), panel.debugDescription)
     app.typeText("moon")
-    XCTAssertGreaterThan(all.frame.minX, start + 52)
-    XCTAssertEqual(all.frame.minX - (button.frame.minX + 212), clear.frame.minX - pinned.frame.maxX, accuracy: 4)
+    XCTAssertEqual(all.frame.minX, start, accuracy: 2)
+    XCTAssertEqual(all.frame.width, firstWidth, accuracy: 1)
+    XCTAssertLessThan(pinned.frame.maxX, clear.frame.minX)
     XCTAssertLessThanOrEqual(field.frame.maxX, all.frame.minX)
     XCTAssertEqual(settings.frame.minX, controls.minX, accuracy: 1)
     XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch.exists)
@@ -177,6 +179,23 @@ final class CardPanelUITests: XCTestCase {
     app.typeKey(.escape, modifierFlags: [])
     XCTAssertTrue(confirm.waitForNonExistence(timeout: 3))
     XCTAssertTrue(cards.firstMatch.exists)
+  }
+
+  func testTabsTightenBeforeScrollingWithSearchClosed() throws {
+    try launch("center")
+    let all = panel.buttons["All"].firstMatch
+    let pinned = panel.buttons["Pinned"].firstMatch
+    let initialWidth = all.frame.width
+    let edge = panel.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+      .withOffset(CGVector(dx: -1, dy: 0))
+    edge.click(forDuration: 0.3, thenDragTo: edge.withOffset(CGVector(dx: -350, dy: 0)),
+               withVelocity: .slow, thenHoldForDuration: 0.2)
+    XCTAssertFalse(panel.textFields["card-search-field"].exists)
+    XCTAssertLessThan(all.frame.width, initialWidth - 2)
+    XCTAssertTrue(all.isHittable && pinned.isHittable, panel.debugDescription)
+    XCTAssertGreaterThanOrEqual(all.frame.minX, panel.buttons["card-search-button"].frame.maxX)
+    XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
+    capture("tight-tabs")
   }
 
   func testOverflowScrollsToTheChosenTabAndKeepsToolsFixed() throws {

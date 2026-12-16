@@ -43,3 +43,22 @@ nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
     }
   }
 }
+
+/// Keep the group on the panel centerline. Only the insets flex. Use
+/// off-center space before allowing the strip to scroll.
+nonisolated struct TabStripGeometry {
+  static let spacing: CGFloat = 3
+  let leading: CGFloat
+  let inset: CGFloat
+  let contentWidth: CGFloat
+
+  init(labels: [CGFloat], viewport: CGFloat, center: CGFloat) {
+    let count = CGFloat(labels.count)
+    let span = labels.reduce(0, +) + max(0, count - 1) * Self.spacing
+    let centeredWidth = 2 * min(center, viewport - center)
+    inset = min(13, max(7, (centeredWidth - span) / max(1, 2 * count)))
+    let row = span + 2 * inset * count
+    leading = max(0, min(center - row / 2, viewport - row))
+    contentWidth = max(viewport, row)
+  }
+}

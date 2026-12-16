@@ -49,6 +49,7 @@ struct CardHeader: View {
     .padding(.horizontal, width < 500 ? 10 : 16)
     .padding(.top, 12)
     .padding(.bottom, 8)
+    .coordinateSpace(.named("card-header"))
     .animation(animation, value: state.searchExpanded)
     .onChange(of: tabs) {
       let current = state.history.category
@@ -111,7 +112,10 @@ struct CardHeader: View {
     return GeometryReader { viewport in
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {
-          HStack(spacing: 3) {
+          TabStripLayout(
+            width: viewport.size.width,
+            center: width / 2 - viewport.frame(in: .named("card-header")).minX
+          ) {
             ForEach(tabs.visible) { category in
               let selected = current == category
               Button {
@@ -119,10 +123,10 @@ struct CardHeader: View {
                 searchFocused = state.searchExpanded
               } label: {
                 Text(verbatim: category.title)
-                  .font(.body.weight(selected ? .semibold : .medium))
+                  .font(.body.weight(.medium))
                   .lineLimit(1)
-                  .padding(.horizontal, 13)
-                  .frame(maxWidth: min(184, viewport.size.width), minHeight: 28)
+                  .fixedSize()
+                  .frame(maxWidth: .infinity, minHeight: 28)
                   .foregroundStyle(selected ? Color.white : Color.primary)
                   .background(selected ? Color.accentColor : .clear, in: Capsule())
                   .contentShape(Capsule())
@@ -133,9 +137,6 @@ struct CardHeader: View {
               .id(category.id)
             }
           }
-          .fixedSize(horizontal: true, vertical: false)
-          .frame(minWidth: viewport.size.width, alignment: .center)
-          .frame(height: 32)
         }
         .scrollIndicators(.never)
         .clipped()
@@ -201,5 +202,32 @@ struct CardHeader: View {
     .accessibilityLabel(Text(label))
     .accessibilityIdentifier("card-" + (command == .pauseRecording ? "pause" : command.id))
     .help(help(label, command: command))
+  }
+}
+
+/// Measure the actual localized SwiftUI labels, including the user's font
+/// settings. Search and the toolbar only define the available viewport.
+private struct TabStripLayout: Layout {
+  let width: CGFloat
+  let center: CGFloat
+
+  func makeCache(subviews: Subviews) -> [CGFloat] {
+    subviews.map { ceil($0.sizeThatFits(.unspecified).width) }
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat]) -> CGSize {
+    let strip = TabStripGeometry(labels: cache, viewport: width, center: center)
+    return CGSize(width: strip.contentWidth, height: 32)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat]) {
+    let strip = TabStripGeometry(labels: cache, viewport: width, center: center)
+    var x = bounds.minX + strip.leading
+    for (view, textWidth) in zip(subviews, cache) {
+      let pill = textWidth + 2 * strip.inset
+      view.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+                 proposal: ProposedViewSize(width: pill, height: 28))
+      x += pill + TabStripGeometry.spacing
+    }
   }
 }
