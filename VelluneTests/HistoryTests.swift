@@ -353,6 +353,25 @@ extension SharedStateTests {
       #expect(Defaults[.pinOrder].pins == [second.item.pin, first.item.pin].compactMap { $0 })
     }
 
+    @Test("Pinned cards can move in the pinned tab, never through a filtered subset")
+    func pinnedFilterReordering() {
+      let first = history.add(historyItem("first foo"))
+      let second = history.add(historyItem("second foo"))
+      history.togglePin(first)
+      history.togglePin(second)
+      history.setCategory(.pinned)
+      defer { history.resetFilters() }
+      history.movePin(from: IndexSet(integer: 0), to: 2)
+      #expect(history.pinnedItems == [second, first])
+      history.searchQuery = "foo"
+      history.movePin(from: IndexSet(integer: 0), to: 2)
+      history.resetFilters()
+      #expect(history.pinnedItems == [second, first])
+      history.setCategory(.text)
+      history.movePin(from: IndexSet(integer: 0), to: 2)
+      #expect(history.pinnedItems == [second, first])
+    }
+
     @Test("Max size is changed")
     func maxSizeIsChanged() {
       var items: [HistoryItemDecorator] = []

@@ -59,17 +59,17 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-  classic:
-    name: Classic list regression tests
+  clipboard:
+    name: Live clipboard and menu bar
     runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Exercise the original list and hotkeys
+      - name: Exercise the system pasteboard, cards and hotkeys
         env:
-          UI_SUITE: VelluneUITests/VelluneUITests
+          UI_SUITE: VelluneUITests/ClipboardUITests
         run: Scripts/test-ui.sh
 
   package:
@@ -121,7 +121,7 @@ jobs:
 
   release:
     name: Draft tagged release
-    needs: [verify, classic, package, preview]
+    needs: [verify, clipboard, package, preview]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

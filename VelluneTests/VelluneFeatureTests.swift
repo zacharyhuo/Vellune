@@ -36,7 +36,8 @@ extension SharedStateTests {
 
     @Test func defaultsAreLocalAndOptional() {
       defer { cleanUp() }
-      #expect(Defaults[.useCards])
+      #expect(Defaults[.showApplicationIcons])
+      #expect(!Defaults[.previewCards])
       #expect(Defaults[.placement] == .center)
       #expect(Defaults[.glassEnabled])
       #expect(!Defaults[.hideFromCapture])

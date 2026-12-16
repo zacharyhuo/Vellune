@@ -20,7 +20,7 @@ private struct HistoryItemQuery {
 }
 
 @MainActor
-class VelluneUITests: XCTestCase {
+final class ClipboardUITests: XCTestCase {
   let app = XCUIApplication()
   let pasteboard = NSPasteboard.general
 
@@ -28,7 +28,6 @@ class VelluneUITests: XCTestCase {
   let copy2 = UUID().uuidString
   let copy3 = UUID().uuidString
 
-  // https://hetima.github.io/fucking_nsimage_syntax
   let image1 = NSImage(named: "NSAddTemplate")!
   let image2 = NSImage(named: "NSBluetoothTemplate")!
 
@@ -50,13 +49,13 @@ class VelluneUITests: XCTestCase {
 
   private var items: HistoryItemQuery {
     HistoryItemQuery(
-      query: app.descendants(matching: .any).matching(identifier: "copy-history-item")
+      query: app.descendants(matching: .any).matching(identifier: "history-card")
     )
   }
 
   var itemTitles: [String] {
     items.allElementsBoundByIndex
-      .sorted(by: { $0.frame.origin.y < $1.frame.origin.y })
+      .sorted(by: { $0.frame.minX < $1.frame.minX })
       .compactMap { $0.label.components(separatedBy: ", ").first }
   }
 
@@ -68,7 +67,7 @@ class VelluneUITests: XCTestCase {
     try "Hello world".write(to: file1, atomically: true, encoding: .utf8)
     try "Hello world".write(to: file2, atomically: true, encoding: .utf8)
 
-    app.launchArguments.append(contentsOf: ["enable-testing", "classic-panel"])
+    app.launchArguments.append("enable-testing")
     setKeyboardShortcut("popup", keyCode: kVK_ANSI_C, modifiers: cmdKey | shiftKey)
     setKeyboardShortcut("pin", keyCode: kVK_ANSI_P, modifiers: optionKey)
     setKeyboardShortcut("delete", keyCode: kVK_Delete, modifiers: optionKey)
@@ -119,7 +118,7 @@ class VelluneUITests: XCTestCase {
     popUpWithMouse()
     search(copy2)
     assertSearchFieldValue(copy2)
-    assertExists(app.staticTexts[copy2])
+    assertExists(items[copy2])
     assertNotExists(items[copy1])
   }
 
@@ -135,7 +134,8 @@ class VelluneUITests: XCTestCase {
   func testCopyWithClick() {
     popUpWithMouse()
     scrollIntoViewIfNeeded(items[copy2].firstMatch)
-    items[copy2].firstMatch.click()
+    hoverAndClick(items[copy2].firstMatch)
+    assertPopupDismissed()
     assertPasteboardStringEquals(copy2)
   }
 
@@ -188,7 +188,8 @@ class VelluneUITests: XCTestCase {
     assertExists(imageItem)
     hover(imageItem)
 
-    let copyTextButton = app.buttons["Copy extracted text."].firstMatch
+    app.typeKey(.space, modifierFlags: .control)
+    let copyTextButton = app.buttons["copy-extracted-text"].firstMatch
     XCTAssertTrue(copyTextButton.waitForExistence(timeout: 3), "Side panel has no copy extracted text button")
     expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: copyTextButton)
     waitForExpectations(timeout: 15)
@@ -282,6 +283,9 @@ class VelluneUITests: XCTestCase {
     assertNotExists(items[copy2])
 
     app.typeKey(.escape, modifierFlags: [])
+    assertNotExists(app.textFields["card-search-field"].firstMatch)
+    app.typeKey(.escape, modifierFlags: [])
+    assertPopupDismissed()
     popUpWithMouse()
     assertNotExists(items[copy2])
   }
@@ -290,7 +294,7 @@ class VelluneUITests: XCTestCase {
     popUpWithMouse()
     scrollIntoViewIfNeeded(items[copy2].firstMatch)
     pin(copy2)
-    hoverAndClick(app.buttons["Clear"].firstMatch)
+    hoverAndClick(app.buttons["card-clear"].firstMatch)
     confirmClear()
     popUpWithMouse()
     assertNotExists(items[copy1])
@@ -316,7 +320,7 @@ class VelluneUITests: XCTestCase {
     scrollIntoViewIfNeeded(items[copy2].firstMatch)
     pin(copy2)
     XCUIElement.perform(withKeyModifiers: [.shift]) {
-      hoverAndClick(app.buttons["Clear all"].firstMatch)
+      hoverAndClick(app.buttons["card-clear-all"].firstMatch)
     }
     confirmClear()
     popUpWithMouse()
@@ -366,6 +370,18 @@ class VelluneUITests: XCTestCase {
     XCTAssertEqual(Array(itemTitles.prefix(2)), [copy2, copy1])
   }
 
+  func testDragInPinnedTabReordersTheSameCardsInAll() {
+    popUpWithMouse()
+    pin(copy1)
+    pin(copy2)
+    app.dialogs.firstMatch.descendants(matching: .any)["Pinned"].firstMatch.click()
+    assertExists(items[copy2])
+    drag(items[copy2], before: items[copy1])
+    XCTAssertEqual(itemTitles, [copy2, copy1])
+    app.dialogs.firstMatch.descendants(matching: .any)["All"].firstMatch.click()
+    XCTAssertEqual(itemTitles, [copy2, copy1])
+  }
+
   func testRemoveLastWordFromSearchWithControlW() {
     popUpWithMouse()
     search("foo bar")
@@ -375,6 +391,7 @@ class VelluneUITests: XCTestCase {
 
   func testPasteToSearch() {
     popUpWithMouse()
+    focusSearch()
     app.typeKey("v", modifierFlags: [.command])
     waitForSearch()
     assertSearchFieldValue(copy1)
@@ -521,26 +538,12 @@ class VelluneUITests: XCTestCase {
     ])
   }
 
-  // The classic inspector expands horizontally after a delay. A point just
-  // beside the dialog can be inside its preview by the time XCTest clicks.
-  // Use the larger vertical gap and stay away from the menu bar and Dock.
+  // The live suite opens a centered panel with room above it.
   private func closePopupByClickingOutside() {
     let popup = app.dialogs.firstMatch
-    guard popup.exists else { return XCTFail("Missing dialog before outside click") }
-    let frame = popup.frame
-    // XCUITest uses screen coordinates relative to the top left, AppKit
-    // relative to the bottom left of the primary screen.
-    guard let top = NSScreen.screens.first?.frame.maxY,
-          let screen = NSScreen.screens.first(where: {
-            $0.frame.contains(CGPoint(x: frame.midX, y: top - frame.midY))
-          }) else { return XCTFail("No display for dialog at \(frame)") }
-    let above = frame.minY - (top - screen.visibleFrame.maxY)
-    let below = top - screen.visibleFrame.minY - frame.maxY
-    let margin = min(100, max(above, below) / 2)
-    guard margin > 20 else { return XCTFail("No vertical gap outside dialog at \(frame)") }
-    let clickAbove = above > below
-    popup.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: clickAbove ? 0 : 1))
-      .withOffset(CGVector(dx: 0, dy: clickAbove ? -margin : margin))
+    XCTAssertTrue(popup.exists)
+    popup.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+      .withOffset(CGVector(dx: 0, dy: -40))
       .click()
     assertPopupDismissed()
   }
@@ -626,8 +629,7 @@ class VelluneUITests: XCTestCase {
   private func copyToClipboard(_ content: URL) {
     pasteboard.clearContents()
     pasteboard.setData(content.dataRepresentation, forType: .fileURL)
-    // WTF: The subsequent writes to pasteboard are not
-    // visible unless we explicitly read the last one?!
+    // Force a read before the next write so file URLs are published in order.
     pasteboard.string(forType: .fileURL)
     waitTillClipboardCheck()
   }
@@ -652,7 +654,7 @@ class VelluneUITests: XCTestCase {
   private func drag(_ element: XCUIElement, before target: XCUIElement) {
     hover(element)
     let source = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-    let destination = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+    let destination = target.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
     source.click(forDuration: 0.5, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.5)
     usleep(500_000)
   }
@@ -669,16 +671,15 @@ class VelluneUITests: XCTestCase {
       return
     }
 
-    let container = app.scrollViews["history-scroll-view"].firstMatch
+    let container = app.scrollViews["card-history"].firstMatch
     guard container.exists else {
       return
     }
 
     var attempts = 0
     while !container.frame.contains(element.frame) && attempts < 15 {
-      // Negative deltaY scrolls down (reveals elements below the viewport).
-      let delta: CGFloat = element.frame.midY > container.frame.midY ? -10 : 10
-      container.scroll(byDeltaX: 0, deltaY: delta)
+      let delta: CGFloat = element.frame.midX > container.frame.midX ? -30 : 30
+      container.scroll(byDeltaX: delta, deltaY: 0)
       usleep(100_000)
       attempts += 1
     }
@@ -691,15 +692,20 @@ class VelluneUITests: XCTestCase {
     usleep(200_000)
   }
 
+  private func focusSearch() {
+    let field = app.textFields["card-search-field"].firstMatch
+    if !field.exists { app.typeKey("f", modifierFlags: .command) }
+    XCTAssertTrue(field.waitForExistence(timeout: 3), app.debugDescription)
+  }
+
   private func search(_ string: String) {
+    focusSearch()
     app.typeText(string)
     waitForSearch()
   }
 
   private func waitForSearch() {
-    // NOTE: This is a hack and is flaky.
-    // Ideally we should wait for a proper condition to detect that search has settled down.
-    usleep(500000)  // wait for search throttle
+    usleep(500_000)  // Allow the throttled search to refresh the visible cards.
   }
 
   private func assertExists(_ element: XCUIElement) {
@@ -709,12 +715,6 @@ class VelluneUITests: XCTestCase {
 
   private func assertNotExists(_ element: XCUIElement) {
     expectation(for: NSPredicate(format: "exists = 0"), evaluatedWith: element)
-    waitForExpectations(timeout: 3)
-  }
-
-  private func assertNotVisible(_ element: XCUIElement) {
-    expectation(
-      for: NSPredicate(format: "(exists = 0) || (isHittable = 0)"), evaluatedWith: element)
     waitForExpectations(timeout: 3)
   }
 
@@ -758,13 +758,14 @@ class VelluneUITests: XCTestCase {
     }
 
   private func assertSearchFieldValue(_ string: String) {
-    XCTAssertEqual(app.textFields.firstMatch.value as? String, string)
+    XCTAssertEqual(app.textFields["card-search-field"].firstMatch.value as? String, string)
   }
 
   private func confirmClear() {
     let button = app.buttons["confirmation-confirm"].firstMatch
     XCTAssertTrue(button.waitForExistence(timeout: 4), app.debugDescription)
     button.click()
+    assertPopupDismissed()
   }
 }
 // swiftlint:enable type_body_length
