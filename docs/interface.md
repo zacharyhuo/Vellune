@@ -1,55 +1,79 @@
 # Vellune on macOS · 界面预览
 
-These are macOS screenshots captured by XCUITest with fictional clipboard items. The test Mac has Reduce Transparency enabled. On macOS 26, turn off Reduce Transparency to see Liquid Glass.
+These screenshots show sample clipboard entries during UI tests on macOS 27. The test Mac has Reduce Transparency enabled. To see the glass effects, enable Liquid Glass in **Panel** and turn off **Reduce transparency** in macOS Accessibility settings.
 
-以下截图来自运行 XCUITest 的 macOS 环境，剪贴板内容均为虚构样本。测试环境启用了“降低透明度”。在 macOS 26 上关闭这一系统选项后，可看到液态玻璃效果。
+以下截图来自 macOS 27 上的界面测试，内容均为示例。测试环境开启了「降低透明度」。要查看玻璃效果，请在「面板」中开启液态玻璃，并在 macOS 辅助功能设置中关闭「降低透明度」。
 
-## Center · 屏幕中央
+## History · 剪贴板历史
+
+Press **⇧⌘C** to open the panel. Cards appear in one horizontal row. Choose the center, top or bottom of the screen in **Settings → Panel**. Drag a window edge to resize. The centered panel remembers its own size. Top and bottom share a size.
+
+按 **⇧⌘C** 打开面板。卡片横向排列，在「设置 → 面板」中选择中央、顶部或底部。拖动窗口边缘可以调整尺寸。中央面板单独记住尺寸，顶部和底部共用一套尺寸。
 
 ![Centered panel with text, color and link cards](../Artwork/Panels/center.png)
 
 ![简体中文深色界面](../Artwork/Panels/dark-zh.png)
 
-## Top and bottom · 顶部与底部
-
-All three positions show one horizontal row of cards. Top and bottom share a size. The centered panel remembers its own size.
-
-三种位置都显示一排横向卡片。顶部和底部共用一套尺寸，中央面板单独记住尺寸。
-
 ![Bottom panel with two entries selected in order](../Artwork/Panels/selection.png)
 
-## Inspect and filter · 预览与筛选
+## Tabs and search · 标签与搜索
 
-Click the round search button or press **⌘F**. Tabs stay centered on the panel as long as there is room. When you resize the panel, add a tab or expand search, spacing tightens before the row starts scrolling. Scroll inside the tab strip or press **⌘[** and **⌘]**. Escape collapses search first.
+Click a tab or drag the selection to filter the cards. [AppKit handles the drag](../Vellune/Cards/CategoryPicker.swift) and draws the selection. Click the magnifying glass or press **⌘F** to search. With room to spare, the tab strip stays centered. As you narrow the panel, add tabs or expand search, the space around each label shrinks first. When all labels reach their minimum padding, scroll within the strip or press **⌘[** and **⌘]**. Escape collapses the search field before dismissing the panel.
 
-点击圆形搜索按钮或按 **⌘F**。空间充足时，标签始终位于面板中央。缩小窗口、增加标签或展开搜索时，会先收窄文字两侧的间距。空间仍不足时，在标签栏内横向滚动或用 **⌘[** 和 **⌘]** 切换。按 Esc 先收起搜索。
+点击标签或拖动选中项即可筛选卡片。拖动和选中效果由 [AppKit 原生控件](../Vellune/Cards/CategoryPicker.swift) 处理。点击放大镜或按 **⌘F** 展开搜索。空间充足时，展开搜索不会移动居中的标签栏。缩小窗口、增加标签或展开搜索都会先收窄文字两侧的间距。所有标签都已收至最小间距后，可在标签栏内滚动，或用 **⌘[** 和 **⌘]** 切换。按 Esc 先收起搜索，再按一次关闭面板。
 
-Use **⌃Space** for details. Select a category to renumber the visible results. **⌘1** copies the first numbered item with default settings.
+**While dragging · 拖动中**
 
-按 **⌃空格** 查看详情。筛选分类会重新分配数字快捷键。在默认设置下，按 **⌘1** 即可复制编号为 1 的项目。
+![The system selection lifted between Text and Links during a drag](../Artwork/Panels/tab-tracking.png)
+
+**After releasing · 松开后**
+
+![从“全部”拖到“链接”后只显示链接卡片](../Artwork/Panels/tab-drag.png)
+
+![Expanded search with centered filters](../Artwork/Panels/search.png)
+
+![缩小窗口后自动收窄间距的标签栏](../Artwork/Panels/tight-tabs.png)
+
+## App groups · 应用分组
+
+In **Panel → Manage tabs → Add tab**, name your group and choose the apps yourself. For example, create **Dev** and select Xcode and Visual Studio Code with **+**. You can also pick a running app. Items stay in their original categories. Excluded apps remain excluded.
+
+在「面板 → 管理标签 → 添加标签」中命名分组，点按 **+** 在系统选择器中多选应用。例如，建立 **Dev**，勾选 Xcode 和 Visual Studio Code。也可以从正在运行的应用中逐一选择。记录仍会出现在原有分类中，已排除的应用仍不记录。
+
+![Selecting Finder as the source for a Workspace tab](../Artwork/Panels/edit-tab.png)
+
+![选择 Workspace 后只显示来自访达的项目](../Artwork/Panels/custom-tab.png)
+
+## Preview and actions · 预览与操作
+
+Use **⌃Space** to view the selected item. Edit an alias without changing what gets copied, or drag pinned cards to reorder them. The number shortcuts follow the filtered results. With the default settings, **⌘1** copies the item marked 1.
+
+按 **⌃空格** 查看选中项。可以编辑别名并保留复制原文，也可以拖动固定卡片来调整顺序。筛选后数字快捷键会重新分配，默认按 **⌘1** 复制标有 1 的项目。
 
 ![Preview beside the history](../Artwork/Panels/preview.png)
 
 ![Image category](../Artwork/Panels/images.png)
 
-## App tabs · 应用分组
-
-Open **Panel → Manage tabs → Add tab**. Name the tab, then select the apps yourself. **+** supports multiple selections in the macOS app chooser. You can also pick a running app. Edit the group to add or remove apps at any time.
-
-前往 **面板 → 管理标签 → 添加标签**。输入标签名称，点按 **+** 在 macOS 选择器中多选应用，也可以从正在运行的应用中点选。点击「编辑」可随时增删应用。
-
 ## Settings · 设置
 
-The Keychain switch is unavailable in the disposable UI fixture. The native integration suite tests migration separately using temporary entries in the login Keychain.
+Click the gear or press **⌘,**. Select a section in the left sidebar with the mouse or arrow keys. The detail pane on the right scrolls independently. Change the global shortcut and panel actions under **Shortcuts**.
 
-界面测试使用内存中的临时历史，因此钥匙串开关呈灰色。原生集成测试会另外在登录钥匙串中创建临时项目，检查迁移、重新打开与清理。
+点击齿轮或按 **⌘,**。用鼠标或方向键在左侧切换分类，右侧设置内容独立滚动。在「快捷键」中修改全局唤起键和面板内操作。
+
+![General settings and sidebar](../Artwork/Panels/settings-general.png)
+
+![面板选项](../Artwork/Panels/zh-panel.png)
 
 ![Panel preferences](../Artwork/Panels/settings-panel.png)
 
-![Privacy preferences](../Artwork/Panels/settings-privacy.png)
+![Customize shortcuts](../Artwork/Panels/settings-shortcuts.png)
 
 ![从卡片菜单排除来源应用](../Artwork/Panels/excluded-app.png)
 
-![面板选项](../Artwork/Panels/zh-panel.png)
+The Keychain switch is disabled for the in-memory UI fixture. A separate integration test checks migration, reopening and cleanup with temporary items in the login Keychain.
+
+界面测试使用内存中的临时历史，因此钥匙串开关呈灰色。原生集成测试会另外在登录钥匙串中创建临时项目，检查迁移、重新打开与清理。
+
+![Privacy preferences](../Artwork/Panels/settings-privacy.png)
 
 ![隐私选项](../Artwork/Panels/zh-privacy.png)

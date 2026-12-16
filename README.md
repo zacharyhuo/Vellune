@@ -9,7 +9,7 @@ Press **⇧⌘C** to open your history. Click the magnifying glass or press **�
 
 ![Vellune showing notes, a color and a link in a centered card panel](Artwork/Panels/center.png)
 
-[More screenshots and settings](docs/interface.md)
+[Dragging the native tab selector](Artwork/Panels/tab-tracking.png) · [More screenshots and settings](docs/interface.md)
 
 ## Make it yours
 

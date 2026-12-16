@@ -9,7 +9,7 @@
 
 ![Vellune 简体中文深色界面，显示来自备忘录、预览和 Safari 的卡片](Artwork/Panels/dark-zh.png)
 
-[更多面板与设置截图](docs/interface.md)
+[原生标签拖动效果](Artwork/Panels/tab-tracking.png) · [更多面板与设置截图](docs/interface.md)
 
 ## 让面板适应你的习惯
 
