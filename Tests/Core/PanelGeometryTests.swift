@@ -48,6 +48,35 @@ func panelFitsDisplay(_ position: PanelPlacement) {
   }
 }
 
+@Test func cardRowFadesOnlyAtEdgesWithHiddenContent() {
+  func fade(at x: CGFloat) -> CardRowFade {
+    CardRowFade(visible: CGRect(x: x, y: 0, width: 500, height: 220), contentWidth: 900)
+  }
+
+  #expect(fade(at: 0).leading == 0)
+  #expect(fade(at: 0).trailing == 24)
+  #expect(fade(at: 8).leading == 8)
+  #expect(fade(at: 200).leading == 24)
+  #expect(fade(at: 200).trailing == 24)
+  #expect(fade(at: 395).trailing == 5)
+  #expect(fade(at: 400).leading == 24)
+  #expect(fade(at: 400).trailing == 0)
+  #expect(fade(at: -15) == fade(at: 0))
+  #expect(fade(at: 420) == fade(at: 400))
+}
+
+@Test func cardRowFadesDisappearWhenAllCardsFit() {
+  let viewport = CGRect(x: 12, y: 0, width: 500, height: 220)
+  for width in [0, 220, 500] as [CGFloat] {
+    let fade = CardRowFade(visible: viewport, contentWidth: width)
+    #expect(fade.leading == 0)
+    #expect(fade.trailing == 0)
+  }
+  let almostFits = CardRowFade(visible: viewport, contentWidth: 516)
+  #expect(almostFits.leading == 12)
+  #expect(almostFits.trailing == 4)
+}
+
 @Test func searchSpaceCanChangeWithoutDisplacingCenteredTabs() {
   let labels: [CGFloat] = [16, 25, 30, 44, 25, 39]
   let resting = TabStripGeometry(labels: labels, viewport: 694, center: 392)

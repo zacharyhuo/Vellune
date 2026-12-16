@@ -131,9 +131,9 @@ struct HistoryCard: View {
     case .color where showColor:
       if let color = Self.color(item.title) {
         VStack(alignment: .leading, spacing: 8) {
+          Text(verbatim: item.title).font(.system(.body, design: .monospaced))
           RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: color))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.primary.opacity(0.12)) }
-          Text(verbatim: item.title).font(.system(.body, design: .monospaced))
         }
       } else {
         textPreview

@@ -44,6 +44,20 @@ nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
   }
 }
 
+/// Each fade grows with the hidden content, then stays fixed while scrolling.
+nonisolated struct CardRowFade: Equatable, Sendable {
+  let leading: CGFloat
+  let trailing: CGFloat
+
+  init(visible: CGRect = .zero, contentWidth: CGFloat = 0) {
+    let overflow = max(0, contentWidth - visible.width)
+    let offset = min(overflow, max(0, visible.minX))
+    let limit = min(24, visible.width / 2)
+    leading = min(limit, offset)
+    trailing = min(limit, overflow - offset)
+  }
+}
+
 /// Keep the group on the panel centerline. Only the insets flex. Use
 /// off-center space before allowing the strip to scroll.
 nonisolated struct TabStripGeometry {

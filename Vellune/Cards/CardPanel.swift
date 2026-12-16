@@ -87,11 +87,12 @@ struct CardPanel: View {
                   .id(item.id)
               }
             }
-            .padding(.horizontal, 14)
           }
           .scrollIndicators(.never)
           .scrollContentBackground(.hidden)
           .accessibilityIdentifier("card-history")
+          .modifier(CardRowEdges())
+          .padding(.horizontal, 14)
           .onChange(of: bounds.size) {
             // Opening the inspector takes space from the strip. Keep the
             // selected card visible in the remaining viewport.
@@ -133,6 +134,28 @@ struct CardPanel: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
     .padding(.horizontal, 12)
+  }
+}
+
+private struct CardRowEdges: ViewModifier {
+  @State private var fade = CardRowFade()
+
+  func body(content: Content) -> some View {
+    content
+      .onScrollGeometryChange(for: CardRowFade.self) { geometry in
+        CardRowFade(visible: geometry.visibleRect, contentWidth: geometry.contentSize.width)
+      } action: { _, newValue in
+        fade = newValue
+      }
+      .mask {
+        HStack(spacing: 0) {
+          LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+            .frame(width: fade.leading)
+          Color.black
+          LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+            .frame(width: fade.trailing)
+        }
+      }
   }
 }
 

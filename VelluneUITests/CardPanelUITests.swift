@@ -30,11 +30,20 @@ final class CardPanelUITests: XCTestCase {
     try await super.tearDown()
   }
 
+  private func checkCardMargins() {
+    let row = panel.scrollViews["card-history"].firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 3), panel.debugDescription)
+    let frame = panel.frame
+    XCTAssertEqual(row.frame.minX - frame.minX, 14, accuracy: 1)
+    XCTAssertEqual(frame.maxX - row.frame.maxX, 14, accuracy: 1)
+  }
+
   func testAllPlacements() throws {
     var frames: [String: CGRect] = [:]
     for position in ["center", "top", "bottom"] {
       try launch(position)
       capture(position)
+      checkCardMargins()
       let rect = panel.frame
       frames[position] = rect
       XCTAssertGreaterThan(rect.width, 300)
@@ -43,6 +52,7 @@ final class CardPanelUITests: XCTestCase {
       XCTAssertGreaterThan(cards.count, 1)
       let first = cards.element(boundBy: 0).frame
       let second = cards.element(boundBy: 1).frame
+      XCTAssertEqual(first.minX - rect.minX, 14, accuracy: 1)
       XCTAssertGreaterThan(second.minX, first.minX)
       XCTAssertEqual(second.midY, first.midY, accuracy: 1)
       app.typeKey(.escape, modifierFlags: [])
@@ -52,6 +62,24 @@ final class CardPanelUITests: XCTestCase {
     let center = try XCTUnwrap(frames["center"])
     XCTAssertLessThan(try XCTUnwrap(frames["top"]).midY, center.midY)
     XCTAssertGreaterThan(try XCTUnwrap(frames["bottom"]).midY, center.midY)
+  }
+
+  func testCardRowKeepsItsMarginsAtBothScrollLimits() throws {
+    try launch("center")
+    app.typeKey(.rightArrow, modifierFlags: .command)
+    let last = cards.matching(NSPredicate(format: "label BEGINSWITH %@", "Image, ")).firstMatch
+    XCTAssertTrue(last.waitForExistence(timeout: 4), panel.debugDescription)
+    XCTAssertTrue(last.isSelected, panel.debugDescription)
+    capture("row-end")
+    checkCardMargins()
+    XCTAssertEqual(panel.frame.maxX - last.frame.maxX, 14, accuracy: 1)
+
+    app.typeKey(.leftArrow, modifierFlags: .command)
+    let first = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    XCTAssertTrue(first.waitForExistence(timeout: 4), panel.debugDescription)
+    XCTAssertTrue(first.isSelected, panel.debugDescription)
+    checkCardMargins()
+    XCTAssertEqual(first.frame.minX - panel.frame.minX, 14, accuracy: 1)
   }
 
   func testDarkChinesePanel() throws {
@@ -183,6 +211,7 @@ final class CardPanelUITests: XCTestCase {
   func testCompactSolidAndSearch() throws {
     try launch("center", extra: ["solid-cards", "compact-cards"])
     capture("compact")
+    checkCardMargins()
     app.buttons["card-search-button"].click()
     XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3), app.debugDescription)
     capture("compact-search")
