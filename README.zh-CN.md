@@ -59,8 +59,16 @@
 
 **会联网吗？** 没有遥测、账号或应用内云同步。手动检查更新或主动开启自动检查后，会从 GitHub 请求公开版本信息，下载由用户自行发起。
 
-## 开发与致谢
+## 开发
 
 `swift test` 可运行布局、策略和加密存储的跨平台测试。原生测试、UI 自动化和硬件检查请见[验收指南](docs/acceptance.zh-CN.md)。[提交问题](https://github.com/zacharyhuo/Vellune/issues)时请使用虚构样本，避免上传真实剪贴板、数据库、钥匙串或未脱敏日志。
 
-Vellune 的名字取自 *vellum*（书写用的羊皮纸）和 *lune*（月亮）。项目基于 Alex Rodionov 及贡献者的 Maccy 独立开发，沿用 [MIT 许可](LICENSE)。上游基线为 [4f633766](https://github.com/p0deje/Maccy/commit/4f63376667ef8f104f3e211d615551b1983df0ef)。导入时保留源码和作者历史，转换到 SHA-256 仓库后提交标识改变，原提交签名无法保留。[Deck](https://github.com/yuzeguitarist/Deck) 仅用于功能参考，项目中没有使用其源码和美术资源。
+## 致谢
+
+Vellune 是基于 **[Maccy](https://github.com/p0deje/Maccy)** 独立开发的项目。感谢 [Alex Rodionov](https://github.com/p0deje) 和 [Maccy 的所有贡献者](https://github.com/p0deje/Maccy/graphs/contributors)。Vellune 的剪贴板历史、搜索、应用排除和经典列表等功能都建立在他们的工作之上。
+
+Vellune 以 [Maccy 提交 `4f633766`](https://github.com/p0deje/Maccy/commit/4f63376667ef8f104f3e211d615551b1983df0ef) 的源码快照为起点，依照 [MIT 许可](LICENSE) 使用 Maccy 的代码。原始版权声明为 Copyright (c) 2025 Alex Rodionov。
+
+[Deck](https://github.com/yuzeguitarist/Deck) 仅用于功能参考，项目中没有使用其源码和美术资源。
+
+Vellune 的名字取自 *vellum*（书写用的羊皮纸）和 *lune*（月亮）。

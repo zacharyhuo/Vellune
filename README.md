@@ -59,8 +59,16 @@ To make a universal build from Terminal, run `Scripts/package.sh`. It verifies b
 
 **Does it phone home?** There is no telemetry, account or Vellune sync service. An explicit update check or an optional automatic check requests public release metadata from GitHub. Downloads are manual.
 
-## Development and credits
+## Development
 
 Run `swift test` for portable policy, geometry and vault tests. See the [acceptance guide](docs/acceptance.md) for Xcode, UI tests and hardware checks. Use fictional data when [reporting an issue](https://github.com/zacharyhuo/Vellune/issues). Never include your clipboard, database or Keychain contents.
 
-Vellune combines *vellum* and *lune*. It is an independent [MIT-licensed](LICENSE) derivative of Maccy by Alex Rodionov and contributors. The import preserves the source tree and author history through [4f633766](https://github.com/p0deje/Maccy/commit/4f63376667ef8f104f3e211d615551b1983df0ef). Converting the Git object format to SHA-256 changes commit IDs and removes the original commit signatures. [Deck](https://github.com/yuzeguitarist/Deck) inspired feature ideas only. No Deck source or assets are included.
+## Credits
+
+Vellune is an independent project based on **[Maccy](https://github.com/p0deje/Maccy)**. Thank you to [Alex Rodionov](https://github.com/p0deje) and [everyone who contributed to Maccy](https://github.com/p0deje/Maccy/graphs/contributors) for the clipboard history, search, app exclusions and classic list that Vellune builds on.
+
+Vellune started from a snapshot of [Maccy at commit `4f633766`](https://github.com/p0deje/Maccy/commit/4f63376667ef8f104f3e211d615551b1983df0ef). The Maccy code is used under the [MIT License](LICENSE). Copyright (c) 2025 Alex Rodionov.
+
+[Deck](https://github.com/yuzeguitarist/Deck) inspired feature ideas only. No Deck source or assets are included.
+
+The name Vellune combines *vellum* and *lune*.
