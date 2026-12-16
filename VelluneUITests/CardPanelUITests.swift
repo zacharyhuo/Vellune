@@ -109,27 +109,32 @@ final class CardPanelUITests: XCTestCase {
     panel.scrollViews["card-history"].firstMatch.scroll(byDeltaX: -126, deltaY: 0)
     checkCardMargins()
 
-    // Both edges cross the same teal. Compare their color at mirrored
-    // positions in points. Green minus red works on both light and dark.
+    // Compare raw samples before color conversion. The largest channel
+    // difference gives a high-contrast signal on both light and dark panels.
     let shot = capture(dark ? "paired-swatches-dark" : "paired-swatches")
     let image = try XCTUnwrap(NSBitmapImageRep(data: shot.pngRepresentation))
     let scale = CGFloat(image.pixelsWide) / panel.frame.width
-    func teal(_ x: Int) throws -> CGFloat {
-      let pixel = image.colorAt(x: x, y: image.pixelsHigh / 2)
-      let color = try XCTUnwrap(pixel?.usingColorSpace(.sRGB))
-      return color.greenComponent - color.redComponent
+    func pixel(_ x: Int) -> [Int] {
+      var samples = [Int](repeating: 0, count: image.samplesPerPixel)
+      image.getPixel(&samples, atX: x, y: image.pixelsHigh / 2)
+      return samples
     }
-    let samples = try (0...20).map { point -> CGFloat in
+    func difference(_ a: [Int], _ b: [Int]) -> CGFloat {
+      CGFloat(zip(a, b).map { abs($0 - $1) }.max() ?? 0)
+    }
+
+    let samples = (0...20).map { point in
       let x = Int((CGFloat(point) + 0.5) * scale)
-      let value = try teal(x)
-      XCTAssertEqual(value, try teal(image.pixelsWide - 1 - x), accuracy: 0.025, "Inset \(point) pt")
+      let value = pixel(x)
+      let mirror = pixel(image.pixelsWide - 1 - x)
+      XCTAssertLessThanOrEqual(difference(value, mirror), 4, "Inset \(point) pt")
       return value
     }
-    let contrast = samples[20] - samples[4]
-    XCTAssertGreaterThan(contrast, 0.3)
-    XCTAssertEqual(samples[7], samples[4], accuracy: 0.02)
-    XCTAssertEqual((samples[10] - samples[4]) / contrast, 0.60, accuracy: 0.12)
-    XCTAssertEqual(samples[14], samples[20], accuracy: 0.02)
+    let contrast = difference(samples[4], samples[20])
+    XCTAssertGreaterThan(contrast, 64)
+    XCTAssertLessThanOrEqual(difference(samples[7], samples[4]), 4)
+    XCTAssertEqual(difference(samples[10], samples[4]) / contrast, 0.58, accuracy: 0.08)
+    XCTAssertLessThanOrEqual(difference(samples[14], samples[20]), 4)
   }
 
   func testFilteredSwatchReturnsToTheFullInset() throws {
