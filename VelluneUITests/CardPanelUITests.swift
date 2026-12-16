@@ -104,6 +104,39 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(link.isSelected, panel.debugDescription)
   }
 
+  func testEditFromInspectorKeepsOriginalPayloadAndRestoresShortcuts() throws {
+    try launch("center")
+    app.typeKey(.space, modifierFlags: .control)
+    let edit = app.buttons["edit-item"].firstMatch
+    XCTAssertTrue(edit.waitForExistence(timeout: 4))
+    edit.click()
+    let title = app.textFields["card-alias"].firstMatch
+    XCTAssertTrue(title.waitForExistence(timeout: 4), app.debugDescription)
+    title.click()
+    app.typeKey("a", modifierFlags: .command)
+    app.typeText("Lunar checklist")
+    app.typeKey(.return, modifierFlags: .command)
+    XCTAssertTrue(title.waitForNonExistence(timeout: 4), app.debugDescription)
+    let renamed = cards.matching(NSPredicate(format: "label CONTAINS %@", "Lunar checklist")).firstMatch
+    XCTAssertTrue(renamed.waitForExistence(timeout: 4), panel.debugDescription)
+    app.typeKey("1", modifierFlags: .command)
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+    XCTAssertTrue(try XCTUnwrap(NSPasteboard.general.string(forType: .string)).contains("tripod"))
+  }
+
+  func testAutomaticInspectorCanBeDismissedUntilSelectionChanges() throws {
+    try launch("center", extra: ["auto-inspector"])
+    let close = panel.buttons["card-close-preview"].firstMatch
+    XCTAssertTrue(close.waitForExistence(timeout: 4), panel.debugDescription)
+    close.click()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    XCTAssertFalse(close.waitForExistence(timeout: 0.7))
+    app.typeKey(.rightArrow, modifierFlags: [])
+    XCTAssertTrue(close.waitForExistence(timeout: 3), panel.debugDescription)
+    app.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
+  }
+
   func testCompactSolidAndSearch() throws {
     try launch("center", extra: ["solid-cards", "compact-cards"])
     capture("compact")
@@ -312,7 +345,8 @@ final class CardPanelUITests: XCTestCase {
       XCTAssertLessThan(row.frame.maxX, window.frame.midX)
       previous = row.frame.midY
     }
-    selectPane("panel")
+    selectPane("general")
+    app.typeKey(.downArrow, modifierFlags: [])
     let details = window.buttons["manage-tabs"].firstMatch
     XCTAssertTrue(details.waitForExistence(timeout: 3))
     XCTAssertFalse(window.descendants(matching: .any)["history-view-style"].firstMatch.exists)

@@ -53,6 +53,7 @@ struct ItemEditorView: View {
 
           TextField("", text: $editableTitle)
             .accessibilityLabel(Text("Alias", tableName: "PinsSettings"))
+            .accessibilityIdentifier("card-alias")
             .disabled(item.hasImage)
             .focused($focusedField, equals: .title)
             .onSubmit(saveChanges)
