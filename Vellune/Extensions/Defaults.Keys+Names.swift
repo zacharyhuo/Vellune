@@ -33,11 +33,11 @@ nonisolated extension Defaults.Keys {
   static let lastUpdateCheck = Key<Date>("lastUpdateCheck", default: .distantPast, suite: preferencesSuite)
   static let useCards = Key<Bool>("useCards", default: true, suite: preferencesSuite)
   static let placement = Key<PanelPlacement>("placement", default: .center, suite: preferencesSuite)
+  static let panelTabs = Key<PanelTabs>("panelTabs", default: PanelTabs(), suite: preferencesSuite)
   static let previewCards = Key<Bool>("previewCards", default: false, suite: preferencesSuite)
   static let glassEnabled = Key<Bool>("glassEnabled", default: true, suite: preferencesSuite)
   static let centerSize = Key<NSSize>("centerSize", default: PanelPlacement.center.defaultSize, suite: preferencesSuite)
   static let horizontalSize = Key<NSSize>("horizontalSize", default: PanelPlacement.bottom.defaultSize, suite: preferencesSuite)
-  static let verticalSize = Key<NSSize>("verticalSize", default: PanelPlacement.left.defaultSize, suite: preferencesSuite)
   static let hideFromCapture = Key<Bool>("hideFromCapture", default: false, suite: preferencesSuite)
   static let unlockWithTouchID = Key<Bool>("unlockWithTouchID", default: false, suite: preferencesSuite)
   static let clipboardExpiry = Key<Int>("clipboardExpiry", default: 0, suite: preferencesSuite)
@@ -103,10 +103,10 @@ nonisolated extension PanelPlacement: Defaults.Serializable {
   var sizePreference: Defaults.Key<NSSize> {
     switch self {
     case .center: .centerSize
-    case .left, .right: .verticalSize
     case .top, .bottom: .horizontalSize
     }
   }
 }
 
 nonisolated extension BatchSeparator: Defaults.Serializable {}
+nonisolated extension PanelTabs: Defaults.Serializable {}

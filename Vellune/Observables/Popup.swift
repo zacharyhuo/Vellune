@@ -81,7 +81,7 @@ class Popup {
       deinitEventsMonitor()
   }
 
-  func initEventsMonitor() {
+  private func initEventsMonitor() {
     guard eventsMonitor == nil else { return }
 
     self.eventsMonitor = NSEvent.addLocalMonitorForEvents(
@@ -90,7 +90,7 @@ class Popup {
     )
   }
 
-  func deinitEventsMonitor() {
+  private func deinitEventsMonitor() {
     guard let eventsMonitor else { return }
 
     NSEvent.removeMonitor(eventsMonitor)
@@ -164,7 +164,9 @@ class Popup {
   }
 
   private func handleEvent(_ event: NSEvent) -> NSEvent? {
-    guard !isClosed(), !AppState.shared.isEditingItem else { return event }
+    guard !isClosed(), !AppState.shared.isEditingItem,
+          let panel = AppState.shared.appDelegate?.panel, panel.isKeyWindow,
+          panel.attachedSheet == nil, NSApp.alertWindow?.isVisible != true else { return event }
 
     switch event.type {
     case .keyDown:
@@ -177,28 +179,27 @@ class Popup {
   }
 
   private func handleKeyDown(_ event: NSEvent) -> NSEvent? {
+    if let client = NSApp.keyWindow?.firstResponder as? NSTextInputClient, client.hasMarkedText() {
+      return event
+    }
+    let app = AppState.shared
     if isHotKeyCode(Int(event.keyCode)) {
-      if let item = History.shared.pressedShortcutItem {
-        AppState.shared.navigator.select(item: item)
-        let modifierFlags = NSEvent.ModifierFlags.currentModifierFlags
-        Task { @MainActor in
-          AppState.shared.history.select(item, flags: modifierFlags)
-        }
-        return nil
-      }
-
       switch state.pressedPrimaryKey(matchesShortcut: isHotKeyModifiers(event.modifierFlags)) {
       case .advance:
-        AppState.shared.navigator.highlightNext(allowCycle: true)
+        app.navigator.highlightNext(allowCycle: true)
         return nil
       case .close:
         close()
         return nil
-      default:
-        return event
+      default: break
       }
     }
 
+    if let command = PanelShortcuts.shared.command(for: event) {
+      guard !event.isARepeat else { return nil }
+      return app.perform(command) ? nil : event
+    }
+    if app.handleNavigation(event) { return nil }
     return event
   }
 

@@ -1,5 +1,4 @@
 import Defaults
-import KeyboardShortcuts
 import SwiftUI
 
 class AppDelegate: NSObject, NSApplicationDelegate {
@@ -49,6 +48,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     #endif
 
+    // Strip launch overrides before the shortcut library reads its names.
+    if !Self.isTesting { LaunchPreferences.protect(.standard) }
     // Bridge FloatingPanel via AppDelegate.
     AppState.shared.appDelegate = self
 
@@ -114,8 +115,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationDidFinishLaunching(_ aNotification: Notification) {
-    disableUnusedGlobalHotkeys()
-
     panel = FloatingPanel(
       contentRect: NSRect(origin: .zero, size: Defaults[.windowSize]),
       identifier: Bundle.main.bundleIdentifier ?? "io.github.zacharyhuo.Vellune",
@@ -231,6 +230,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       _ = try? Storage.shared.removeUnpersistableContents()
     }
 
+    ensureMigration(key: "horizontal-card-panel") {
+      let defaults = Defaults.Keys.placement.suite
+      if let raw = defaults.string(forKey: "placement"), PanelPlacement(rawValue: raw) == nil {
+        Defaults.reset(.placement)
+      }
+      defaults.removeObject(forKey: "verticalSize")
+    }
   }
 
   @objc
@@ -261,23 +267,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
           self.statusItem.button?.title = AppState.shared.menuIconText
         }
         self.synchronizeMenuIconText()
-      }
-    }
-  }
-
-  private func disableUnusedGlobalHotkeys() {
-    let names: [KeyboardShortcuts.Name] = [.delete, .pin, .togglePreview]
-    KeyboardShortcuts.disable(names)
-
-    NotificationCenter.default.addObserver(
-      forName: Notification.Name("KeyboardShortcuts_shortcutByNameDidChange"),
-      object: nil,
-      queue: nil
-    ) { notification in
-      guard let name = notification.userInfo?["name"] as? KeyboardShortcuts.Name,
-            names.contains(name) else { return }
-      MainActor.assumeIsolated {
-        KeyboardShortcuts.disable(name)
       }
     }
   }

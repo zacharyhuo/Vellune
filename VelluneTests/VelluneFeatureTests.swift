@@ -25,11 +25,12 @@ extension SharedStateTests {
       Defaults[.batchEnabled] = savedBatch
     }
 
-    private func add(_ string: String) -> HistoryItemDecorator {
+    private func add(_ string: String, source: String? = nil) -> HistoryItemDecorator {
       let item = HistoryItem()
       Storage.shared.context.insert(item)
       item.contents = [HistoryItemContent(type: NSPasteboard.PasteboardType.string.rawValue, value: Data(string.utf8))]
       item.title = string
+      item.application = source
       return history.add(item)
     }
 
@@ -106,6 +107,47 @@ extension SharedStateTests {
       #expect(history.items.isEmpty)
       history.resetFilters()
       #expect(history.items.count == 3)
+    }
+
+    @Test func appTabsFilterExistingAndNewCopiesAlongsideSearchAndPins() throws {
+      defer { cleanUp() }
+      let dev = try #require(AppTab(name: "Dev", applications: ["com.apple.dt.Xcode", "com.microsoft.VSCode"]))
+      let docs = add("https://swift.org", source: "com.apple.dt.Xcode")
+      let code = add("let answer = 42", source: "com.microsoft.VSCode")
+      let other = add("https://example.com", source: "com.apple.Safari")
+      history.togglePin(docs)
+      history.setCategory(.applications(dev))
+      #expect(history.pinnedItems == [docs])
+      #expect(history.unpinnedItems == [code])
+      #expect(code.shortcuts.first?.description == "⌘1")
+      let recent = add("swift test", source: "COM.APPLE.DT.XCODE")
+      _ = add("swift unrelated")
+      #expect(history.unpinnedItems == [recent, code])
+      #expect(recent.shortcuts.first?.description == "⌘1")
+      history.searchQuery = "swift"
+      history.setCategory(.links)
+      #expect(history.items.toArray() == [docs])
+      history.setCategory(.applications(dev))
+      #expect(history.pinnedItems == [docs])
+      #expect(history.unpinnedItems == [recent])
+      history.resetFilters()
+      history.setCategory(.links)
+      #expect(history.items.contains(docs))
+      #expect(history.items.contains(other))
+      history.resetFilters()
+      #expect(history.items.count == 5)
+    }
+
+    @Test func savedAppTabsRespectOrderAndHiddenFilters() throws {
+      defer { cleanUp() }
+      let original = Defaults[.panelTabs]
+      defer { Defaults[.panelTabs] = original }
+      var tabs = PanelTabs()
+      let dev = try #require(AppTab(name: "Dev", applications: ["com.apple.dt.Xcode"]))
+      tabs.save(dev)
+      tabs.setVisible(false, for: .text)
+      Defaults[.panelTabs] = tabs
+      #expect(Defaults[.panelTabs].visible == [.all, .links, .images, .files, .pinned, .applications(dev)])
     }
 
     @Test func staleUnpinnedEntriesExpireEvenWhenFiltered() throws {

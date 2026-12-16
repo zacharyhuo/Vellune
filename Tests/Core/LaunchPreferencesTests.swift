@@ -12,6 +12,7 @@ import Testing
     "ignoreAllAppsExceptListed": false, "ignoreRegexp": [], "ignoredPasteboardTypes": [],
     "notificationPreviews": true, "showRecentCopyInMenuBar": true, "typingEnabled": true,
     "historyExpiry": 1, "clipboardExpiry": 1, "historySize": 1, "clearOnQuit": true,
+    "KeyboardShortcuts_clearHistory": "fake", "KeyboardShortcuts_pauseRecording": "fake", "panelTabs": [],
     "AppleLanguages": ["zh-Hans"], "AppleLocale": "zh_CN", "NSShowAllViews": false
   ]
   preferences.setVolatileDomain(overrides, forName: domain)

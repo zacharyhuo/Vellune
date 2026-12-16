@@ -22,7 +22,7 @@ struct ContentView: View {
         VisualEffectView()
       }
 
-      KeyHandlingView(searchQuery: $appState.history.searchQuery, searchFocused: $searchFocused) {
+      Group {
         if useCards {
           CardPanel(searchFocused: $searchFocused, query: $appState.history.searchQuery)
             .background {
@@ -38,14 +38,17 @@ struct ContentView: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .animation(.easeInOut(duration: 0.2), value: appState.searchVisible)
+    .animation(.easeInOut(duration: 0.2), value: !useCards && appState.searchVisible)
     .environment(appState)
     .environment(modifierFlags)
     .environment(\.scenePhase, scenePhase)
     .onChange(of: appState.isEditingItem) { _, isEditingItem in
       // A sheet's text controls otherwise remain the logical focus target after
       // dismissal, preventing the popup's key handler from receiving shortcuts.
-      searchFocused = !isEditingItem
+      searchFocused = !isEditingItem && (!useCards || appState.searchExpanded)
+    }
+    .onChange(of: appState.searchExpanded) {
+      searchFocused = appState.searchExpanded || !useCards
     }
     // FloatingPanel is not a scene, so let's implement custom scenePhase..
     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {

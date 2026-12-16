@@ -2,14 +2,15 @@ import Defaults
 import SwiftUI
 
 extension ClipCategory {
-  var label: LocalizedStringKey {
+  var title: String {
     switch self {
-    case .all: "All"
-    case .text: "Text"
-    case .links: "Links"
-    case .images: "Images"
-    case .files: "Files"
-    case .pinned: "Pinned"
+    case .all: String(localized: "All")
+    case .text: String(localized: "Text")
+    case .links: String(localized: "Links")
+    case .images: String(localized: "Images")
+    case .files: String(localized: "Files")
+    case .pinned: String(localized: "Pinned")
+    case .applications(let tab): tab.name
     }
   }
 
@@ -21,6 +22,7 @@ extension ClipCategory {
     case .images: "photo"
     case .files: "folder"
     case .pinned: "pin"
+    case .applications: "app.dashed"
     }
   }
 }
@@ -28,115 +30,133 @@ extension ClipCategory {
 struct CardHeader: View {
   @Environment(AppState.self) private var state
   @Environment(ModifierFlags.self) private var modifiers
-  @Environment(\.scenePhase) private var phase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Default(.ignoreEvents) private var paused
-  @Default(.showSearch) private var showSearch
-  @Default(.searchVisibility) private var searchVisibility
+  @Default(.panelTabs) private var tabs
   @FocusState.Binding var searchFocused: Bool
-  @State private var expanded = false
   @Binding var query: String
   let width: CGFloat
 
-  private var narrow: Bool { width < 620 }
-  private var searchOpen: Bool {
-    expanded || !query.isEmpty || (showSearch && searchVisibility == .always && width >= 814)
-  }
+  private var animation: Animation? { reduceMotion ? nil : .smooth(duration: 0.22) }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 10) {
-        search
-        if !narrow {
-          categories
-        } else if !searchOpen {
-          Text("Vellune").font(.headline).foregroundStyle(.secondary)
-            .contextMenu { Button("about") { state.openAbout() } }
-        }
-        Spacer(minLength: 0)
-        actions
-      }
-      if narrow { categories }
+    HStack(spacing: 16) {
+      search
+      categories
+        .frame(minWidth: 0, maxWidth: .infinity)
+      actions.fixedSize()
     }
-    .padding(.horizontal, 16)
-    .padding(.top, 13)
+    .padding(.horizontal, width < 500 ? 10 : 16)
+    .padding(.top, 12)
     .padding(.bottom, 8)
-    .onChange(of: phase) {
-      if phase == .background { expanded = false }
-    }
-    .onChange(of: query) {
-      if !query.isEmpty { searchFocused = true }
+    .animation(animation, value: state.searchExpanded)
+    .onChange(of: tabs) {
+      let current = state.history.category
+      state.history.setCategory(tabs.visible.first { $0.id == current.id } ?? .all)
     }
   }
 
   private var search: some View {
-    HStack(spacing: 4) {
+    let expanded = state.searchExpanded
+    return HStack(spacing: 0) {
       Button {
-        if searchOpen && !query.isEmpty { query = "" }
-        expanded = !searchOpen
-        searchFocused = true
+        if expanded {
+          state.collapseSearch()
+        } else {
+          state.searchExpanded = true
+        }
       } label: {
-        Image(systemName: "magnifyingglass").frame(width: 24, height: 26)
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 14, weight: .medium))
+          .frame(width: 32, height: 32)
+          .contentShape(Circle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text("Search history"))
+      .accessibilityLabel(Text(expanded ? "Close search" : "Search history"))
       .accessibilityIdentifier("card-search-button")
-      .help(Text("Search history"))
+      .help(expanded ? Text("Close search") : help("Search history", command: .search))
 
-      // The field stays mounted to receive type-to-search and IME input
-      // even when the compact presentation shows only a magnifying glass.
-      TextField("Search history", text: $query)
-        .textFieldStyle(.plain)
-        .lineLimit(1)
-        .disableAutocorrection(true)
-        .focused($searchFocused)
-        .accessibilityIdentifier("card-search-field")
-        .onSubmit { state.select(flags: .currentModifierFlags) }
-        .frame(width: searchOpen ? nil : 0)
-        .opacity(searchOpen ? 1 : 0)
-      if !query.isEmpty {
-        Button {
-          query = ""
-          searchFocused = true
-        } label: {
-          Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+      if expanded {
+        TextField("Search history", text: $query)
+          .textFieldStyle(.plain)
+          .lineLimit(1)
+          .disableAutocorrection(true)
+          .focused($searchFocused)
+          .accessibilityIdentifier("card-search-field")
+          .onAppear { searchFocused = true }
+          .transition(.opacity)
+        if !query.isEmpty {
+          Button {
+            query = ""
+            searchFocused = true
+          } label: {
+            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text("search_clear_accessibility_label"))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("search_clear_accessibility_label"))
-        .padding(.trailing, 6)
+        Spacer().frame(width: 9)
       }
     }
-    .padding(.leading, 3)
-    .frame(width: searchOpen ? min(max(width - 192, 112), narrow ? 250 : 186) : 31, height: 30)
-    .background(.background.opacity(searchOpen ? 0.70 : 0), in: Capsule())
-    .overlay { Capsule().strokeBorder(.primary.opacity(searchOpen ? 0.10 : 0)) }
+    // Leave room for at least one tab even at the minimum panel width.
+    .frame(width: expanded ? min(212, max(94, width - 266)) : 32, height: 32, alignment: .leading)
+    .background(.background.opacity(0.78), in: Capsule())
+    .overlay { Capsule().strokeBorder(.primary.opacity(0.10)) }
+    .clipShape(Capsule())
     .excludeFromWindowMovableByBackground()
   }
 
   private var categories: some View {
-    let selection = Binding(get: { state.history.category }, set: { value in
-      state.history.setCategory(value)
-      searchFocused = true
-    })
-    let useSymbols = narrow || width < (searchOpen ? 815 : 664)
-    return Picker("Category", selection: selection) {
-      ForEach(ClipCategory.allCases, id: \.self) { category in
-        if useSymbols {
-          Image(systemName: category.symbol)
-            .accessibilityLabel(Text(category.label))
-            .help(Text(category.label))
-            .tag(category)
-        } else {
-          Text(category.label).tag(category)
+    let current = state.history.category
+    return GeometryReader { viewport in
+      ScrollViewReader { proxy in
+        ScrollView(.horizontal) {
+          HStack(spacing: 3) {
+            ForEach(tabs.visible) { category in
+              let selected = current == category
+              Button {
+                state.history.setCategory(category)
+                searchFocused = state.searchExpanded
+              } label: {
+                Text(verbatim: category.title)
+                  .font(.body.weight(selected ? .semibold : .medium))
+                  .lineLimit(1)
+                  .padding(.horizontal, 13)
+                  .frame(maxWidth: min(184, viewport.size.width), minHeight: 28)
+                  .foregroundStyle(selected ? Color.white : Color.primary)
+                  .background(selected ? Color.accentColor : .clear, in: Capsule())
+                  .contentShape(Capsule())
+              }
+              .buttonStyle(.plain)
+              .accessibilityAddTraits(selected ? .isSelected : [])
+              .help(Text(verbatim: category.title))
+              .id(category.id)
+            }
+          }
+          .fixedSize(horizontal: true, vertical: false)
+          .frame(minWidth: viewport.size.width, alignment: .center)
+          .frame(height: 32)
+        }
+        .scrollIndicators(.never)
+        .clipped()
+        .accessibilityLabel(Text("Category"))
+        .accessibilityIdentifier("card-categories")
+        .onChange(of: current.id) {
+          withAnimation(animation) { proxy.scrollTo(current.id) }
+        }
+        .onChange(of: viewport.size.width) {
+          proxy.scrollTo(current.id)
         }
       }
     }
-    .labelsHidden()
-    .pickerStyle(.segmented)
-    .controlSize(narrow || useSymbols ? .regular : .large)
-    .tint(.accentColor)
-    .frame(maxWidth: narrow ? .infinity : 438)
-    .accessibilityIdentifier("card-categories")
+    .frame(height: 32)
+    .clipped()
     .excludeFromWindowMovableByBackground()
+  }
+
+  private func help(_ label: LocalizedStringKey, command: PanelCommand) -> Text {
+    guard let shortcut = PanelShortcuts.shared.bindings[command] else { return Text(label) }
+    return Text(label) + Text(verbatim: "  " + shortcut.description)
   }
 
   private var actions: some View {
@@ -146,16 +166,16 @@ struct CardHeader: View {
         clearButton(index: 0, all: false).invisible(all).allowsHitTesting(!all)
         clearButton(index: 1, all: true).invisible(!all).allowsHitTesting(all)
       }
-      action("preferences", symbol: "gearshape", id: "settings") {
+      action("preferences", symbol: "gearshape", command: .settings) {
         state.openPreferences()
       }
       .contextMenu { Button("about") { state.openAbout() } }
       action(paused ? "Resume recording" : "Pause recording",
-             symbol: paused ? "play.fill" : "pause.fill", id: "pause") {
+             symbol: paused ? "play.fill" : "pause.fill", command: .pauseRecording) {
         Clipboard.shared.setPaused(!paused)
       }
       .foregroundStyle(paused ? Color.orange : Color.primary)
-      action("quit", symbol: "power", id: "quit") { state.quit() }
+      action("quit", symbol: "power", command: .quit) { state.quit() }
     }
     .font(.system(size: 14, weight: .medium))
     .excludeFromWindowMovableByBackground()
@@ -169,17 +189,17 @@ struct CardHeader: View {
         .accessibilityLabel(Text(all ? "clear_all" : "clear"))
         .accessibilityIdentifier(all ? "card-clear-all" : "card-clear")
     }
-    .help(Text(all ? "clear_all_tooltip" : "clear_tooltip"))
+    .help(help(all ? "clear_all_tooltip" : "clear_tooltip", command: all ? .clearHistoryAll : .clearHistory))
   }
 
-  private func action(_ label: LocalizedStringKey, symbol: String, id: String,
+  private func action(_ label: LocalizedStringKey, symbol: String, command: PanelCommand,
                       perform: @escaping () -> Void) -> some View {
     Button(action: perform) {
       Image(systemName: symbol).frame(width: 26, height: 26).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text(label))
-    .accessibilityIdentifier("card-" + id)
-    .help(Text(label))
+    .accessibilityIdentifier("card-" + (command == .pauseRecording ? "pause" : command.id))
+    .help(help(label, command: command))
   }
 }

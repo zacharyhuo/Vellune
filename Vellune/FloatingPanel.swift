@@ -329,6 +329,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     let appState = AppState.shared
     appState.preview.state = .closed
     appState.isEditingItem = false
+    appState.searchExpanded = false
     appState.navigator.isDragAndDropInProgress = false
     appState.navigator.isManualMultiSelect = false
     if cards {
@@ -341,7 +342,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
   /// the horizontal history strip without intercepting trackpad gestures,
   /// modified scrolling or events in another window.
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .scrollWheel, cards, !placement.isVertical,
+    if event.type == .scrollWheel, cards,
        !event.hasPreciseScrollingDeltas, event.scrollingDeltaX == 0, event.scrollingDeltaY != 0,
        event.modifierFlags.isDisjoint(with: [.shift, .control, .command, .option]),
        let contentView, let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil)),

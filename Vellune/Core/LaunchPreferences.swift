@@ -10,12 +10,12 @@ nonisolated enum LaunchPreferences {
     "pasteByDefault", "ignoreEvents", "ignoreOnlyNextEvent", "ignoreAllAppsExceptListed",
     "ignoredApps", "ignoreRegexp", "enabledPasteboardTypes", "ignoredPasteboardTypes",
     "clipboardExpiry", "historyExpiry", "historySize", "clearOnQuit", "clearSystemClipboard",
-    "suppressClearAlert", "migrations"
+    "suppressClearAlert", "migrations", "panelTabs"
   ]
 
   static func protect(_ defaults: UserDefaults, domain: String = UserDefaults.argumentDomain) {
     let arguments = defaults.volatileDomain(forName: domain)
-    let remaining = arguments.filter { !protectedKeys.contains($0.key) }
+    let remaining = arguments.filter { !protectedKeys.contains($0.key) && !$0.key.hasPrefix("KeyboardShortcuts_") }
     guard remaining.count != arguments.count else { return }
     defaults.removeVolatileDomain(forName: domain)
     if !remaining.isEmpty {

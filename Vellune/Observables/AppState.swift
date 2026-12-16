@@ -22,7 +22,10 @@ class AppState: Sendable {
     return navigator.isDragAndDropInProgress || isEditingItem
   }
 
+  var searchExpanded = false
+
   var searchVisible: Bool {
+    if searchExpanded { return true }
     if !Defaults[.showSearch] { return false }
     switch Defaults[.searchVisibility] {
     case .always: return true
@@ -77,12 +80,7 @@ class AppState: Sendable {
         history.select(navigator.selection.first, flags: modifierFlags)
       }
     } else if let item = footer.selectedItem {
-      // TODO: Use item.suppressConfirmation, but it's not updated!
-      if item.confirmation != nil, Defaults[.suppressClearAlert] == false {
-        item.showConfirmation = true
-      } else {
-        item.action()
-      }
+      item.perform()
     } else {
       guard !history.searchQuery.isEmpty else { return }
       Clipboard.shared.copyInVellune(history.searchQuery)
@@ -140,9 +138,10 @@ class AppState: Sendable {
       let appearanceTitle = NSLocalizedString("Title", tableName: "AppearanceSettings", comment: "")
       let ignoreTitle = NSLocalizedString("Title", tableName: "IgnoreSettings", comment: "")
       let advancedTitle = NSLocalizedString("Title", tableName: "AdvancedSettings", comment: "")
+      let shortcutsTitle = String(localized: "Shortcuts")
       let panelTitle = String(localized: "Panel")
       let privacyTitle = String(localized: "Privacy")
-      let toolbarTitles = [generalTitle, panelTitle, storageTitle, appearanceTitle, ignoreTitle, privacyTitle, advancedTitle]
+      let toolbarTitles = [generalTitle, panelTitle, shortcutsTitle, storageTitle, appearanceTitle, ignoreTitle, privacyTitle, advancedTitle]
       let titleAttributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]
       let titleWidth = toolbarTitles.reduce(CGFloat.zero) {
         $0 + ($1 as NSString).size(withAttributes: titleAttributes).width
@@ -167,6 +166,13 @@ class AppState: Sendable {
             toolbarIcon: NSImage(systemSymbolName: "rectangle.stack", accessibilityDescription: panelTitle)!
           ) {
             PanelSettingsPane().frame(minWidth: minimumWidth)
+          },
+          Settings.Pane(
+            identifier: Settings.PaneIdentifier.shortcuts,
+            title: shortcutsTitle,
+            toolbarIcon: NSImage(systemSymbolName: "keyboard", accessibilityDescription: shortcutsTitle)!
+          ) {
+            ShortcutSettingsPane().frame(minWidth: minimumWidth)
           },
           Settings.Pane(
             identifier: Settings.PaneIdentifier.privacy,

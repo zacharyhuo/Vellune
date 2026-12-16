@@ -21,19 +21,29 @@ func panelFitsDisplay(_ position: PanelPlacement) {
   }
 }
 
-@Test func fiveDirections() {
+@Test func horizontalPresentationsStayCenteredOnTheSameDisplay() {
   let bounds = CGRect(x: -10, y: 47, width: 1512, height: 910)
   let size = CGSize(width: 420, height: 440)
   #expect(PanelPlacement.center.frame(in: bounds, preferred: size).midX == bounds.midX)
   #expect(PanelPlacement.center.frame(in: bounds, preferred: size).midY == bounds.midY)
-  #expect(PanelPlacement.left.frame(in: bounds, preferred: size).minX == bounds.minX + 12)
-  #expect(PanelPlacement.right.frame(in: bounds, preferred: size).maxX == bounds.maxX - 12)
   #expect(PanelPlacement.bottom.frame(in: bounds, preferred: size).minY == bounds.minY + 12)
   #expect(PanelPlacement.top.frame(in: bounds, preferred: size).maxY == bounds.maxY - 12)
   #expect(PanelPlacement.center.hiddenOffset(for: size) == .zero)
-  #expect(PanelPlacement.left.hiddenOffset(for: size).width == -420)
-  #expect(PanelPlacement.right.hiddenOffset(for: size).width == 420)
   #expect(PanelPlacement.bottom.hiddenOffset(for: size).height == 440)
   #expect(PanelPlacement.top.hiddenOffset(for: size).height == -440)
-  #expect(PanelPlacement.allCases.filter(\.isVertical) == [.left, .right])
+}
+
+@Test func removedSidePreferencesFallBackToCenteredCards() {
+  let frame = CGRect(x: 75, y: 220, width: 1440, height: 900)
+  for raw in ["left", "right", "unknown"] {
+    let placement = PanelPlacement(rawValue: raw) ?? .center
+    let restored = placement.frame(in: frame, preferred: placement.defaultSize)
+    #expect(restored.midX == frame.midX)
+    #expect(restored.midY == frame.midY)
+    #expect(restored.width > restored.height)
+  }
+  for placement in PanelPlacement.allCases {
+    #expect(placement.frame(in: frame, preferred: placement.defaultSize).midX == frame.midX)
+    #expect(placement.hiddenOffset(for: placement.defaultSize).width == 0)
+  }
 }

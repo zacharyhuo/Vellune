@@ -174,23 +174,23 @@ struct AppearanceSettingsPane: View {
           Text("ShowRecentCopyInMenuBar", tableName: "AppearanceSettings")
         }
         .disabled(requireUnlock || hideFromCapture || Storage.shared.isProtected)
-        HStack {
-          Defaults.Toggle(key: .showSearch) {
-            Text("ShowSearchField", tableName: "AppearanceSettings")
-          }
-
-          Picker("", selection: $searchVisibility) {
-            ForEach(SearchVisibility.allCases) { type in
-              Text(type.description)
-            }
-          }
-          .labelsHidden()
-          .scaledToFit()
-          .disabled(!showSearch)
-          .controlSize(.small)
-          .accessibilityLabel(Text("ShowSearchField", tableName: "AppearanceSettings"))
-        }
         if !useCards {
+          HStack {
+            Defaults.Toggle(key: .showSearch) {
+              Text("ShowSearchField", tableName: "AppearanceSettings")
+            }
+
+            Picker("", selection: $searchVisibility) {
+              ForEach(SearchVisibility.allCases) { type in
+                Text(type.description)
+              }
+            }
+            .labelsHidden()
+            .scaledToFit()
+            .disabled(!showSearch)
+            .controlSize(.small)
+            .accessibilityLabel(Text("ShowSearchField", tableName: "AppearanceSettings"))
+          }
           Defaults.Toggle(key: .showTitle) {
             Text("ShowTitleBeforeSearchField", tableName: "AppearanceSettings")
           }

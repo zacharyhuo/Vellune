@@ -10,14 +10,6 @@ struct FooterView: View {
   @State private var showClear = true
   @State private var showClearAll = false
 
-  var clearAllModifiersPressed: Bool {
-    let clearModifiers = footer.items[0].shortcuts.first?.modifierFlags ?? []
-    let clearAllModifiers = footer.items[1].shortcuts.first?.modifierFlags ?? []
-    return !modifierFlags.flags.isEmpty
-      && !modifierFlags.flags.isSubset(of: clearModifiers)
-      && modifierFlags.flags.isSubset(of: clearAllModifiers)
-  }
-
   var body: some View {
     VStack(spacing: 0) {
       Divider()
@@ -31,7 +23,7 @@ struct FooterView: View {
           .invisible(!showClearAll)
       }
       .onChange(of: modifierFlags.flags) {
-        if clearAllModifiersPressed {
+        if modifierFlags.flags.contains(.shift) {
           showClear = false
           showClearAll = true
           footer.items[0].isVisible = false

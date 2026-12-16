@@ -131,13 +131,16 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertFalse(field.exists)
     let start = all.frame.minX
     let controls = settings.frame
+    let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
+    let clear = panel.descendants(matching: .any)["card-clear"].firstMatch
     XCTAssertEqual(button.frame.width, button.frame.height, accuracy: 2)
     XCTAssertGreaterThanOrEqual(start - button.frame.maxX, 10)
-    XCTAssertLessThan(start - button.frame.maxX, 36)
+    XCTAssertEqual(start - button.frame.maxX, clear.frame.minX - pinned.frame.maxX, accuracy: 3)
     app.typeKey("f", modifierFlags: .command)
     XCTAssertTrue(field.waitForExistence(timeout: 3), panel.debugDescription)
     app.typeText("moon")
-    XCTAssertGreaterThan(all.frame.minX, start + 80)
+    XCTAssertGreaterThan(all.frame.minX, start + 52)
+    XCTAssertEqual(all.frame.minX - (button.frame.minX + 212), clear.frame.minX - pinned.frame.maxX, accuracy: 4)
     XCTAssertLessThanOrEqual(field.frame.maxX, all.frame.minX)
     XCTAssertEqual(settings.frame.minX, controls.minX, accuracy: 1)
     XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch.exists)
@@ -217,17 +220,31 @@ final class CardPanelUITests: XCTestCase {
     name.typeText("Dev")
     let save = app.buttons["save-tab"].firstMatch
     XCTAssertFalse(save.isEnabled)
-    for source in ["com.apple.dt.Xcode", "com.microsoft.VSCode"] {
-      let input = app.textFields["tab-app-id"].firstMatch
-      input.click()
-      input.typeText(source)
-      app.buttons["tab-add-id"].firstMatch.click()
-    }
+    let choose = app.descendants(matching: .any)["tab-running-app"].firstMatch
+    choose.click()
+    let finder = app.menuItems["Finder"].firstMatch
+    XCTAssertTrue(finder.waitForExistence(timeout: 4), app.debugDescription)
+    finder.click()
+    XCTAssertTrue(app.descendants(matching: .any)["tab-source"].firstMatch.waitForExistence(timeout: 3))
     XCTAssertTrue(save.isEnabled)
     capture("edit-tab", element: window)
     save.click()
     XCTAssertTrue(app.staticTexts["Dev"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
     capture("settings-tabs", element: window)
+    app.buttons["finish-tabs"].firstMatch.click()
+    app.typeKey("w", modifierFlags: [.command])
+    XCTAssertTrue(window.waitForNonExistence(timeout: 4))
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 4), app.debugDescription)
+    let dev = panel.buttons["Dev"].firstMatch
+    XCTAssertTrue(dev.waitForExistence(timeout: 4), panel.debugDescription)
+    dev.click()
+    let file = cards.matching(NSPredicate(format: "label CONTAINS %@", "Finder")).firstMatch
+    XCTAssertTrue(file.waitForExistence(timeout: 4), panel.debugDescription)
+    XCTAssertEqual(cards.count, 1)
+    capture("custom-tab")
+    panel.buttons["All"].firstMatch.click()
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch.waitForExistence(timeout: 4))
   }
 
   func testPanelResizesInBothDirections() throws {

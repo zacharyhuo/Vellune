@@ -21,18 +21,10 @@ class HistoryItem {
       "[", "]", ";", "'", ".", "/", "-", "=", "\\"
     ])
 
-    if let deleteKey = KeyChord.deleteKey,
-       let character = Sauce.shared.character(for: Int(deleteKey.QWERTYKeyCode), modifiers: .cocoa([])) {
-      keys.remove(character)
-    }
-
-    if let pinKey = KeyChord.pinKey,
-       let character = Sauce.shared.character(for: Int(pinKey.QWERTYKeyCode), modifiers: .cocoa([])) {
-      keys.remove(character)
-    }
-    if let previewKey = KeyChord.previewKey,
-       let character = Sauce.shared.character(for: Int(previewKey.QWERTYKeyCode), modifiers: .cocoa([])) {
-      keys.remove(character)
+    for shortcut in PanelShortcuts.shared.bindings.values {
+      if let character = Sauce.shared.character(for: shortcut.carbonKeyCode, modifiers: .cocoa([])) {
+        keys.remove(character)
+      }
     }
 
     return keys

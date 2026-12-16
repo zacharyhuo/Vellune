@@ -7,7 +7,6 @@ struct CardPanel: View {
   @Environment(\.scenePhase) private var phase
   @FocusState.Binding var searchFocused: Bool
   @Binding var query: String
-  @Default(.placement) private var placement
   @Default(.showFooter) private var showFooter
   @State private var editing: HistoryItemDecorator?
 
@@ -35,7 +34,7 @@ struct CardPanel: View {
     .onChange(of: phase, initial: true) {
       state.navigator.isKeyboardNavigating = true
       if phase == .active {
-        searchFocused = true
+        searchFocused = state.searchExpanded
         state.navigator.select(item: state.history.firstUnpinnedItem ?? state.history.firstPinnedItem)
         state.preview.enableAutoOpen()
         state.preview.resetAutoOpenSuppression()
@@ -73,19 +72,19 @@ struct CardPanel: View {
     } else {
       GeometryReader { bounds in
         ScrollViewReader { proxy in
-          ScrollView(placement.isVertical ? .vertical : .horizontal) {
-            if placement.isVertical {
-              LazyVStack(spacing: 12) {
-                cards(width: nil, height: min(max(bounds.size.width * 0.58, 166), 270))
+          ScrollView(.horizontal) {
+            LazyHStack(spacing: 12) {
+              ForEach(state.history.items) { item in
+                HistoryCard(item: item) {
+                  state.isEditingItem = true
+                  editing = item
+                }
+                .frame(width: min(max(bounds.size.height * 1.07, 220), 340),
+                       height: max(110, bounds.size.height - 10))
+                .id(item.id)
               }
-              .padding(.horizontal, 14)
-              .padding(.vertical, 5)
-            } else {
-              LazyHStack(spacing: 12) {
-                cards(width: min(max(bounds.size.height * 1.07, 220), 340), height: bounds.size.height - 10)
-              }
-              .padding(.horizontal, 14)
             }
+            .padding(.horizontal, 14)
           }
           .scrollIndicators(.never)
           .scrollContentBackground(.hidden)
@@ -107,17 +106,6 @@ struct CardPanel: View {
         }
       }
       .onMouseMove { state.navigator.isKeyboardNavigating = false }
-    }
-  }
-
-  private func cards(width: CGFloat?, height: CGFloat) -> some View {
-    ForEach(state.history.items) { item in
-      HistoryCard(item: item) {
-        state.isEditingItem = true
-        editing = item
-      }
-      .frame(width: width, height: max(110, height))
-      .id(item.id)
     }
   }
 

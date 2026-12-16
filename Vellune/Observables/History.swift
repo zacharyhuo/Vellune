@@ -73,11 +73,11 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
   }
 
-  var pressedShortcutItem: HistoryItemDecorator? {
-    guard let event = NSApp.currentEvent else {
-      return nil
-    }
+  func usesPin(_ key: Key) -> Bool {
+    allPinnedItems.contains { $0.shortcuts.contains { $0.key == key } }
+  }
 
+  func shortcutItem(for event: NSEvent) -> HistoryItemDecorator? {
     let modifierFlags = event.modifierFlags
       .intersection(.deviceIndependentFlagsMask)
       .subtracting(.capsLock)
@@ -488,7 +488,9 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
 
     func matches(_ items: [HistoryItemDecorator]) -> [HistoryItemDecorator] {
-      let candidates = category == .all ? items : items.filter { category.matches($0.kind, pinned: $0.isPinned) }
+      let candidates = category == .all ? items : items.filter {
+        category.matches($0.kind, pinned: $0.isPinned, source: $0.item.application)
+      }
       return filteredItems(from: search.search(string: searchQuery, within: candidates))
     }
     filteredPinnedItems = matches(allPinnedItems)

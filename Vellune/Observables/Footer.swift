@@ -28,7 +28,7 @@ class Footer: ItemsContainer {
     items = [
       FooterItem(
         title: "clear",
-        shortcuts: [KeyShortcut(key: .delete, modifierFlags: [.command, .option])],
+        command: .clearHistory,
         help: "clear_tooltip",
         confirmation: .init(
           message: "clear_alert_message",
@@ -44,7 +44,7 @@ class Footer: ItemsContainer {
       },
       FooterItem(
         title: "clear_all",
-        shortcuts: [KeyShortcut(key: .delete, modifierFlags: [.command, .option, .shift])],
+        command: .clearHistoryAll,
         help: "clear_all_tooltip",
         confirmation: .init(
           message: "clear_alert_message",
@@ -60,7 +60,7 @@ class Footer: ItemsContainer {
       },
       FooterItem(
         title: "preferences",
-        shortcuts: [KeyShortcut(key: .comma)]
+        command: .settings
       ) {
         Task { @MainActor in
           AppState.shared.openPreferences()
@@ -74,7 +74,7 @@ class Footer: ItemsContainer {
       },
       FooterItem(
         title: "quit",
-        shortcuts: [KeyShortcut(key: .q)],
+        command: .quit,
         help: "quit_tooltip"
       ) {
         AppState.shared.quit()

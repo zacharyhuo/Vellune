@@ -4,20 +4,17 @@ import CoreGraphics
 #endif
 
 nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
-  case center, bottom, top, left, right
-
-  var isVertical: Bool { self == .left || self == .right }
+  case center, top, bottom
 
   var defaultSize: CGSize {
     switch self {
     case .center: CGSize(width: 912, height: 346)
     case .bottom, .top: CGSize(width: 1140, height: 322)
-    case .left, .right: CGSize(width: 362, height: 760)
     }
   }
 
   var minimumSize: CGSize {
-    isVertical ? CGSize(width: 308, height: 342) : CGSize(width: 380, height: 270)
+    CGSize(width: 380, height: 270)
   }
 
   /// AppKit coordinates are in points with the origin at the lower left.
@@ -29,15 +26,12 @@ nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
     )
     let width = min(bounds.width, max(minimumSize.width, preferred.width))
     let height = min(bounds.height, max(minimumSize.height, preferred.height))
-    var origin = CGPoint(x: bounds.midX - width / 2, y: bounds.midY - height / 2)
-    switch self {
-    case .center: break
-    case .bottom: origin.y = bounds.minY
-    case .top: origin.y = bounds.maxY - height
-    case .left: origin.x = bounds.minX
-    case .right: origin.x = bounds.maxX - width
+    let y = switch self {
+    case .center: bounds.midY - height / 2
+    case .bottom: bounds.minY
+    case .top: bounds.maxY - height
     }
-    return CGRect(origin: origin, size: CGSize(width: width, height: height))
+    return CGRect(x: bounds.midX - width / 2, y: y, width: width, height: height)
   }
 
   /// Move the content inside the window's clip, never across to another display.
@@ -46,8 +40,6 @@ nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
     case .center: .zero
     case .bottom: CGSize(width: 0, height: size.height)
     case .top: CGSize(width: 0, height: -size.height)
-    case .left: CGSize(width: -size.width, height: 0)
-    case .right: CGSize(width: size.width, height: 0)
     }
   }
 }

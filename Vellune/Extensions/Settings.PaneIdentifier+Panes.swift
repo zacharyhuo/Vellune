@@ -1,6 +1,7 @@
 import Settings
 
 extension Settings.PaneIdentifier {
+  static let shortcuts = Self("shortcuts")
   static let panel = Self("panel")
   static let privacy = Self("privacy")
   static let advanced = Self("advanced")

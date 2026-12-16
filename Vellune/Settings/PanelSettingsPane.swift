@@ -8,8 +8,6 @@ extension PanelPlacement {
     case .center: "Center"
     case .bottom: "Bottom"
     case .top: "Top"
-    case .left: "Left"
-    case .right: "Right"
     }
   }
 }
@@ -21,6 +19,7 @@ struct PanelSettingsPane: View {
   @Default(.batchEnabled) private var batch
   @Default(.batchSeparator) private var separator
   @State private var screens = NSScreen.screens
+  @State private var managingTabs = false
   @Environment(\.accessibilityReduceTransparency) private var reduced
 
   var body: some View {
@@ -49,6 +48,10 @@ struct PanelSettingsPane: View {
                 Text(verbatim: display.localizedName).tag(index + 1)
               }
             }
+          }
+          LabeledContent("Tabs") {
+            Button("Manage tabs…") { managingTabs = true }
+              .accessibilityIdentifier("manage-tabs")
           }
           LabeledContent("Panel size") {
             Button("Reset size") { Defaults[placement.sizePreference] = placement.defaultSize }
@@ -81,13 +84,14 @@ struct PanelSettingsPane: View {
       }
 
       Section {
-        Defaults.Toggle(key: .typingEnabled) { Text("Enable Type Text (⌃↩)") }
+        Defaults.Toggle(key: .typingEnabled) { Text("Enable Type Text") }
       } footer: {
         Text("Sends text as keystrokes without changing the clipboard. Requires Accessibility permission. Switching apps or pressing a modifier stops typing.")
       }
     }
     .formStyle(.grouped)
-    .frame(width: 600, height: 514)
+    .frame(width: 600, height: 550)
+    .sheet(isPresented: $managingTabs) { TabSettingsView() }
     .onChange(of: useCards) {
       AppState.shared.popup.close(immediate: true)
       AppState.shared.history.resetFilters()

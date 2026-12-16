@@ -1,6 +1,5 @@
 import AppKit.NSEvent
 import Defaults
-import KeyboardShortcuts
 import Sauce
 
 enum KeyChord: CaseIterable {
@@ -12,19 +11,6 @@ enum KeyChord: CaseIterable {
       .first { $0.action == #selector(NSText.paste) }
   }
 
-  static var deleteKey: Key? { Sauce.shared.key(shortcut: .delete) }
-  static var deleteModifiers: NSEvent.ModifierFlags? { KeyboardShortcuts.Shortcut(name: .delete)?.modifiers }
-
-  static var pinKey: Key? { Sauce.shared.key(shortcut: .pin) }
-  static var pinModifiers: NSEvent.ModifierFlags? { KeyboardShortcuts.Shortcut(name: .pin)?.modifiers }
-
-  static var previewKey: Key? { Sauce.shared.key(shortcut: .togglePreview) }
-  static var previewModifiers: NSEvent.ModifierFlags? { KeyboardShortcuts.Shortcut(name: .togglePreview)?.modifiers }
-
-  case clearHistory
-  case clearHistoryAll
-  case clearSearch
-  case deleteCurrentItem
   case deleteOneCharFromSearch
   case deleteLastWordFromSearch
   case ignored
@@ -36,11 +22,8 @@ enum KeyChord: CaseIterable {
   case extendToLast
   case extendToPrevious
   case extendToFirst
-  case openPreferences
-  case pinOrUnpin
   case selectCurrentItem
   case close
-  case togglePreview
   case unknown
 
   init(_ event: NSEvent?) {
@@ -65,7 +48,7 @@ enum KeyChord: CaseIterable {
       return
     }
 
-    if Defaults[.useCards], !Defaults[.placement].isVertical, AppState.shared.history.searchQuery.isEmpty {
+    if Defaults[.useCards], !AppState.shared.searchExpanded {
       if key == .rightArrow { self.init(.downArrow, modifierFlags); return }
       if key == .leftArrow { self.init(.upArrow, modifierFlags); return }
     }
@@ -75,14 +58,6 @@ enum KeyChord: CaseIterable {
   // swiftlint:disable:next cyclomatic_complexity function_body_length
   init(_ key: Key, _ modifierFlags: NSEvent.ModifierFlags) {
     switch (key, modifierFlags) {
-    case (.delete, [.command, .option]):
-      self = .clearHistory
-    case (.delete, [.command, .option, .shift]):
-      self = .clearHistoryAll
-    case (.u, [.control]):
-      self = .clearSearch
-    case (KeyChord.deleteKey, KeyChord.deleteModifiers):
-      self = .deleteCurrentItem
     case (.h, [.control]):
       self = .deleteOneCharFromSearch
     case (.w, [.control]):
@@ -119,17 +94,11 @@ enum KeyChord: CaseIterable {
          (.p, [.control, .option]),
          (.pageUp, []):
       self = .moveToFirst
-    case (KeyChord.pinKey, KeyChord.pinModifiers):
-      self = .pinOrUnpin
-    case (.comma, [.command]):
-      self = .openPreferences
     case (.return, _),
          (.keypadEnter, _):
       self = .selectCurrentItem
     case (.escape, _):
       self = .close
-    case (KeyChord.previewKey, KeyChord.previewModifiers):
-      self = .togglePreview
     case (_, _) where !modifierFlags.isDisjoint(with: [.command, .control, .option]):
       self = .ignored
     default:

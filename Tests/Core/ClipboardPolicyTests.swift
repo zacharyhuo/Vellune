@@ -76,7 +76,7 @@ import Testing
     #expect(ClipCategory.all.matches(kind, pinned: false))
     #expect(ClipCategory.pinned.matches(kind, pinned: true))
     #expect(!ClipCategory.pinned.matches(kind, pinned: false))
-    #expect(ClipCategory.allCases.filter { $0.matches(kind, pinned: false) }.count == 2)
+    #expect(PanelTabs().visible.filter { $0.matches(kind, pinned: false) }.count == 2)
   }
 }
 

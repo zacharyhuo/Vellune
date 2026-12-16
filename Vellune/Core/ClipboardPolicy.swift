@@ -13,7 +13,7 @@ nonisolated struct CapturePolicy: Sendable {
 
   // Bundle identifiers are case-insensitive. Normalize a producer-supplied
   // identifier the same way as one read from an application bundle.
-  private static func identifier(_ raw: String?) -> String? {
+  static func identifier(_ raw: String?) -> String? {
     guard let value = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
     return value.lowercased()
   }
@@ -84,21 +84,6 @@ nonisolated enum ClipKind: String, Sendable {
       return .link
     }
     return .text
-  }
-}
-
-nonisolated enum ClipCategory: String, Sendable, CaseIterable {
-  case all, text, links, images, files, pinned
-
-  func matches(_ kind: ClipKind, pinned: Bool) -> Bool {
-    switch self {
-    case .all: true
-    case .text: kind == .text || kind == .color
-    case .links: kind == .link
-    case .images: kind == .image
-    case .files: kind == .file
-    case .pinned: pinned
-    }
   }
 }
 
