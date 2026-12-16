@@ -144,6 +144,7 @@ final class ClipboardUITests: XCTestCase {
     scrollIntoViewIfNeeded(items[copy2].firstMatch)
     hover(items[copy2].firstMatch)
     app.typeKey(.enter, modifierFlags: [])
+    assertPopupDismissed()
     assertPasteboardStringEquals(copy2)
   }
 
@@ -195,9 +196,11 @@ final class ClipboardUITests: XCTestCase {
     waitForExpectations(timeout: 15)
     copyTextButton.click()
 
-    assertExists(items["Lighthouse"])
-    XCTAssertEqual(itemTitles.first, "Lighthouse")
     assertPasteboardStringEquals("Lighthouse")
+    // A lazy strip can preserve the current image's position when OCR inserts a card to its left.
+    app.typeKey(.leftArrow, modifierFlags: .command)
+    XCTAssertTrue(items["Lighthouse"].waitForExistence(timeout: 4), app.debugDescription)
+    XCTAssertEqual(itemTitles.first, "Lighthouse")
   }
 
   func testCopyFile() {
@@ -240,6 +243,7 @@ final class ClipboardUITests: XCTestCase {
     popUpWithMouse()
     app.typeKey(.downArrow, modifierFlags: [])
     app.typeKey(.enter, modifierFlags: [])
+    assertPopupDismissed()
     assertPasteboardStringEquals(copy2)
   }
 
@@ -248,13 +252,15 @@ final class ClipboardUITests: XCTestCase {
     app.typeKey(.downArrow, modifierFlags: [])
     app.typeKey(.upArrow, modifierFlags: [])
     app.typeKey(.enter, modifierFlags: [])
+    assertPopupDismissed()
     assertPasteboardStringEquals(copy1)
   }
 
   func testControlJ() {
     popUpWithMouse()
     app.typeKey("j", modifierFlags: [.control])
-    app.typeKey(.enter, modifierFlags: [])
+    app.typeKey(.return, modifierFlags: [])
+    assertPopupDismissed()
     assertPasteboardStringEquals(copy2)
   }
 
@@ -262,7 +268,8 @@ final class ClipboardUITests: XCTestCase {
     popUpWithMouse()
     app.typeKey("j", modifierFlags: [.control])
     app.typeKey("k", modifierFlags: [.control])
-    app.typeKey(.enter, modifierFlags: [])
+    app.typeKey(.return, modifierFlags: [])
+    assertPopupDismissed()
     assertPasteboardStringEquals(copy1)
   }
 
@@ -582,7 +589,7 @@ final class ClipboardUITests: XCTestCase {
 
   private func assertPopupDismissed() {
     if !app.dialogs.firstMatch.waitForNonExistence(timeout: 3) {
-      XCTFail("Vellune did not dismiss")
+      XCTFail("Vellune did not dismiss. \(app.debugDescription)")
     }
   }
 

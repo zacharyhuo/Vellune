@@ -158,14 +158,15 @@ final class CardPanelUITests: XCTestCase {
     try launch("center")
     let button = panel.buttons["card-search-button"]
     let field = panel.textFields["card-search-field"]
-    let all = panel.descendants(matching: .any)["All"].firstMatch
+    let group = panel.descendants(matching: .radioGroup)["card-categories"]
+    let all = group.radioButtons["All"]
     let settings = panel.buttons["card-settings"]
     XCTAssertTrue(all.waitForExistence(timeout: 3))
     XCTAssertFalse(field.exists)
-    XCTAssertTrue(panel.segmentedControls["card-categories"].firstMatch.exists, panel.debugDescription)
+    XCTAssertEqual(group.radioButtons.count, 6, panel.debugDescription)
     let start = all.frame.minX
     let controls = settings.frame
-    let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
+    let pinned = group.radioButtons["Pinned"]
     let clear = panel.descendants(matching: .any)["card-clear"].firstMatch
     XCTAssertEqual(button.frame.width, button.frame.height, accuracy: 2)
     XCTAssertGreaterThanOrEqual(start - button.frame.maxX, 10)

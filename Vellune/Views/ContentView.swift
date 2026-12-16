@@ -12,6 +12,7 @@ struct ContentView: View {
   @Environment(\.accessibilityReduceTransparency) private var reduced
 
   var body: some View {
+    @Bindable var history = appState.history
     ZStack {
       if !glass || reduced {
         Color(nsColor: .windowBackgroundColor)
@@ -19,7 +20,7 @@ struct ContentView: View {
         GlassEffectView()
       }
 
-      CardPanel(searchFocused: $searchFocused, query: $appState.history.searchQuery)
+      CardPanel(searchFocused: $searchFocused, query: $history.searchQuery)
         .background {
           // The system can choose a solid material. Keep the cards
           // visually distinct even with Reduce Transparency enabled.
