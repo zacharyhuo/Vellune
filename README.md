@@ -11,12 +11,18 @@ Press **⇧⌘C** to open your history. Click the magnifying glass or press **�
 
 [Dragging the native tab selector](Artwork/Panels/tab-tracking.png) · [More screenshots and settings](docs/interface.md)
 
+## First launch
+
+Choose a shortcut, preview where the panel opens, then decide whether to encrypt history and launch at login. Use **Back** and **Next** to review your choices. **Finish** opens the panel and starts recording new copies. **Use Defaults** keeps ⇧⌘C and the centered panel, with encryption and launch at login off.
+
+Closing the window quits without applying your choices. Setup resumes on the next launch. If you already use Vellune, your existing history and settings stay in place.
+
 ## Make it yours
 
 With the panel open, press **⌘,** or click the gear. Choose a section in the sidebar to see its settings on the right. The window is resizable.
 
 - **Panel** starts with cards fading in at the center. You can also slide the horizontal row in from the top or bottom. Drag the edges to resize. Liquid Glass uses the native system effect. Reduce Motion and Reduce Transparency take precedence.
-- **Appearance** controls the menu bar icon, pin placement, bottom toolbar, search highlighting and automatic preview. Command-drag the icon off the menu bar to hide it. Use **⇧⌘C** to return to settings and show it again.
+- **Appearance** controls the menu bar icon, pin placement, bottom toolbar, search highlighting and automatic preview. Command-drag the icon off the menu bar to hide it. Use your global shortcut to return to Settings and show it again.
 - **Panel → Manage tabs** lets you hide and reorder tabs. Choose **Add tab**, give it a name, then use **+** to select one or more apps, or pick a running app. For example, select Xcode and Visual Studio Code for a tab named *Dev*. These items still appear in All and their original categories. Changing tabs never alters history or overrides Ignore.
 - Click a tab or drag the selection to filter history. The tab strip stays centered when there is space. Opening search leaves the tabs in place if they fit. When the panel narrows or you add more tabs, padding shrinks before the strip starts scrolling independently.
 - **Search** covers text, links, files, images and pins. Exact, fuzzy, regular expression and mixed modes are available. Vision reads text in images locally. Cards show the source app, relative time, content type and available shortcut.

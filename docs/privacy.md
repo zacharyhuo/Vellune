@@ -4,6 +4,8 @@
 
 Vellune runs in the macOS App Sandbox. It starts with a local SwiftData history, a limit of 200 unpinned items and both expiration timers off. It uses its own bundle identifier, `io.github.zacharyhuo.Vellune`. It does not import another clipboard manager’s preferences or history.
 
+On a new installation Vellune waits for **Finish** or **Use Defaults** before it starts recording. Anything on the clipboard at that point stays out of history. If you select encryption, Vellune creates and verifies an empty Keychain store before accepting the first copy. A setup error leaves recording off. Closing setup discards the draft.
+
 ## Capture
 
 The app watches the change counter of the general pasteboard. It checks the frontmost app, plus any app identifiers declared on the pasteboard. In **Settings → Ignore → Applications**, an excluded source takes precedence. In allowlist mode, the foreground source must be known and every supplied identifier must be on the list.
