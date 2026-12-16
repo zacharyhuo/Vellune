@@ -93,3 +93,14 @@ func panelFitsDisplay(_ position: PanelPlacement) {
   #expect(long.contentWidth == 451)
   #expect(long.leading == 0)
 }
+
+@Test func segmentsKeepTheirIndividualWidthsAndScrollOnlyInsideTheAvailableSpace() {
+  let strip = TabStripGeometry(labels: [20, 80, 34], viewport: 100, center: 50)
+  #expect(strip.widths.reduce(0, +) == strip.contentWidth)
+  #expect(strip.widths[1] - strip.widths[0] == 60)
+  #expect(strip.offset(for: 0, in: 100) == 0)
+  #expect(strip.offset(for: 1, in: 100) > 0)
+  #expect(strip.offset(for: 2, in: 100) == strip.contentWidth - 100)
+  let ample = TabStripGeometry(labels: [20, 80, 34], viewport: 500, center: 200)
+  #expect(ample.offset(for: 2, in: 500) == 0)
+}

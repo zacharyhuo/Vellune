@@ -35,6 +35,7 @@ struct CardHeader: View {
   @Default(.panelTabs) private var tabs
   @FocusState.Binding var searchFocused: Bool
   @Binding var query: String
+  @State private var tabScroll = ScrollPosition(edge: .leading)
   let width: CGFloat
 
   private var animation: Animation? { reduceMotion ? nil : .smooth(duration: 0.22) }
@@ -112,46 +113,32 @@ struct CardHeader: View {
   }
 
   private var categories: some View {
-    let current = state.history.category
+    let visible = tabs.visible
+    let labels = visible.map(\.title)
+    let selected = visible.firstIndex(of: state.history.category) ?? 0
     return GeometryReader { viewport in
-      ScrollViewReader { proxy in
-        ScrollView(.horizontal) {
-          TabStripLayout(
-            width: viewport.size.width,
-            center: width / 2 - viewport.frame(in: .named("card-header")).minX
-          ) {
-            ForEach(tabs.visible) { category in
-              let selected = current == category
-              Button {
-                state.history.setCategory(category)
-                searchFocused = state.searchExpanded
-              } label: {
-                Text(verbatim: category.title)
-                  .font(.body.weight(.medium))
-                  .lineLimit(1)
-                  .fixedSize()
-                  .frame(maxWidth: .infinity, minHeight: 28)
-                  .foregroundStyle(selected ? Color.white : Color.primary)
-                  .background(selected ? Color.accentColor : .clear, in: Capsule())
-                  .contentShape(Capsule())
-              }
-              .buttonStyle(.plain)
-              .accessibilityAddTraits(selected ? .isSelected : [])
-              .help(Text(verbatim: category.title))
-              .id(category.id)
-            }
-          }
+      let available = viewport.size.width
+      let strip = TabStripGeometry(
+        labels: labels.map(CategoryPicker.measure),
+        viewport: available,
+        center: width / 2 - viewport.frame(in: .named("card-header")).minX
+      )
+      ScrollView(.horizontal) {
+        CategoryPicker(labels: labels, widths: strip.widths, selected: selected) { index in
+          state.history.setCategory(visible[index])
+          searchFocused = state.searchExpanded
         }
-        .scrollIndicators(.never)
-        .clipped()
-        .accessibilityLabel(Text("Category"))
-        .accessibilityIdentifier("card-categories")
-        .onChange(of: current.id) {
-          withAnimation(animation) { proxy.scrollTo(current.id) }
-        }
-        .onChange(of: viewport.size.width) {
-          proxy.scrollTo(current.id)
-        }
+        .frame(width: strip.widths.reduce(0, +), height: 32)
+        .padding(.leading, strip.leading)
+      }
+      .scrollIndicators(.never)
+      .scrollPosition($tabScroll)
+      .scrollBounceBehavior(.basedOnSize)
+      .onChange(of: selected) {
+        withAnimation(animation) { tabScroll.scrollTo(x: strip.offset(for: selected, in: available)) }
+      }
+      .onChange(of: available) {
+        tabScroll.scrollTo(x: strip.offset(for: selected, in: available))
       }
     }
     .frame(height: 32)
@@ -206,32 +193,5 @@ struct CardHeader: View {
     .accessibilityLabel(Text(label))
     .accessibilityIdentifier("card-" + (command == .pauseRecording ? "pause" : command.id))
     .help(help(label, command: command))
-  }
-}
-
-/// Measure the actual localized SwiftUI labels, including the user's font
-/// settings. Search and the toolbar only define the available viewport.
-private struct TabStripLayout: Layout {
-  let width: CGFloat
-  let center: CGFloat
-
-  func makeCache(subviews: Subviews) -> [CGFloat] {
-    subviews.map { ceil($0.sizeThatFits(.unspecified).width) }
-  }
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat]) -> CGSize {
-    let strip = TabStripGeometry(labels: cache, viewport: width, center: center)
-    return CGSize(width: strip.contentWidth, height: 32)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat]) {
-    let strip = TabStripGeometry(labels: cache, viewport: width, center: center)
-    var x = bounds.minX + strip.leading
-    for (view, textWidth) in zip(subviews, cache) {
-      let pill = textWidth + 2 * strip.inset
-      view.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
-                 proposal: ProposedViewSize(width: pill, height: 28))
-      x += pill + TabStripGeometry.spacing
-    }
   }
 }

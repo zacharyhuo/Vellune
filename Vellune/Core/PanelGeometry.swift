@@ -50,15 +50,25 @@ nonisolated struct TabStripGeometry {
   static let spacing: CGFloat = 3
   let leading: CGFloat
   let inset: CGFloat
+  let widths: [CGFloat]
   let contentWidth: CGFloat
 
   init(labels: [CGFloat], viewport: CGFloat, center: CGFloat) {
     let count = CGFloat(labels.count)
-    let span = labels.reduce(0, +) + max(0, count - 1) * Self.spacing
+    let separators = max(0, count - 1) * Self.spacing
+    let span = labels.reduce(0, +) + separators
     let centeredWidth = 2 * min(center, viewport - center)
     inset = min(13, max(7, (centeredWidth - span) / max(1, 2 * count)))
+    let padding = 2 * inset + separators / max(1, count)
+    widths = labels.map { $0 + padding }
     let row = span + 2 * inset * count
     leading = max(0, min(center - row / 2, viewport - row))
     contentWidth = max(viewport, row)
+  }
+
+  func offset(for index: Int, in viewport: CGFloat) -> CGFloat {
+    guard widths.indices.contains(index), contentWidth > viewport else { return 0 }
+    let middle = widths.prefix(index).reduce(0, +) + widths[index] / 2
+    return min(contentWidth - viewport, max(0, middle - viewport / 2))
   }
 }
