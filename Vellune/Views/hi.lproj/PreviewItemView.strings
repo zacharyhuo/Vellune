@@ -5,8 +5,6 @@
 "PinKey" = "पिन करने के लिए {pinKey} दबाएँ।";
 "DeleteKey" = "डिलीट करने के लिए {deleteKey} दबाएँ।";
 "UnpinKey" = "अनपिन करने के लिए {pinKey} दबाएँ।";
-"OpenPreview" = "पूर्वावलोकन दिखाने के लिए {previewKey} दबाएँ।";
-"ClosePreview" = "पूर्वावलोकन छिपाने के लिए {previewKey} दबाएँ।";
 "Dimensions" = "आयाम:";
 "Size" = "आकार:";
 "CopyExtractedText" = "निकाले गए टेक्स्ट को कॉपी करें.";

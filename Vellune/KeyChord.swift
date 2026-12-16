@@ -1,5 +1,4 @@
 import AppKit.NSEvent
-import Defaults
 import Sauce
 
 enum KeyChord: CaseIterable {
@@ -48,7 +47,7 @@ enum KeyChord: CaseIterable {
       return
     }
 
-    if Defaults[.useCards], !AppState.shared.searchExpanded {
+    if !AppState.shared.searchExpanded {
       if key == .rightArrow { self.init(.downArrow, modifierFlags); return }
       if key == .leftArrow { self.init(.upArrow, modifierFlags); return }
     }

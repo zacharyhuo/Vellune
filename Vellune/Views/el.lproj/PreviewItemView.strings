@@ -5,8 +5,6 @@
 "PinKey" = "";
 "DeleteKey" = "";
 "UnpinKey" = "";
-"OpenPreview" = "Πατήστε {previewKey} για εμφάνιση της προεπισκόπησης.";
-"ClosePreview" = "Πατήστε {previewKey} για απόκρυψη της προεπισκόπησης.";
 "Dimensions" = "Διαστάσεις:";
 "Size" = "Μέγεθος:";
 "CopyExtractedText" = "Αντιγραφή εξαγμένου κειμένου.";

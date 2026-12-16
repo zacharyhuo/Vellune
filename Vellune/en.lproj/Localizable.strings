@@ -1,14 +1,10 @@
-"search_placeholder" = "type to search…";
 "clear_tooltip" = "Clear unpinned items.\nSelect with ⇧ to clear all.";
 "clear_all_tooltip" = "Clear all items.";
-"about_tooltip" = "Read more about the application.";
-"quit_tooltip" = "Quit application.";
 "clear" = "Clear";
 "clear_all" = "Clear all";
 "about" = "About";
 "quit" = "Quit";
 "preferences" = "Settings…";
-"clear_alert_message" = "Are you sure you want to clear the history?";
 "clear_alert_comment" = "You can't undo this action.";
 "clear_alert_cancel" = "Cancel";
 "clear_alert_confirm" = "Clear";
@@ -22,7 +18,6 @@
 "history_item_selected_accessibility_value" = "Selected, %d of %d";
 "history_item_image_accessibility_label_no_app" = "Image, %dx%d";
 "history_item_image_accessibility_generic" = "Image";
-"toolbar_remove_paste_stack_action" = "Stop paste stack";
 
 // Vellune
 "All" = "All";
@@ -68,9 +63,7 @@
 "Center" = "Center";
 "Bottom" = "Bottom";
 "Top" = "Top";
-"History view" = "History view";
 "Cards" = "Cards";
-"Classic list" = "Classic list";
 "Position" = "Position";
 "Display" = "Display";
 "Active display" = "Active display";
@@ -79,7 +72,6 @@
 "Liquid Glass on panel and cards" = "Liquid Glass on panel and cards";
 "Reduce Transparency is on. Solid backgrounds take precedence." = "Reduce Transparency is on. Solid backgrounds take precedence.";
 "Drag the panel edges to resize." = "Drag the panel edges to resize.";
-"Use Appearance to customize the classic list and its position." = "Use Appearance to customize the classic list and its position.";
 "Select and paste multiple items" = "Select and paste multiple items";
 "Join text with" = "Join text with";
 "New line" = "New line";
@@ -195,7 +187,7 @@
 "Global shortcut" = "Global shortcut";
 "When the panel is open" = "When the panel is open";
 "Hold the modifiers and repeat the shortcut to cycle through history." = "Hold the modifiers and repeat the shortcut to cycle through history.";
-"Tab shortcuts apply to cards. Type Text must be enabled in Panel settings." = "Tab shortcuts apply to cards. Type Text must be enabled in Panel settings.";
+"Enable Type Text in Panel settings to use its shortcut." = "Enable Type Text in Panel settings to use its shortcut.";
 "Restore default shortcuts…" = "Restore default shortcuts…";
 "Restore all default shortcuts?" = "Restore all default shortcuts?";
 "Restore defaults" = "Restore defaults";

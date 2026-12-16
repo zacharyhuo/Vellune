@@ -5,16 +5,18 @@ import SwiftUI
 
 @Observable
 class AppState: Sendable {
-  static let shared = AppState(history: History.shared, footer: Footer())
+  static let shared = AppState(history: History.shared)
 
   var multiSelectionEnabled: Bool { Defaults[.batchEnabled] }
 
   var appDelegate: AppDelegate?
-  var popup: Popup
-  var history: History
-  var footer: Footer
-  var navigator: NavigationManager
-  var preview: SlideoutController
+  let popup = Popup()
+  let history: History
+  let navigator: NavigationManager
+  let preview = PreviewController()
+
+  enum ClearScope { case unpinned, all }
+  var pendingClear: ClearScope?
 
   var isEditingItem: Bool = false
   var suppressPopupAutoClose: Bool {
@@ -22,15 +24,6 @@ class AppState: Sendable {
   }
 
   var searchExpanded = false
-
-  var searchVisible: Bool {
-    if searchExpanded { return true }
-    if !Defaults[.showSearch] { return false }
-    switch Defaults[.searchVisibility] {
-    case .always: return true
-    case .duringSearch: return !history.searchQuery.isEmpty
-    }
-  }
 
   var menuIconText: String {
     guard HistoryAccess.permitsExternalPreview else { return "" }
@@ -43,20 +36,24 @@ class AppState: Sendable {
   private let about = About()
   private var settingsWindow: NSWindow?
 
-  init(history: History, footer: Footer) {
+  init(history: History) {
     self.history = history
-    self.footer = footer
-    popup = Popup()
-    navigator = NavigationManager(history: history, footer: footer)
-    preview = SlideoutController(
-      onContentResize: { contentWidth in
-        Defaults[.windowSize].width = contentWidth
-      },
-      onSlideoutResize: { previewWidth in
-        Defaults[.previewWidth] = previewWidth
-      })
-    preview.contentWidth = Defaults[.windowSize].width
-    preview.slideoutWidth = Defaults[.previewWidth]
+    navigator = NavigationManager(history: history)
+  }
+
+  func requestClear(_ scope: ClearScope) {
+    if Defaults[.suppressClearAlert] {
+      clear(scope)
+    } else {
+      pendingClear = scope
+    }
+  }
+
+  func clear(_ scope: ClearScope) {
+    switch scope {
+    case .unpinned: history.clear()
+    case .all: history.clearAll()
+    }
   }
 
   @MainActor
@@ -78,8 +75,6 @@ class AppState: Sendable {
       } else {
         history.select(navigator.selection.first, flags: modifierFlags)
       }
-    } else if let item = footer.selectedItem {
-      item.perform()
     } else {
       guard !history.searchQuery.isEmpty else { return }
       Clipboard.shared.copyInVellune(history.searchQuery)
@@ -99,7 +94,7 @@ class AppState: Sendable {
   @MainActor
   func deleteSelection() {
     guard let leadItem = navigator.leadHistoryItem else { return }
-    let nextUnselectedItem = history.nearestVisible(to: leadItem) { !$0.isSelected }
+    let nextUnselectedItem = history.items.nearest(to: leadItem) { !$0.isSelected }
 
     withTransaction(Transaction()) {
       navigator.selection.forEach { _, item in

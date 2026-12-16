@@ -1,5 +1,4 @@
 import AppKit
-import KeyboardShortcuts
 import SwiftUI
 
 struct PreviewItemView: View {
@@ -7,51 +6,10 @@ struct PreviewItemView: View {
 
   var item: HistoryItemDecorator
 
-  @ViewBuilder
-  func previewImage(content: () -> some View) -> some View {
-    content()
-      .aspectRatio(contentMode: .fit)
-      .clipShape(.rect(cornerRadius: 5))
-  }
-
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if item.hasImage {
-        AsyncView<NSImage?, _, _>(id: item.id) {
-          return await item.asyncGetPreviewImage()
-        } content: { image in
-          if let image = image {
-            previewImage {
-              Image(nsImage: image)
-                .resizable()
-            }
-          } else {
-            previewImage {
-              ZStack {
-                Color.gray.opacity(0.3)
-                  .frame(
-                    idealWidth: HistoryItemDecorator.previewImageSize.width,
-                    idealHeight: HistoryItemDecorator.previewImageSize.height
-                  )
-                Image(systemName: "photo.badge.exclamationmark")
-                  .symbolRenderingMode(.multicolor)
-                  .frame(alignment: .center)
-              }
-            }
-          }
-        } placeholder: {
-          previewImage {
-            ZStack {
-              Color.gray.opacity(0.3)
-                .frame(
-                  idealWidth: HistoryItemDecorator.previewImageSize.width,
-                  idealHeight: HistoryItemDecorator.previewImageSize.height
-                )
-              ProgressView()
-                .frame(alignment: .center)
-            }
-          }
-        }
+        ClipboardImage(item: item, maxPixelSize: 1536)
       } else {
         if item.previewText.byteCount >= Self.largeTextThreshold {
           LargeTextView(text: item.previewText.string)
@@ -82,17 +40,14 @@ struct PreviewItemView: View {
         }
       }
 
-      if item.hasImage, let image = item.item.image {
+      if let details = item.imageDetails {
         HStack(spacing: 3) {
           Text("Dimensions", tableName: "PreviewItemView")
-          Text("\(Int(image.pixelSize.width))×\(Int(image.pixelSize.height))")
+          Text(verbatim: "\(details.width)×\(details.height)")
         }
-      }
-
-      if item.hasImage, let size = item.imageSize {
         HStack(spacing: 3) {
           Text("Size", tableName: "PreviewItemView")
-          Text(size)
+          Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(details.bytes), countStyle: .file))
         }
       }
 

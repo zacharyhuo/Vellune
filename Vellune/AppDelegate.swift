@@ -43,7 +43,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     if Self.isTesting {
       // Start from a clean slate for the isolated testing preferences.
       UserDefaults.standard.removePersistentDomain(forName: Defaults.Keys.testingSuiteName)
-      if CommandLine.arguments.contains("classic-panel") { Defaults[.useCards] = false }
       PanelFixtures.configure()
     }
     #endif
@@ -116,7 +115,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   func applicationDidFinishLaunching(_ aNotification: Notification) {
     panel = FloatingPanel(
-      contentRect: NSRect(origin: .zero, size: Defaults[.windowSize]),
       identifier: Bundle.main.bundleIdentifier ?? "io.github.zacharyhuo.Vellune",
       statusBarButton: statusItem.button,
       onClose: { AppState.shared.popup.reset() }
@@ -160,7 +158,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    panel.toggle(height: AppState.shared.popup.height)
+    panel.toggle()
     return true
   }
 
@@ -197,27 +195,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   @MainActor
   private func migrateUserDefaults() {
-    ensureMigration(key: "2024-07-01-version-2") {
-      // Start 2.x from scratch.
-      Defaults.reset(.migrations)
-
-      // Inverse hide* configuration keys.
-      Defaults[.showFooter] = !UserDefaults.standard.bool(forKey: "hideFooter")
-      Defaults[.showSearch] = !UserDefaults.standard.bool(forKey: "hideSearch")
-      Defaults[.showTitle] = !UserDefaults.standard.bool(forKey: "hideTitle")
-      UserDefaults.standard.removeObject(forKey: "hideFooter")
-      UserDefaults.standard.removeObject(forKey: "hideSearch")
-      UserDefaults.standard.removeObject(forKey: "hideTitle")
-    }
-
-    ensureMigration(key: "2025-07-04-add-jpeg-heic") {
-      var types = Defaults[.enabledPasteboardTypes]
-      if !types.isDisjoint(with: StorageType.images.types) {
-        types.formUnion(StorageType.images.types)
-      }
-      Defaults[.enabledPasteboardTypes] = types
-    }
-
     ensureMigration(key: "2026-08-12-cleanup-orphaned-history-item-contents") {
       _ = try? Storage.shared.cleanupOrphanedContents()
     }
@@ -228,14 +205,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     ensureMigration(key: "2026-09-15-remove-unpersistable-contents") {
       _ = try? Storage.shared.removeUnpersistableContents()
-    }
-
-    ensureMigration(key: "horizontal-card-panel") {
-      let defaults = Defaults.Keys.placement.suite
-      if let raw = defaults.string(forKey: "placement"), PanelPlacement(rawValue: raw) == nil {
-        Defaults.reset(.placement)
-      }
-      defaults.removeObject(forKey: "verticalSize")
     }
   }
 
@@ -251,7 +220,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       return
     }
 
-    panel.toggle(height: AppState.shared.popup.height, at: .statusItem)
+    panel.toggle(fromStatusItem: true)
   }
 
   func refreshMenuTitle() {

@@ -7,7 +7,6 @@ extension SharedStateTests {
   @MainActor
   final class HistoryItemDecoratorTests {
     let savedHighlightMatch = Defaults[.highlightMatch]
-    let savedImageMaxHeight = Defaults[.imageMaxHeight]
 
     var firstCopiedAt: Date! {
       let formatter = DateFormatter()
@@ -23,11 +22,9 @@ extension SharedStateTests {
 
     init() {
       Defaults[.highlightMatch] = .bold
-      Defaults[.imageMaxHeight] = 40
     }
 
     deinit {
-      Defaults[.imageMaxHeight] = savedImageMaxHeight
       Defaults[.highlightMatch] = savedHighlightMatch
     }
 
@@ -36,8 +33,7 @@ extension SharedStateTests {
       let title = "foo"
       let itemDecorator = historyItemDecorator(title)
       #expect(itemDecorator.title == title)
-      #expect(itemDecorator.previewImage == nil)
-      #expect(itemDecorator.thumbnailImage == nil)
+      #expect(!itemDecorator.hasImage)
     }
 
     @Test("RTF")
@@ -48,8 +44,7 @@ extension SharedStateTests {
       )
       let itemDecorator = historyItemDecorator(rtf, .rtf)
       #expect(itemDecorator.title == "foo")
-      #expect(itemDecorator.previewImage == nil)
-      #expect(itemDecorator.thumbnailImage == nil)
+      #expect(!itemDecorator.hasImage)
     }
 
     @Test("HTML")
@@ -57,27 +52,42 @@ extension SharedStateTests {
       let html = "<a href='#'>foo</a>".data(using: .utf8)
       let itemDecorator = historyItemDecorator(html, .html)
       #expect(itemDecorator.title == "foo")
-      #expect(itemDecorator.previewImage == nil)
-      #expect(itemDecorator.thumbnailImage == nil)
+      #expect(!itemDecorator.hasImage)
     }
 
-    @Test("Image")
-    func image() throws {
+    @Test("Cards identify image content before rendering a preview")
+    func image() async throws {
       let image = try #require(NSImage(named: "StatusBarMenuImage"))
       let itemDecorator = historyItemDecorator(image)
-      itemDecorator.sizeImages()
+      #expect(itemDecorator.hasImage)
       #expect(itemDecorator.title == "")
-      #expect(try #require(itemDecorator.previewImage).size == image.size)
-      #expect(try #require(itemDecorator.thumbnailImage).size == image.size)
+      #expect(itemDecorator.imageDetails == nil)
+      let data = try #require(itemDecorator.item.imageData)
+      let decoded = await ClipboardImage.decode(data, maxPixelSize: 640)
+      let preview = try #require(decoded)
+      #expect(preview.details.bytes == data.count)
+      #expect(preview.details.width == preview.bitmap.width)
+      #expect(preview.details.height == preview.bitmap.height)
     }
 
-    // We also need to add test for image with width bigger than max width.
-    @Test("Image with height bigger than max height")
-    func imageWithHeightBiggerThanMaxHeight() throws {
-      let image = try #require(NSImage(named: "NSApplicationIcon"))
-      let itemDecorator = historyItemDecorator(image)
-      itemDecorator.sizeImages()
-      #expect(try #require(itemDecorator.thumbnailImage).size == NSSize(width: 40, height: 40))
+    @Test("The inspector and card decode within their respective pixel budgets")
+    func boundedImage() async throws {
+      let image = NSImage(size: NSSize(width: 1200, height: 600), flipped: false) { bounds in
+        NSColor.systemBlue.setFill()
+        bounds.fill()
+        return true
+      }
+      let data = try #require(image.tiffRepresentation)
+      for limit in [640, 1536] {
+        let decoded = await ClipboardImage.decode(data, maxPixelSize: limit)
+        let preview = try #require(decoded)
+        #expect(preview.bitmap.width <= limit)
+        #expect(preview.bitmap.width == 2 * preview.bitmap.height)
+        #expect(preview.details.width >= 1200)
+        #expect(preview.details.height >= 600)
+      }
+      let missing = await ClipboardImage.decode(Data(), maxPixelSize: 640)
+      #expect(missing == nil)
     }
 
     @Test("File", arguments: ["/tmp/foo.bar", "/tmp/产品培训/产品培训.txt"])
@@ -85,16 +95,14 @@ extension SharedStateTests {
       let url = URL(fileURLWithPath: path)
       let itemDecorator = historyItemDecorator(url)
       #expect(itemDecorator.title == "file://\(path)")
-      #expect(itemDecorator.previewImage == nil)
-      #expect(itemDecorator.thumbnailImage == nil)
+      #expect(!itemDecorator.hasImage)
     }
 
     @Test("Item without data")
     func itemWithoutData() {
       let itemDecorator = historyItemDecorator(nil)
       #expect(itemDecorator.title == "")
-      #expect(itemDecorator.previewImage == nil)
-      #expect(itemDecorator.thumbnailImage == nil)
+      #expect(!itemDecorator.hasImage)
     }
 
     @Test("Unpinned by default")

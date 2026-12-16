@@ -1,5 +1,4 @@
 "Title" = "Avanzate";
-"TurnOff" = "Disattivare";
 "TurnOffDescription" = "Ignora temporaneamente tutte le nuove copie.\nÈ probabile che verrà utilizzato a livello di programmazione e disabiliti l'applicazione durante la copia di dati sensibili.";
 "CopyDataComment" = "copia dei dati";
 "TurnOffViaMenuIconDescription" = "Puoi anche fare clic sull'icona del menu premendo ⌥.\nPer ignorare solo la copia successiva, fare clic con ⌥⇧.";

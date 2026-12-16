@@ -5,8 +5,6 @@
 "PinKey" = "Prikvači pomoću tipki {pinKey}.";
 "UnpinKey" = "Pritisnite {pinKey} za otkvačivanje.";
 "DeleteKey" = "Izbriši pomoću tipki {deleteKey}.";
-"OpenPreview" = "Pritisnite {previewKey} za prikaz pregleda.";
-"ClosePreview" = "Pritisnite {previewKey} za skrivanje pregleda.";
 "Dimensions" = "Dimenzije:";
 "Size" = "Veličina:";
 "CopyExtractedText" = "Kopiraj izdvojeni tekst.";

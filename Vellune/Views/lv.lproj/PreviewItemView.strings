@@ -5,8 +5,6 @@
 "PinKey" = "Nospiediet {pinKey}, lai piespraust.";
 "UnpinKey" = "Nospiediet {pinKey}, lai atspraust.";
 "DeleteKey" = "Nospiediet {deleteKey}, lai dzēstu.";
-"OpenPreview" = "Nospiediet {previewKey}, lai parādītu priekšskatījumu.";
-"ClosePreview" = "Nospiediet {previewKey}, lai paslēptu priekšskatījumu.";
 "Dimensions" = "Izmēri:";
 "Size" = "Lielums:";
 "CopyExtractedText" = "Kopēt izgūto tekstu.";

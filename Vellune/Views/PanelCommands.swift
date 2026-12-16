@@ -15,7 +15,6 @@ extension AppState {
     case .clearSearch:
       history.searchQuery = ""
     case .previousTab, .nextTab:
-      guard Defaults[.useCards] else { return false }
       let step = command == .previousTab ? -1 : 1
       history.setCategory(Defaults[.panelTabs].neighbor(of: history.category, step: step))
     case .togglePreview:
@@ -29,8 +28,12 @@ extension AppState {
       typeSelection(navigator.selection.items)
     case .pauseRecording:
       Clipboard.shared.setPaused(!Defaults[.ignoreEvents])
-    case .clearHistory, .clearHistoryAll, .settings, .quit:
-      footer.items.first { $0.command == command }?.perform()
+    case .clearHistory, .clearHistoryAll:
+      requestClear(command == .clearHistory ? .unpinned : .all)
+    case .settings:
+      openPreferences()
+    case .quit:
+      quit()
     }
     return true
   }
@@ -54,7 +57,7 @@ extension AppState {
     case .selectCurrentItem:
       select(flags: event.modifierFlags.intersection([.command, .option, .control, .shift]))
     case .close:
-      if Defaults[.useCards] && searchExpanded {
+      if searchExpanded {
         collapseSearch()
       } else {
         popup.close()

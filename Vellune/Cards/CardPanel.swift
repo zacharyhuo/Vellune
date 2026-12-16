@@ -15,10 +15,10 @@ struct CardPanel: View {
       VStack(spacing: 0) {
         CardHeader(searchFocused: $searchFocused, query: $query, width: bounds.size.width)
         HStack(spacing: 0) {
-          if !state.preview.state.isOpen || bounds.size.width >= 670 {
+          if !state.preview.isOpen || bounds.size.width >= 670 {
             history
           }
-          if state.preview.state.isOpen {
+          if state.preview.isOpen {
             inspector
               .frame(width: bounds.size.width >= 670 ? min(bounds.size.width * 0.42, 460) : nil)
               .transition(.opacity)
@@ -93,7 +93,7 @@ struct CardPanel: View {
           .onChange(of: bounds.size) {
             // Opening the inspector takes space from the strip. Keep the
             // selected card visible in the remaining viewport.
-            if state.preview.state.isOpen {
+            if state.preview.isOpen {
               state.navigator.scrollTarget = state.navigator.leadSelection
             }
           }
@@ -101,7 +101,7 @@ struct CardPanel: View {
             guard let id = state.navigator.scrollTarget else { return }
             await Task.yield()
             guard !Task.isCancelled, state.navigator.scrollTarget == id else { return }
-            proxy.scrollTo(id, anchor: state.preview.state.isOpen ? .center : nil)
+            proxy.scrollTo(id, anchor: state.preview.isOpen ? .center : nil)
             state.navigator.scrollTarget = nil
           }
         }

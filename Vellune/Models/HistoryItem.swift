@@ -77,8 +77,6 @@ class HistoryItem {
   @Relationship(deleteRule: .cascade, inverse: \HistoryItemContent.item)
   var contents: [HistoryItemContent] = []
 
-  @Transient private var cachedDecodedImage: NSImage?
-
   init(contents: [HistoryItemContent] = []) {
     self.firstCopiedAt = firstCopiedAt
     self.lastCopiedAt = lastCopiedAt
@@ -192,18 +190,6 @@ class HistoryItem {
     return data
   }
 
-  var image: NSImage? {
-    if let img = cachedDecodedImage {
-      return img
-    }
-    guard let data = imageData else {
-      return nil
-    }
-
-    cachedDecodedImage = NSImage(data: data)
-    return cachedDecodedImage
-  }
-
   var rtfData: Data? { contentData([.rtf]) }
   var rtf: NSAttributedString? {
     guard let data = rtfData else {
@@ -211,11 +197,6 @@ class HistoryItem {
     }
 
     return NSAttributedString(rtf: data, documentAttributes: nil)
-  }
-
-  func clearDecodedImageCache() {
-    cachedDecodedImage?.recache()
-    cachedDecodedImage = nil
   }
 
   var text: String? {

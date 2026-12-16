@@ -170,9 +170,10 @@ extension SharedStateTests {
       let item = HistoryItem()
       Storage.shared.context.insert(item)
       item.contents = [fileURLContent, universalClipboardContent]
-      let image = try #require(item.image)
-      let expected = try #require(NSImage(data: try Data(contentsOf: url)))
-      #expect(image.tiffRepresentation == expected.tiffRepresentation)
+      let data = try #require(item.imageData)
+      let expected = try Data(contentsOf: url)
+      #expect(data == expected)
+      #expect(NSImage(data: data) != nil)
     }
 
     @Test("File from Universal Clipboard")

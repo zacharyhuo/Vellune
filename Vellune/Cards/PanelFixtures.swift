@@ -18,7 +18,6 @@ enum PanelFixtures {
     } else {
       NSApp.appearance = NSAppearance(named: .aqua)
     }
-    Defaults[.useCards] = true
     Defaults[.placement] = placement
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
     Defaults[.batchEnabled] = CommandLine.arguments.contains("batch-cards")
@@ -63,7 +62,7 @@ enum PanelFixtures {
       item.title = item.generateTitle()
       History.shared.add(item)
     }
-    panel.open(height: 320)
+    panel.open()
   }
 }
 #endif

@@ -1,5 +1,4 @@
 "Title" = "Advanced";
-"TurnOff" = "Turn off";
 "TurnOffDescription" = "Pause recording before copying sensitive data. When using a script, allow macOS time to apply each change.";
 "CopyDataComment" = "copy data";
 "TurnOffViaMenuIconDescription" = "Option-click the menu bar icon to pause or resume. Shift-Option-click to skip the next copy.";

@@ -5,8 +5,6 @@
 "PinKey" = "按 {pinKey} 固定。";
 "UnpinKey" = "按 {pinKey} 取消固定。";
 "DeleteKey" = "按 {deleteKey} 删除。";
-"OpenPreview" = "按 {previewKey} 显示预览。";
-"ClosePreview" = "按 {previewKey} 隐藏预览。";
 "Dimensions" = "尺寸：";
 "Size" = "文件大小：";
 "CopyExtractedText" = "复制提取的文本。";

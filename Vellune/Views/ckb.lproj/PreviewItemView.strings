@@ -5,8 +5,6 @@
 "PinKey" = "دوگمەی {pinKey} دابگرە بۆ چەسپاندن.";
 "UnpinKey" = "دوگمەی {pinKey} دابگرە بۆ لابردنی چەسپاندن.";
 "DeleteKey" = "دوگمەی {deleteKey} دابگرە بۆ سڕینەوە.";
-"OpenPreview" = "{previewKey} دابگرە بۆ پیشاندانی پێشبینین.";
-"ClosePreview" = "{previewKey} دابگرە بۆ شاردنەوەی پێشبینین.";
 "Dimensions" = "قەبارە:";
 "Size" = "قەبارەی فایل:";
 "CopyExtractedText" = "دەقی دەرهێنراو کۆپی بکە.";

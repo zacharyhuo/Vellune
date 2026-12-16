@@ -5,8 +5,6 @@
 "PinKey" = "Druk op {pinKey} om te pinnen.";
 "UnpinKey" = "Druk op {pinKey} om te ontpinnen.";
 "DeleteKey" = "Druk op {deleteKey} om te verwijderen.";
-"OpenPreview" = "Druk op {previewKey} om het voorbeeld te tonen.";
-"ClosePreview" = "Druk op {previewKey} om het voorbeeld te verbergen.";
 "Dimensions" = "Afmetingen:";
 "Size" = "Grootte:";
 "CopyExtractedText" = "Geëxtraheerde tekst kopiëren.";

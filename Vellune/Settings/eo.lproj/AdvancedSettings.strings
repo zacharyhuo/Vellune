@@ -1,5 +1,4 @@
 "Title" = "Altnivelaj agordoj";
-"TurnOff" = "Malŝalti";
 "TurnOffDescription" = "Provizore ignori ĉiujn novajn kopiojn.\nVi verŝajne uzos tion en programo kaj malŝaltos la aplikaĵon dum kopiado de tiklaj datumoj.";
 "CopyDataComment" = "kopii datumojn";
 "TurnOffViaMenuIconDescription" = "";

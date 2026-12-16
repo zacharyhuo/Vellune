@@ -31,6 +31,7 @@ struct CardHeader: View {
   @Environment(AppState.self) private var state
   @Environment(ModifierFlags.self) private var modifiers
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Default(.suppressClearAlert) private var suppressClearAlert
   @Default(.ignoreEvents) private var paused
   @Default(.panelTabs) private var tabs
   @FocusState.Binding var searchFocused: Bool
@@ -148,16 +149,38 @@ struct CardHeader: View {
 
   private func help(_ label: LocalizedStringKey, command: PanelCommand) -> Text {
     guard let shortcut = PanelShortcuts.shared.bindings[command] else { return Text(label) }
-    return Text(label) + Text(verbatim: "  " + shortcut.description)
+    return Text("\(Text(label))  \(shortcut.description)")
   }
 
   private var actions: some View {
     let all = modifiers.flags.contains(.shift)
     return HStack(spacing: 6) {
-      ZStack {
-        clearButton(index: 0, all: false).invisible(all).allowsHitTesting(!all)
-        clearButton(index: 1, all: true).invisible(!all).allowsHitTesting(all)
+      Button {
+        state.requestClear(all ? .all : .unpinned)
+      } label: {
+        Image(systemName: all ? "trash.fill" : "trash")
+          .frame(width: 26, height: 26)
+          .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(all ? "clear_all" : "clear"))
+      .accessibilityIdentifier(all ? "card-clear-all" : "card-clear")
+      .help(help(all ? "clear_all_tooltip" : "clear_tooltip", command: all ? .clearHistoryAll : .clearHistory))
+      .confirmationDialog(
+        state.pendingClear == .all ? "Clear history including pins" : "Clear unpinned history",
+        isPresented: Binding(
+          get: { state.pendingClear != nil },
+          set: { if !$0 { state.pendingClear = nil } }
+        ),
+        titleVisibility: .visible, presenting: state.pendingClear
+      ) { scope in
+        Button("clear_alert_confirm", role: .destructive) { state.clear(scope) }
+          .accessibilityIdentifier("confirmation-confirm")
+        Button("clear_alert_cancel", role: .cancel) {}
+      } message: {
+        Text("clear_alert_comment")
+      }
+      .dialogSuppressionToggle(isSuppressed: $suppressClearAlert)
       action("preferences", symbol: "gearshape", command: .settings) {
         state.openPreferences()
       }
@@ -171,17 +194,6 @@ struct CardHeader: View {
     }
     .font(.system(size: 14, weight: .medium))
     .excludeFromWindowMovableByBackground()
-  }
-
-  private func clearButton(index: Int, all: Bool) -> some View {
-    ConfirmationView(item: state.footer.items[index]) {
-      Image(systemName: all ? "trash.fill" : "trash")
-        .frame(width: 26, height: 26)
-        .contentShape(Rectangle())
-        .accessibilityLabel(Text(all ? "clear_all" : "clear"))
-        .accessibilityIdentifier(all ? "card-clear-all" : "card-clear")
-    }
-    .help(help(all ? "clear_all_tooltip" : "clear_tooltip", command: all ? .clearHistoryAll : .clearHistory))
   }
 
   private func action(_ label: LocalizedStringKey, symbol: String, command: PanelCommand,

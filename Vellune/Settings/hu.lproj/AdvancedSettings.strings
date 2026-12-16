@@ -4,6 +4,5 @@
 "ClearHistoryOnQuitTooltip" = "Az összes kitűzetlen elem automatikus törlése mielőtt az alkalmazás bezáródik.";
 "ClearSystemClipboard" = "A rendszer vágólapjának is a törlése";
 "ClearSystemClipboardTooltip" = "Ha be van kapcsolva, az előzmények törlésével a rendszer aktuális vágólapját is törli.";
-"TurnOff" = "Kikapcsolás";
 "TurnOffDescription" = "Az összes új másolás figyelmen kívül hagyása.\nValószínűleg programozottan használod, és kikapcsolod az alkalmazást bizalmas adatok másolása közben.";
 "CopyDataComment" = "adatok másolása";

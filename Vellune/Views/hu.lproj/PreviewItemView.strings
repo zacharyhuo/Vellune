@@ -5,8 +5,6 @@
 "PinKey" = "Nyomd meg a {pinKey} gombokat a kitűzéshez.";
 "UnpinKey" = "Nyomd meg a {pinKey} gombokat a kitűzés levételéhez.";
 "DeleteKey" = "Nyomd meg a {deleteKey} gombokat a törléshez.";
-"OpenPreview" = "Nyomja meg a {previewKey} gombot az előnézet megjelenítéséhez.";
-"ClosePreview" = "Nyomja meg a {previewKey} gombot az előnézet elrejtéséhez.";
 "Dimensions" = "Méretek:";
 "Size" = "Fájlméret:";
 "CopyExtractedText" = "Kinyert szöveg másolása.";

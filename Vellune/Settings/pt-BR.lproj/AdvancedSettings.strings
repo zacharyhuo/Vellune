@@ -1,5 +1,4 @@
 "Title" = "Avançado";
-"TurnOff" = "Desativar";
 "TurnOffDescription" = "Ignorar temporariamente todas as novas cópias.\nÉ provável que você o use de forma programática e desabilite o aplicativo ao copiar dados confidenciais.";
 "CopyDataComment" = "copiar dados";
 "TurnOffViaMenuIconDescription" = "Você também pode clicar no ícone do menu com ⌥ pressionado.\nPara ignorar apenas a próxima cópia, clique com ⌥⇧.";

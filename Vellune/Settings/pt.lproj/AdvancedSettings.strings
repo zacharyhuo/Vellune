@@ -1,4 +1,3 @@
-"TurnOff" = "Desativar";
 "TurnOffDescription" = "Ignorar temporariamente todas as novas cópias.\nÉ provável que o use de forma programática e desative a aplicação ao copiar dados confidenciais.";
 "CopyDataComment" = "copiar dados";
 "TurnOffViaMenuIconDescription" = "Também pode clicar no ícone do menu com ⌥ pressionado.\nPara ignorar apenas a próxima cópia, clique com ⌥⇧.";

@@ -1,5 +1,4 @@
 import Defaults
-import ImageIO
 import SwiftHEXColors
 import SwiftUI
 
@@ -97,7 +96,7 @@ struct HistoryCard: View {
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: item.accessibilityLabel))
-    .accessibilityValue(Text(kind.label) + Text(" ") + Text(item.item.lastCopiedAt, style: .relative))
+    .accessibilityValue(Text("\(Text(kind.label)) \(Text(item.item.lastCopiedAt, style: .relative))"))
     .accessibilityAddTraits(item.isSelected ? .isSelected : [])
     .accessibilityIdentifier("history-card")
     .accessibilityAction(named: Text(item.isPinned ? "history_item_unpin_action" : "history_item_pin_action")) {
@@ -121,12 +120,16 @@ struct HistoryCard: View {
     .excludeFromWindowMovableByBackground()
   }
 
+  static func color(_ text: String) -> NSColor? {
+    NSColor(hexString: text.trimmingCharacters(in: .whitespacesAndNewlines))
+  }
+
   @ViewBuilder private func preview(_ kind: ClipKind) -> some View {
     switch kind {
     case .image:
-      CardThumbnail(item: item)
+      ClipboardImage(item: item, maxPixelSize: 640)
     case .color where showColor:
-      if let color = NSColor(hexString: item.title.trimmingCharacters(in: .whitespacesAndNewlines)) {
+      if let color = Self.color(item.title) {
         VStack(alignment: .leading, spacing: 8) {
           RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: color))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.primary.opacity(0.12)) }
@@ -215,7 +218,7 @@ struct HistoryCard: View {
     Button(item.isPinned ? "history_item_unpin_action" : "history_item_pin_action") { state.history.togglePin(item) }
     Button("Show preview") {
       state.navigator.select(item: item)
-      if !state.preview.state.isOpen { state.preview.togglePreview() }
+      if !state.preview.isOpen { state.preview.togglePreview() }
     }
     Button("Edit…", action: edit)
     if item.isPinned && state.history.canReorderPins,
@@ -230,45 +233,5 @@ struct HistoryCard: View {
       Button("Ignore copies from this app…") { confirmingIgnore = true }
     }
     Button("Delete", role: .destructive, action: delete)
-  }
-}
-
-private struct CardThumbnail: View {
-  let item: HistoryItemDecorator
-  @State private var thumbnail: CGImage?
-  @State private var failed = false
-
-  var body: some View {
-    ZStack {
-      Color.secondary.opacity(0.06)
-      if let thumbnail {
-        Image(decorative: thumbnail, scale: 1).resizable().scaledToFit()
-      } else if failed {
-        Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
-      } else {
-        ProgressView().controlSize(.small)
-      }
-    }
-    .clipShape(RoundedRectangle(cornerRadius: 10))
-    .task(id: item.id) {
-      guard thumbnail == nil, !failed else { return }
-      guard let data = item.item.imageData else { failed = true; return }
-      let image = await Self.decode(data)
-      guard !Task.isCancelled else { return }
-      thumbnail = image
-      failed = image == nil
-    }
-  }
-
-  @concurrent
-  private static func decode(_ data: Data) async -> CGImage? {
-    guard !Task.isCancelled, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceThumbnailMaxPixelSize: 640
-    ]
-    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
   }
 }

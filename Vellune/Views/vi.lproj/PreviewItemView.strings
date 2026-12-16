@@ -5,8 +5,6 @@
 "PinKey" = "Nhấn {pinKey} để ghim.";
 "UnpinKey" = "Nhấn {pinKey} để bỏ ghim.";
 "DeleteKey" = "Nhấn {deleteKey} để xóa.";
-"OpenPreview" = "Nhấn {previewKey} để hiển thị bản xem trước.";
-"ClosePreview" = "Nhấn {previewKey} để ẩn bản xem trước.";
 "Dimensions" = "Kích thước:";
 "Size" = "Dung lượng:";
 "CopyExtractedText" = "Sao chép văn bản đã trích xuất.";

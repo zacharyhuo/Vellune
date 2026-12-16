@@ -1,24 +1,13 @@
-"search_placeholder" = "搜索…";
 "clear_tooltip" = "清除未固定的项目。\n按住 ⇧ 可清除全部项目。";
 "clear_all_tooltip" = "清除全部项目。";
-"about_tooltip" = "查看更多应用信息。";
-"quit_tooltip" = "退出应用。";
 "clear" = "清除";
 "clear_all" = "全部清除";
 "about" = "关于";
 "quit" = "退出";
 "preferences" = "设置…";
-"clear_alert_message" = "确定要清除历史记录吗？";
 "clear_alert_comment" = "清除后无法撤销。";
 "clear_alert_cancel" = "取消";
 "clear_alert_confirm" = "清除";
-"key_used_error" = "键位已被使用。";
-"active_screen" = "活动屏幕";
-"screen" = "屏幕";
-"system_settings_name" = "“系统设置”";
-"system_settings_pane" = "“隐私与安全性”";
-"system_preferences_name" = "“系统偏好设置”";
-"system_preferences_pane" = "“安全性和隐私”";
 "status_item_accessibility_label" = "Vellune — 剪贴板历史记录";
 "status_item_disabled_accessibility_suffix" = "已暂停";
 "search_clear_accessibility_label" = "清除搜索";
@@ -29,7 +18,6 @@
 "history_item_selected_accessibility_value" = "已选择，第 %d 项，共 %d 项";
 "history_item_image_accessibility_label_no_app" = "图像，%d×%d";
 "history_item_image_accessibility_generic" = "图像";
-"toolbar_remove_paste_stack_action" = "停止粘贴堆栈";
 
 // Vellune
 "All" = "全部";
@@ -75,9 +63,7 @@
 "Center" = "中央";
 "Bottom" = "底部";
 "Top" = "顶部";
-"History view" = "历史视图";
 "Cards" = "卡片";
-"Classic list" = "经典列表";
 "Position" = "展示位置";
 "Display" = "显示器";
 "Active display" = "当前显示器";
@@ -86,7 +72,6 @@
 "Liquid Glass on panel and cards" = "面板和卡片使用液态玻璃";
 "Reduce Transparency is on. Solid backgrounds take precedence." = "系统已开启“降低透明度”，将使用不透明背景。";
 "Drag the panel edges to resize." = "拖动面板边缘可调整大小。";
-"Use Appearance to customize the classic list and its position." = "可在“外观”中自定义经典列表及其显示位置。";
 "Select and paste multiple items" = "启用多选和批量粘贴";
 "Join text with" = "文本分隔符";
 "New line" = "换行";
@@ -202,7 +187,7 @@
 "Global shortcut" = "全局快捷键";
 "When the panel is open" = "面板打开时";
 "Hold the modifiers and repeat the shortcut to cycle through history." = "按住修饰键并重复按下主键，依次选中下一条记录。";
-"Tab shortcuts apply to cards. Type Text must be enabled in Panel settings." = "切换标签仅适用于卡片视图。模拟输入需先在「面板」设置中开启。";
+"Enable Type Text in Panel settings to use its shortcut." = "在“面板”设置中启用模拟输入后，即可使用对应的快捷键。";
 "Restore default shortcuts…" = "恢复默认快捷键…";
 "Restore all default shortcuts?" = "要恢复所有默认快捷键吗？";
 "Restore defaults" = "恢复默认值";

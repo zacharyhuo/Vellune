@@ -1,5 +1,4 @@
 "Title" = "Erweitert";
-"TurnOff" = "Deaktivieren";
 "TurnOffDescription" = "Vorrübergehend alle neue Einträge ignorieren. Zum Beispiel während dem Kopieren von sensiblen Daten.\nDies kann über das Terminal aktiviert und deaktiviert werden mit.";
 "CopyDataComment" = "Daten kopieren";
 "TurnOffViaMenuIconDescription" = "Um Vellune zu deaktivieren, klicke auf das Menüleistensymbol und halte dabei ⌥ gedrückt.\nUm nur die nächste Kopie zu ignorieren, klicke und halte ⌥⇧ gedrückt.";

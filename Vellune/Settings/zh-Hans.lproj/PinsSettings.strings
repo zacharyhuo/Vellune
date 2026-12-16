@@ -5,4 +5,3 @@
 "ContentIsNotText" = "不可编辑的内容（图像或文件）";
 "ParagraphsTooLongToEdit" = "文本包含过长的段落，无法编辑。";
 "RichTextEditWarning" = "编辑后将移除原有格式。";
-"PinCustomizationDescription" = "双击固定项可编辑快捷键、标题或内容。";

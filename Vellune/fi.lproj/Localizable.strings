@@ -1,5 +1,3 @@
-"quit_tooltip" = "";
-"search_placeholder" = "";
 "clear_all" = "";
 "clear" = "";
 "clear_alert_confirm" = "";
@@ -8,8 +6,6 @@
 "clear_alert_comment" = "";
 "clear_tooltip" = "";
 "about" = "";
-"about_tooltip" = "";
-"clear_alert_message" = "";
 "clear_alert_cancel" = "";
 "clear_all_tooltip" = "";
 "status_item_accessibility_label" = "Vellune — leikepöydän historia";
@@ -22,4 +18,3 @@
 "history_item_selected_accessibility_value" = "Valittu, %d/%d";
 "history_item_image_accessibility_label_no_app" = "Kuva, %d×%d";
 "history_item_image_accessibility_generic" = "Kuva";
-"toolbar_remove_paste_stack_action" = "Pysäytä liittämispino";

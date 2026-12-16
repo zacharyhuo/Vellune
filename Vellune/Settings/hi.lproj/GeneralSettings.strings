@@ -2,15 +2,6 @@
 "LaunchAtLogin" = "";
 "CheckForUpdates" = "";
 "CheckNow" = "";
-"Open" = "";
-"OpenTooltip" = "";
-"Pin" = "";
-"PinTooltip" = "";
-"Delete" = "";
-"DeleteTooltip" = "";
-"ShowPreview" = "";
-"ShowPreviewTooltip" = "";
-"Behavior" = "";
 "PasteAutomatically" = "";
 "PasteWithoutFormatting" = "";
 "Modifiers" = "";

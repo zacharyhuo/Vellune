@@ -5,8 +5,6 @@
 "PinKey" = "Drücke {pinKey} zum Anheften.";
 "UnpinKey" = "Drücke {pinKey} zum Lösen.";
 "DeleteKey" = "Drücke {deleteKey} zum Löschen.";
-"OpenPreview" = "Drücke {previewKey}, um die Vorschau anzuzeigen.";
-"ClosePreview" = "Drücke {previewKey}, um die Vorschau auszublenden.";
 "Dimensions" = "Abmessungen:";
 "Size" = "Größe:";
 "CopyExtractedText" = "Extrahierten Text kopieren.";

@@ -36,29 +36,6 @@ enum PopupState {
 
 @Observable
 class Popup {
-  static let verticalSeparatorPadding = 6.0
-  static let horizontalSeparatorPadding = 6.0
-  static let verticalPadding: CGFloat = 5
-  static let horizontalPadding: CGFloat = 5
-  static let minimumPreviewHeight: CGFloat = 150
-
-  // Radius used for items inset by the padding. Ensures they visually have the same curvature
-  // as the menu.
-  static let cornerRadius: CGFloat = 7
-  static let itemHeight: CGFloat = 24
-
-  var needsResize = false
-  var height: CGFloat = 0
-  var headerHeight: CGFloat = 0
-  var extraTopHeight: CGFloat = 0
-  var extraBottomHeight: CGFloat = 0
-  var footerHeight: CGFloat = 0
-
-  var minimumHeight: CGFloat {
-    // Reserve space for 3 items
-    return suitableHeight(for: 3 * Popup.itemHeight)
-  }
-
   private var eventsMonitor: Any?
 
   private var state: PopupState = .toggle
@@ -88,10 +65,6 @@ class Popup {
     self.eventsMonitor = nil
   }
 
-  func open(height: CGFloat, at popupPosition: PopupPosition = Defaults[.popupPosition]) {
-    AppState.shared.appDelegate?.panel.open(height: height, at: popupPosition)
-  }
-
   func reset() {
     state = .toggle
     KeyboardShortcuts.enable(.popup)
@@ -114,31 +87,6 @@ class Popup {
     AppState.shared.appDelegate?.panel.isPresented != true
   }
 
-  func preferredHeight(for newHeight: CGFloat) -> CGFloat {
-    var height = newHeight
-
-    var minHeight = self.minimumHeight
-    // If the preview is non-empty make sure the window accommodates for it to be visible.
-    if AppState.shared.preview.state.isOpen && AppState.shared.navigator.leadSelection != nil {
-      minHeight = max(minHeight, Self.minimumPreviewHeight)
-    }
-    minHeight = max(headerHeight + Self.verticalPadding, minHeight)
-
-    height = max(height, minHeight)
-    height = min(height, Defaults[.windowSize].height)
-    return height
-  }
-
-  private func suitableHeight(for historyListHeight: CGFloat) -> CGFloat {
-    return historyListHeight + headerHeight + extraTopHeight + extraBottomHeight + footerHeight
-  }
-
-  func resize(height: CGFloat) {
-    self.height = suitableHeight(for: height)
-    AppState.shared.appDelegate?.panel.verticallyResize(to: preferredHeight(for: self.height))
-    needsResize = false
-  }
-
   private func handleFirstKeyDown() {
     guard !AppState.shared.isEditingItem else { return }
 
@@ -146,7 +94,7 @@ class Popup {
       guard Storage.shared.canCapture, !HistoryAccess.shared.authenticating else { return }
       state = .opening
       KeyboardShortcuts.disable(.popup)  // Handle events via eventsMonitor. Re-enable on popup close
-      open(height: height)
+      AppState.shared.appDelegate?.panel.open()
       return
     }
 

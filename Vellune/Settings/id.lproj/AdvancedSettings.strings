@@ -1,5 +1,4 @@
 "Title" = "Lanjutan";
-"TurnOff" = "Matikan";
 "TurnOffDescription" = "Abaikan sementara semua salinan baru.\nAnda mungkin ingin menggunakan ini dan menonaktifkan aplikasi saat menyalin data sensitif.";
 "CopyDataComment" = "salin data";
 "TurnOffViaMenuIconDescription" = "Anda juga dapat mengeklik ikon menu sambil menekan ⌥.\nUntuk mengabaikan hanya salinan berikutnya, klik dengan menekan ⌥⇧.";

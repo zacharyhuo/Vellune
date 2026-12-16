@@ -5,8 +5,6 @@
 "NumberOfCopies" = "Kopijų skaičius:";
 "PinKey" = "Paspauskite {pinKey}, kad prisegtumėte.";
 "UnpinKey" = "Paspauskite {pinKey}, kad neprisegtumėte.";
-"OpenPreview" = "Paspauskite {previewKey}, kad parodytumėte peržiūrą.";
-"ClosePreview" = "Paspauskite {previewKey}, kad paslėptumėte peržiūrą.";
 "Dimensions" = "Matmenys:";
 "Size" = "Dydis:";
 "CopyExtractedText" = "Kopijuoti išgautą tekstą.";

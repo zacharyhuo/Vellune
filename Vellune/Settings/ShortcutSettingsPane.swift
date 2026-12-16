@@ -21,7 +21,7 @@ struct ShortcutSettingsPane: View {
       } header: {
         Text("When the panel is open")
       } footer: {
-        Text("Tab shortcuts apply to cards. Type Text must be enabled in Panel settings.")
+        Text("Enable Type Text in Panel settings to use its shortcut.")
       }
 
       Section {

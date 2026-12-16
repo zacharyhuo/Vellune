@@ -4,7 +4,5 @@
 "NumberOfCopies" = "";
 "FirstCopyTime" = "";
 "Application" = "";
-"OpenPreview" = "Paina {previewKey} näyttääksesi esikatselun.";
-"ClosePreview" = "Paina {previewKey} piilottaaksesi esikatselun.";
 "EditItem" = "Muokkaa kohdetta";
 "Size" = "Koko:";

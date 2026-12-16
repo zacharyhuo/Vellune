@@ -8,7 +8,7 @@ import Sauce
 import SwiftData
 
 @Observable
-class History: ItemsContainer { // swiftlint:disable:this type_body_length
+class History { // swiftlint:disable:this type_body_length
   static let shared = History()
   let logger = Logger(label: "io.github.zacharyhuo.Vellune")
 
@@ -66,8 +66,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
         } else {
           AppState.shared.navigator.highlightFirst()
         }
-
-        AppState.shared.popup.needsResize = true
       }
     }
   }
@@ -133,14 +131,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
         updateTitlesForSpecialSymbols()
       }
     }
-
-    Task {
-      for await _ in Defaults.updates(.imageMaxHeight, initial: false) {
-        for item in items {
-          item.cleanupImages()
-        }
-      }
-    }
   }
 
   @MainActor
@@ -158,10 +148,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     if filtering { updateSearchResults() }
     updateShortcuts()
     Retention.shared.rescheduleHistory()
-    // Ensure that panel size is proper *after* loading all items.
-    Task {
-      AppState.shared.popup.needsResize = true
-    }
   }
 
   /// The caller commits together with the triggering copy or load. Lowering
@@ -200,7 +186,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
       }
       logger.info("Merging duplicate history item")
       if let existingDecorator = firstStoredItem(where: { $0.item == existingHistoryItem }) {
-        cleanup(existingDecorator)
         allUnpinnedItems.removeAll { $0 == existingDecorator }
         if existingDecorator.isPinned {
           replacedPinnedItem = existingDecorator
@@ -239,7 +224,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     } else {
       updateSearchResults()
     }
-    AppState.shared.popup.needsResize = true
     Storage.shared.commitChanges()
     Retention.shared.rescheduleHistory()
     return itemDecorator
@@ -261,7 +245,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   @MainActor
   func clear() {
     withLogging("Clearing history") {
-      allUnpinnedItems.forEach(cleanup)
       allUnpinnedItems.removeAll()
       filteredUnpinnedItems.removeAll()
       sessionLog.removeValues { $0.pin == nil }
@@ -283,16 +266,11 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     Storage.shared.commitChanges()
     Clipboard.shared.clear()
     AppState.shared.popup.close(immediate: true)
-    Task {
-      AppState.shared.popup.needsResize = true
-    }
   }
 
   @MainActor
   func clearAll() {
     withLogging("Clearing all history") {
-      allPinnedItems.forEach(cleanup)
-      allUnpinnedItems.forEach(cleanup)
       allUnpinnedItems.removeAll()
       filteredPinnedItems.removeAll()
       filteredUnpinnedItems.removeAll()
@@ -320,16 +298,12 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     Storage.shared.commitChanges()
     Clipboard.shared.clear()
     AppState.shared.popup.close(immediate: true)
-    Task {
-      AppState.shared.popup.needsResize = true
-    }
   }
 
   @MainActor
   func delete(_ item: HistoryItemDecorator?) {
     guard let item else { return }
 
-    cleanup(item)
     withLogging("Removing history item") {
       deleteFromStorage(item.item)
       Storage.shared.context.processPendingChanges()
@@ -344,9 +318,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     Storage.shared.commitChanges()
 
     updateUnpinnedShortcuts()
-    Task {
-      AppState.shared.popup.needsResize = true
-    }
   }
 
   @MainActor
@@ -365,11 +336,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   @MainActor
   private func deleteContents(of item: HistoryItem) {
     item.contents.forEach(Storage.shared.context.delete)
-  }
-
-  @MainActor
-  private func cleanup(_ item: HistoryItemDecorator) {
-    item.cleanupImages()
   }
 
   @MainActor
@@ -521,7 +487,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     removeUnpinned(expired)
     Storage.shared.commitChanges()
     updateUnpinnedShortcuts()
-    AppState.shared.popup.needsResize = true
   }
 
   private func removeUnpinned(_ removed: [HistoryItemDecorator]) {
@@ -533,7 +498,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     filteredUnpinnedItems.removeAll { ids.contains($0.id) }
     if resetSelection { AppState.shared.navigator.highlightFirst() }
     for item in removed {
-      cleanup(item)
       deleteFromStorage(item.item)
     }
   }
@@ -574,7 +538,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   private func updateUnpinnedShortcuts() {
     var index = 1
     for item in unpinnedItems {
-      if index <= 9 && item.isVisible {
+      if index <= 9 {
         item.shortcuts = KeyShortcut.create(character: String(index))
         index += 1
       } else if !item.shortcuts.isEmpty {

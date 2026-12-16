@@ -1,5 +1,4 @@
 "Title" = "Pokročilé";
-"TurnOff" = "Vypnout";
 "TurnOffDescription" = "Dočasně ignorovat všechny nové kopie.\nPravděpodobně toto použiješ programově a zakážeš aplikaci při kopírování citlivých dat.";
 "CopyDataComment" = "kopírovat data";
 "TurnOffViaMenuIconDescription" = "Můžeš také kliknut na menu ikonu při stisknutí ⌥.\nPro ignorování následující kopie stiskni s ⌥⇧.";

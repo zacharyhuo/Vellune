@@ -5,22 +5,18 @@ import Observation
 import Sauce
 
 @Observable
-class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
+class HistoryItemDecorator: Identifiable, Hashable {
   private static let previewMaxParagraphSize = 10_000
 
   static func == (lhs: HistoryItemDecorator, rhs: HistoryItemDecorator) -> Bool {
     return lhs.id == rhs.id
   }
 
-  static var previewImageSize: NSSize { NSScreen.forPopup?.visibleFrame.size ?? NSSize(width: 2048, height: 1536) }
-  static var thumbnailImageSize: NSSize { NSSize(width: 340, height: Defaults[.imageMaxHeight]) }
-
   let id = UUID()
 
   var title: String = ""
   var attributedTitle: AttributedString?
 
-  var isVisible: Bool = true
   var selectionIndex: Int = -1
   var isSelected: Bool {
     return selectionIndex != -1
@@ -38,22 +34,14 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
     return ClipKind.classify(hasFiles: file, hasImage: image, text: title)
   }
 
-  var hasImage: Bool { item.image != nil }
+  var hasImage: Bool { kind == .image }
   var hasFileURLs: Bool { !item.fileURLs.isEmpty }
   var hasPlainText: Bool { item.text != nil }
   var hasRichText: Bool { item.rtfData != nil || item.htmlData != nil }
 
-  var previewImageGenerationTask: Task<(), Error>?
-  var thumbnailImageGenerationTask: Task<(), Error>?
-  var previewImage: NSImage?
+  var imageDetails: ClipboardImage.Details?
   private(set) var previewText = SizedString("")
-  var thumbnailImage: NSImage?
   var applicationImage: ApplicationImage
-
-  @ObservationIgnored
-  private(set) lazy var imageSize: String? = item.imageData.map {
-    ByteCountFormatter.string(fromByteCount: Int64($0.count), countStyle: .file)
-  }
 
   // 10k characters seems to be more than enough on large displays
   var text: String { previewText.string.shortened(to: 10_000) }
@@ -79,15 +67,16 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   // Describe the complete item independently of its potentially truncated visual content.
   var accessibilityLabel: String {
     var parts: [String] = []
-    if kind == .image, let image = item.image {
-      let size = image.pixelSize
+    if let size = imageDetails {
       parts.append(
         String(
           format: NSLocalizedString("history_item_image_accessibility_label_no_app", comment: ""),
-          Int(size.width),
-          Int(size.height)
+          size.width,
+          size.height
         )
       )
+    } else if hasImage {
+      parts.append(NSLocalizedString("history_item_image_accessibility_generic", comment: ""))
     } else {
       parts.append(title.shortened(to: 180))
     }
@@ -116,83 +105,6 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
     synchronizeItemPin()
     synchronizeItemTitle()
     synchronizeItemText()
-  }
-
-  @MainActor
-  func ensureThumbnailImage() {
-    guard item.image != nil else {
-      return
-    }
-    guard thumbnailImage == nil else {
-      return
-    }
-    guard thumbnailImageGenerationTask == nil else {
-      return
-    }
-    thumbnailImageGenerationTask = Task { [weak self] in
-      self?.generateThumbnailImage()
-    }
-  }
-
-  @MainActor
-  func ensurePreviewImage() {
-    guard item.image != nil else {
-      return
-    }
-    guard previewImage == nil else {
-      return
-    }
-    guard previewImageGenerationTask == nil else {
-      return
-    }
-    previewImageGenerationTask = Task { [weak self] in
-      self?.generatePreviewImage()
-    }
-  }
-
-  @MainActor
-  func asyncGetPreviewImage() async -> NSImage? {
-    if let image = previewImage {
-      return image
-    }
-    ensurePreviewImage()
-    _ = await previewImageGenerationTask?.result
-    return previewImage
-  }
-
-  @MainActor
-  func cleanupImages() {
-    thumbnailImageGenerationTask?.cancel()
-    previewImageGenerationTask?.cancel()
-    thumbnailImageGenerationTask = nil
-    previewImageGenerationTask = nil
-    thumbnailImage?.recache()
-    previewImage?.recache()
-    thumbnailImage = nil
-    previewImage = nil
-    item.clearDecodedImageCache()
-  }
-
-  @MainActor
-  private func generateThumbnailImage() {
-    guard let image = item.image else {
-      return
-    }
-    thumbnailImage = image.resized(to: HistoryItemDecorator.thumbnailImageSize)
-  }
-
-  @MainActor
-  private func generatePreviewImage() {
-    guard let image = item.image else {
-      return
-    }
-    previewImage = image.resized(to: HistoryItemDecorator.previewImageSize)
-  }
-
-  @MainActor
-  func sizeImages() {
-    generatePreviewImage()
-    generateThumbnailImage()
   }
 
   func highlight(_ query: String, _ ranges: [Range<String.Index>]) {
