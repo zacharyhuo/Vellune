@@ -217,7 +217,8 @@ struct SetupWizard: View {
   }
 
   static func makeWindow(onFinish: @escaping (SetupChoices) async throws -> Void) -> NSWindow {
-    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 424),
+    let bounds = NSRect(x: 0, y: 0, width: 480, height: 424)
+    let window = NSWindow(contentRect: bounds,
                           styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
     window.title = String(localized: "Set up Vellune")
     window.titleVisibility = .hidden
@@ -226,14 +227,13 @@ struct SetupWizard: View {
     window.isRestorable = false
     window.isReleasedWhenClosed = false
     window.setAccessibilityIdentifier("vellune-setup")
+    // Retain AppKit's content view. A root NSHostingView can resize the
+    // window during a step transition and repeatedly add the title bar height.
     let host = NSHostingView(rootView: SetupWizard(onFinish: onFinish))
+    host.frame = bounds
     host.sizingOptions = []
-    // The full-size content already leaves room for the traffic lights.
-    // Counting the title bar again makes AppKit grow the last step.
     host.safeAreaRegions = []
-    window.contentView = host
-    window.minSize = window.frame.size
-    window.maxSize = window.frame.size
+    window.contentView?.addSubview(host)
     window.center()
     return window
   }
