@@ -30,7 +30,10 @@ func openPreview() throws {
   command.executableURL = URL(fileURLWithPath: "/usr/bin/open")
   command.arguments = [url.path]
   try command.run()
-  command.waitUntilExit()
+  guard waitFor({ !command.isRunning }) else {
+    command.terminate()
+    fatalError("Launch Services did not finish opening the app")
+  }
   guard command.terminationStatus == 0 else { fatalError("Launch Services rejected the app") }
 }
 
