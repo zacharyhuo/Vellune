@@ -183,6 +183,7 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertFalse(field.exists)
     XCTAssertEqual(group.descendants(matching: .tab).count, 6, panel.debugDescription)
     let start = all.frame.minX
+    let nativeWidth = group.frame.width
     let controls = settings.frame
     let pinned = group.descendants(matching: .tab)["Pinned"]
     let clear = panel.descendants(matching: .any)["card-clear"].firstMatch
@@ -190,6 +191,7 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(start - button.frame.maxX, 10)
     let firstWidth = all.frame.width
     XCTAssertEqual((start + pinned.frame.maxX) / 2, panel.frame.midX, accuracy: 2)
+    XCTAssertEqual(pinned.frame.maxX - start, nativeWidth, accuracy: 3)
     app.typeKey("f", modifierFlags: .command)
     XCTAssertTrue(field.waitForExistence(timeout: 3), panel.debugDescription)
     app.typeText("moon")
@@ -217,6 +219,7 @@ final class CardPanelUITests: XCTestCase {
     let all = tabs.descendants(matching: .tab)["All"]
     let links = tabs.descendants(matching: .tab)["Links"]
     XCTAssertTrue(all.waitForExistence(timeout: 3), panel.debugDescription)
+    let initialFrame = tabs.frame
     let middle = CGVector(dx: 0.5, dy: 0.5)
     all.coordinate(withNormalizedOffset: middle).click(
       forDuration: 0.3, thenDragTo: links.coordinate(withNormalizedOffset: middle),
@@ -226,6 +229,8 @@ final class CardPanelUITests: XCTestCase {
       .waitForNonExistence(timeout: 3), panel.debugDescription)
     XCTAssertEqual(cards.count, 1)
     XCTAssertTrue(cards.firstMatch.label.contains("developer.apple.com"))
+    XCTAssertEqual(tabs.frame.width, initialFrame.width, accuracy: 1)
+    XCTAssertEqual(tabs.frame.midX, initialFrame.midX, accuracy: 1)
     capture("tab-drag")
     all.click()
     XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
@@ -272,6 +277,12 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(all.isHittable && pinned.isHittable, panel.debugDescription)
     XCTAssertGreaterThanOrEqual(all.frame.minX, panel.buttons["card-search-button"].frame.maxX)
     XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
+    let compactWidth = all.frame.width
+    app.typeKey("f", modifierFlags: .command)
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
+    app.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForNonExistence(timeout: 3))
+    XCTAssertEqual(all.frame.width, compactWidth, accuracy: 1)
     capture("tight-tabs")
     let viewport = panel.scrollViews.containing(.tabGroup, identifier: "card-categories").firstMatch
     XCTAssertLessThanOrEqual(pinned.frame.maxX, viewport.frame.maxX + 1, panel.debugDescription)
