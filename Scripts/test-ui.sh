@@ -12,7 +12,7 @@ xcodebuild "${common[@]}" -configuration Debug -parallel-testing-enabled NO \
   -only-testing:"$suite" \
   -resultBundlePath "$bundle" "${1:-test}" || status=$?
 if [[ -d "$bundle" && "${CI:-false}" == true &&
-      ( "$suite" == VelluneUITests/CardPanelUITests || "$suite" == VelluneUITests/SetupWizardUITests ) ]]; then
+      ( "$suite" == VelluneUITests/CardPanelUITests || "$suite" == VelluneUITests/SetupWizardUITests/testFirstLaunchOfPackagedApp ) ]]; then
   xcrun xcresulttool export attachments --path "$bundle" --output-path "$derived/Attachments"
   # Publish only deliberately named test fixtures. Ignore default XCTest
   # failure screenshots and recordings, which may contain unrelated windows.

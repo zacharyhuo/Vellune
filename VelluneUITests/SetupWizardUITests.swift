@@ -1,15 +1,68 @@
 import AppKit
 import XCTest
 
-/// The preview job unpacks a signed, unmodified Release build on a fresh Mac.
-/// Never launch an installed copy or write login items on a developer's Mac.
+/// Both flows require a disposable Mac. A local test run must never set up
+/// a developer's account or enable recording on their system pasteboard.
 @MainActor
 final class SetupWizardUITests: XCTestCase {
-  func testFirstLaunchOfPackagedApp() throws {
+  private func disposableDirectory(_ relativePath: String) throws -> URL {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    let url = root.appending(path: "dist/FirstLaunch/Vellune.app")
-    let marker = url.deletingLastPathComponent().appending(path: ".disposable-runner")
-    try XCTSkipUnless(FileManager.default.fileExists(atPath: marker.path), "Requires the disposable preview job")
+    let directory = root.appending(path: relativePath)
+    let marker = directory.appending(path: ".disposable-runner")
+    try XCTSkipUnless(FileManager.default.fileExists(atPath: marker.path), "Requires a disposable CI account")
+    return directory
+  }
+
+  private func isOn(_ toggle: XCUIElement) -> Bool {
+    XCTAssertTrue(toggle.waitForExistence(timeout: 4), toggle.debugDescription)
+    let value = toggle.value
+    if let number = value as? NSNumber { return number.boolValue }
+    if let string = value as? String, ["0", "1"].contains(string) { return string == "1" }
+    XCTFail("Missing switch value: \(toggle.debugDescription)")
+    return false
+  }
+
+  func testUseDefaults() throws {
+    _ = try disposableDirectory(".build-products")
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launch()
+    defer { app.terminate() }
+    let window = app.windows["vellune-setup"].firstMatch
+    XCTAssertTrue(window.waitForExistence(timeout: 10), app.debugDescription)
+    window.setupControl("title").click()
+    window.setupControl("shortcut").click()
+    app.typeKey("j", modifierFlags: [.command, .option, .shift])
+    window.setupControl("next").click()
+    window.choosePosition("Bottom")
+    app.typeKey(.return, modifierFlags: [])
+    window.setupControl("encryption").click()
+    window.setupControl("login").click()
+    XCTAssertTrue(isOn(window.setupControl("encryption")) && isOn(window.setupControl("login")))
+    app.typeKey(.escape, modifierFlags: [])
+    _ = window.setupControl("next")
+    window.setupControl("back").click()
+    window.setupControl("defaults").click()
+    XCTAssertTrue(window.waitForNonExistence(timeout: 8), app.debugDescription)
+    let panel = app.dialogs.firstMatch
+    XCTAssertTrue(panel.waitForExistence(timeout: 5))
+    XCTAssertEqual(panel.frame.height, 346, accuracy: 2)
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(panel.waitForExistence(timeout: 4))
+    panel.buttons["card-settings"].click()
+    let settings = app.children(matching: .any).matching(identifier: "vellune-settings").firstMatch
+    XCTAssertTrue(settings.waitForExistence(timeout: 5))
+    let controls = settings.descendants(matching: .any)
+    XCTAssertFalse(isOn(controls["launch-at-login"].firstMatch), settings.debugDescription)
+    controls["settings-privacy"].firstMatch.click()
+    XCTAssertFalse(isOn(controls["keychain-history"].firstMatch), settings.debugDescription)
+  }
+
+  func testFirstLaunchOfPackagedApp() throws {
+    let url = try disposableDirectory("dist/FirstLaunch").appending(path: "Vellune.app")
     XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
     continueAfterFailure = false
     let app = XCUIApplication(url: url)
@@ -22,86 +75,70 @@ final class SetupWizardUITests: XCTestCase {
       pasteboard.clearContents()
     }
 
-    func control(_ name: String) -> XCUIElement {
-      let element = window.descendants(matching: .any)["setup-" + name].firstMatch
-      XCTAssertTrue(element.waitForExistence(timeout: 5), app.debugDescription)
-      return element
-    }
-
     func capture(_ name: String) {
       let attachment = XCTAttachment(screenshot: window.screenshot())
       attachment.name = "Vellune-setup-" + name
       attachment.lifetime = .keepAlways
       add(attachment)
-    }
-
-    func choose(_ title: String) {
-      let position = window.descendants(matching: .any).matching(NSPredicate(
-        format: "label == %@ OR title == %@ OR identifier == %@", title, title, title
-      )).firstMatch
-      XCTAssertTrue(position.waitForExistence(timeout: 4), window.debugDescription)
-      position.click()
-    }
-
-    func isOn(_ name: String) -> Bool {
-      let value = control(name).value
-      return (value as? NSNumber)?.boolValue ?? (value as? String == "1")
+      XCTAssertEqual(window.frame.size, CGSize(width: 480, height: 424))
     }
 
     // Returning to a previous step preserves the draft. Exiting abandons it.
-    app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN", "-AppleInterfaceStyle", "Dark"]
+    app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                           "-NSAppearanceName", "NSAppearanceNameDarkAqua"]
     app.launch()
     XCTAssertTrue(window.waitForExistence(timeout: 10), app.debugDescription)
-    let size = window.frame.size
-    XCTAssertLessThanOrEqual(size.width, 540)
-    XCTAssertLessThanOrEqual(size.height, 520)
     XCTAssertFalse(panel.exists)
+    XCTAssertEqual(window.setupControl("title").label, "欢迎使用 Vellune", window.debugDescription)
+    window.setupControl("title").click()
+    XCTAssertEqual(window.setupControl("next").label, "下一步")
     capture("shortcut-zh")
-    XCTAssertEqual(control("title").label, "欢迎使用 Vellune", window.debugDescription)
-    XCTAssertEqual(control("next").label, "下一步")
     app.typeKey("c", modifierFlags: [.command, .shift])
     XCTAssertTrue(window.exists && !panel.exists)
-    control("next").click()
-    choose("底部")
+    window.setupControl("next").click()
+    window.choosePosition("底部")
+    let chineseNext = window.setupControl("next")
     capture("position-zh")
-    control("next").click()
-    control("encryption").click()
-    control("login").click()
+    chineseNext.click()
+    window.setupControl("encryption").click()
+    window.setupControl("login").click()
+    XCTAssertTrue(isOn(window.setupControl("encryption")) && isOn(window.setupControl("login")), window.debugDescription)
     capture("privacy-zh")
-    XCTAssertTrue(isOn("encryption") && isOn("login"), window.debugDescription)
-    control("back").click()
-    control("back").click()
-    _ = control("shortcut")
-    control("next").click()
-    control("next").click()
-    XCTAssertTrue(isOn("encryption") && isOn("login"))
-    XCTAssertEqual(window.frame.size, size)
+    window.setupControl("back").click()
+    window.setupControl("back").click()
+    _ = window.setupControl("shortcut")
+    window.setupControl("next").click()
+    window.setupControl("next").click()
+    XCTAssertTrue(isOn(window.setupControl("encryption")) && isOn(window.setupControl("login")))
+    XCTAssertEqual(window.frame.size, CGSize(width: 480, height: 424))
     window.buttons[XCUIIdentifierCloseWindow].click()
     XCTAssertTrue(app.wait(for: .notRunning, timeout: 6))
 
     app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
     XCTAssertTrue(window.waitForExistence(timeout: 10), app.debugDescription)
-    let recorder = control("shortcut")
+    XCTAssertEqual(window.setupControl("title").label, "Welcome to Vellune", window.debugDescription)
+    window.setupControl("title").click()
+    let recorder = window.setupControl("shortcut")
     capture("shortcut")
-    XCTAssertEqual(control("title").label, "Welcome to Vellune", window.debugDescription)
     recorder.click()
     app.typeKey("j", modifierFlags: [.command, .option, .shift])
-    control("next").click()
-    choose("Top")
+    window.setupControl("next").click()
+    window.choosePosition("Top")
+    let englishNext = window.setupControl("next")
     capture("position")
-    control("next").click()
-    XCTAssertFalse(isOn("encryption") || isOn("login"), window.debugDescription)
-    control("encryption").click()
-    XCTAssertTrue(isOn("encryption"))
+    englishNext.click()
+    XCTAssertFalse(isOn(window.setupControl("encryption")) || isOn(window.setupControl("login")), window.debugDescription)
+    window.setupControl("encryption").click()
+    XCTAssertTrue(isOn(window.setupControl("encryption")))
     capture("privacy")
-    control("back").click()
-    control("next").click()
-    XCTAssertTrue(isOn("encryption"))
+    window.setupControl("back").click()
+    window.setupControl("next").click()
+    XCTAssertTrue(isOn(window.setupControl("encryption")))
     let before = "Copied before finishing setup"
     pasteboard.clearContents()
     XCTAssertTrue(pasteboard.setString(before, forType: .string))
-    control("finish").click()
+    window.setupControl("finish").click()
     XCTAssertTrue(window.waitForNonExistence(timeout: 12), app.debugDescription)
     XCTAssertTrue(panel.waitForExistence(timeout: 6), app.debugDescription)
     let cards = panel.descendants(matching: .any).matching(identifier: "history-card")
@@ -117,5 +154,21 @@ final class SetupWizardUITests: XCTestCase {
     XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 5), panel.debugDescription)
     XCTAssertEqual(cards.count, 1)
     XCTAssertTrue(cards.firstMatch.label.contains("First copy after setup"))
+  }
+}
+
+private extension XCUIElement {
+  func setupControl(_ name: String) -> XCUIElement {
+    let element = descendants(matching: .any)["setup-" + name].firstMatch
+    XCTAssertTrue(element.waitForExistence(timeout: 5), debugDescription)
+    return element
+  }
+
+  func choosePosition(_ title: String) {
+    let position = descendants(matching: .any).matching(NSPredicate(
+      format: "label == %@ OR title == %@ OR identifier == %@", title, title, title
+    )).firstMatch
+    XCTAssertTrue(position.waitForExistence(timeout: 4), debugDescription)
+    position.click()
   }
 }

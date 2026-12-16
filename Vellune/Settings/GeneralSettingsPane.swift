@@ -19,6 +19,7 @@ struct GeneralSettingsPane: View {
         LaunchAtLogin.Toggle {
           Text("LaunchAtLogin", tableName: "GeneralSettings")
         }
+        .accessibilityIdentifier("launch-at-login")
         Picker(selection: $searchMode) {
           ForEach(Search.Mode.allCases) { mode in Text(mode.description) }
         } label: {

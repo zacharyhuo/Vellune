@@ -17,7 +17,9 @@
 | `UI_SUITE=VelluneUITests/ClipboardUITests Scripts/test-ui.sh` | 单独测试真实剪贴板读写、菜单栏、快捷键、图片文字识别和固定项拖拽等 |
 | `Scripts/package.sh` | 构建 arm64 Release，检查签名、权限和许可，生成 ZIP 和 SHA-256 文件 |
 
-[GitHub Actions](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml) 在独立的 macOS 会话中分别运行卡片界面与设置测试、真实剪贴板测试。自动上传的截图仅来自专门命名的虚构样本，不包含 XCTest 自动记录的失败画面。原生存储测试会临时创建不同的存储标识，并在完成后清理。
+[GitHub Actions](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml) 在独立的 macOS 会话中分别运行卡片界面与设置测试、真实剪贴板测试。自动上传的卡片截图只包含专门命名的虚构样本。向导和卡片的截图都不包含 XCTest 自动记录的失败画面。原生存储测试会临时创建不同的存储标识，并在完成后清理。
+
+在临时测试账户中，XCUITest 会修改快捷键、位置、加密与登录时启动，再退回第一步点「使用默认设置」。测试检查快捷键能否恢复为 ⇧⌘C、面板是否居中，并进入「通用」和「隐私」核对两个开关。普通本机测试跳过首次设置用例。
 
 分支推送后，CI 在全新的 macOS 27 环境下载 ZIP 并复核校验和与签名。XCUITest 直接启动打包应用，在中文向导中前进、后退、中途退出，再用英文界面完成自定义快捷键、顶部位置和加密设置。该测试仅截取向导窗口，并验证设置前的复制不会被记录，完成后的复制能正常收录。最后由 Launch Services 在不带测试参数的情况下重新打开应用，检查原生架构、保存的面板位置、收起面板和正常退出。
 

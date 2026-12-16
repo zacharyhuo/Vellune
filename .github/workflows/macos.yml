@@ -33,6 +33,13 @@ jobs:
         run: Scripts/test-macos.sh build
       - name: Native tests
         run: Scripts/test-macos.sh test
+      - name: Check first launch with default settings
+        env:
+          UI_SUITE: VelluneUITests/SetupWizardUITests/testUseDefaults
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          touch .build-products/.disposable-runner
+          Scripts/test-ui.sh test-without-building
       - name: Exercise the card panel
         if: "!cancelled() && steps.build.outcome == 'success'"
         run: Scripts/test-ui.sh test-without-building
@@ -114,7 +121,7 @@ jobs:
           touch FirstLaunch/.disposable-runner
       - name: Complete first launch in the packaged app
         env:
-          UI_SUITE: VelluneUITests/SetupWizardUITests
+          UI_SUITE: VelluneUITests/SetupWizardUITests/testFirstLaunchOfPackagedApp
         run: |
           Scripts/test-ui.sh
           test -s .build-products/Screenshots/Vellune-setup-privacy.png
