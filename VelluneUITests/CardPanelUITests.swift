@@ -66,6 +66,12 @@ final class CardPanelUITests: XCTestCase {
 
   func testCardRowKeepsItsMarginsAtBothScrollLimits() throws {
     try launch("center")
+    for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: []) }
+    let fourth = cards.matching(NSPredicate(format: "label CONTAINS %@", "crescent")).firstMatch
+    XCTAssertTrue(fourth.isSelected, panel.debugDescription)
+    XCTAssertEqual(panel.frame.maxX - fourth.frame.maxX, 14, accuracy: 1)
+    capture("row-aligned")
+
     app.typeKey(.rightArrow, modifierFlags: .command)
     let last = cards.matching(NSPredicate(format: "label BEGINSWITH %@", "Image, ")).firstMatch
     XCTAssertTrue(last.waitForExistence(timeout: 4), panel.debugDescription)

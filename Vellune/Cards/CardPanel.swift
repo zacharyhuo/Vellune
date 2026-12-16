@@ -64,7 +64,8 @@ struct CardPanel: View {
   }
 
   @ViewBuilder private var history: some View {
-    if state.history.items.isEmpty {
+    let items = state.history.items
+    if items.isEmpty {
       ContentUnavailableView {
         Label(query.isEmpty && state.history.category == .all ? "Your clipboard is empty" : "No matching items",
               systemImage: query.isEmpty ? "clipboard" : "magnifyingglass")
@@ -79,8 +80,8 @@ struct CardPanel: View {
         ScrollViewReader { proxy in
           ScrollView(.horizontal) {
             let width = min(max(bounds.size.height * 1.07, 220), 340)
-            LazyHStack(spacing: 12) {
-              ForEach(state.history.items) { item in
+            LazyHStack(spacing: CardRowGeometry.spacing) {
+              ForEach(items) { item in
                 HistoryCard(item: item) { edit(item) }
                   .frame(width: width, height: max(110, bounds.size.height - 10))
                   .modifier(PinReordering(item: item, width: width))
@@ -91,7 +92,7 @@ struct CardPanel: View {
           .scrollIndicators(.never)
           .scrollContentBackground(.hidden)
           .accessibilityIdentifier("card-history")
-          .modifier(CardRowEdges())
+          .modifier(CardRowEdges(count: items.count))
           .padding(.horizontal, 14)
           .onChange(of: bounds.size) {
             // Opening the inspector takes space from the strip. Keep the
@@ -138,22 +139,23 @@ struct CardPanel: View {
 }
 
 private struct CardRowEdges: ViewModifier {
-  @State private var fade = CardRowFade()
+  let count: Int
+  @State private var edges = CardRowGeometry()
 
   func body(content: Content) -> some View {
     content
-      .onScrollGeometryChange(for: CardRowFade.self) { geometry in
-        CardRowFade(visible: geometry.visibleRect, contentWidth: geometry.contentSize.width)
+      .onScrollGeometryChange(for: CardRowGeometry.self) { geometry in
+        CardRowGeometry(visible: geometry.visibleRect, contentWidth: geometry.contentSize.width, cardCount: count)
       } action: { _, newValue in
-        fade = newValue
+        edges = newValue
       }
       .mask {
         HStack(spacing: 0) {
           LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-            .frame(width: fade.leading)
+            .frame(width: edges.leadingFade)
           Color.black
           LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-            .frame(width: fade.trailing)
+            .frame(width: edges.trailingFade)
         }
       }
   }
