@@ -15,7 +15,7 @@ Press **⇧⌘C** to open your history. Click the magnifying glass or press **�
 
 Choose a shortcut, preview where the panel opens, then decide whether to encrypt history and launch at login. Use **Back** and **Next** to review your choices. **Finish** opens the panel and starts recording new copies. **Use Defaults** keeps ⇧⌘C and the centered panel, with encryption and launch at login off.
 
-Closing the window quits without applying your choices. Setup resumes on the next launch. If you already use Vellune, your existing history and settings stay in place.
+Closing the window quits without applying your choices. The next launch takes you back to the first step. If you already use Vellune, your existing history and settings stay in place. [View the three setup screens](docs/interface.md#first-launch--首次设置)
 
 ## Make it yours
 

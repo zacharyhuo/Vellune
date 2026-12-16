@@ -4,6 +4,18 @@ These screenshots show sample clipboard entries during UI tests on macOS 27. The
 
 以下截图来自 macOS 27 上的界面测试，内容均为示例。测试环境开启了「降低透明度」。要查看玻璃效果，请在「面板」中开启液态玻璃，并在 macOS 辅助功能设置中关闭「降低透明度」。
 
+## First launch · 首次设置
+
+Use **Next** and **Back** to review your choices. When you’re done recording a shortcut, press **Return** to advance or **Esc** to go back. The preview follows the selected position. On the last screen, encryption and launch at login work independently. The screenshots show two example configurations.
+
+用「下一步」和「上一步」查看或修改选择。录完快捷键后，也可以按回车前进，按 Esc 返回。切换位置时，上方的预览会随之移动。最后一步可以分别开启加密和登录时启动。下图展示了两种示例配置。
+
+| 1 · Shortcut | 2 · Position | 3 · Privacy and startup |
+| --- | --- | --- |
+| ![Record a shortcut](../Artwork/Setup/shortcut.png) | ![Preview the top position](../Artwork/Setup/position.png) | ![Encrypt history without launching at login](../Artwork/Setup/privacy.png) |
+| 1 · 唤出快捷键 | 2 · 面板位置 | 3 · 隐私与启动 |
+| ![录入显示或隐藏面板的快捷键](../Artwork/Setup/shortcut-zh.png) | ![预览底部位置](../Artwork/Setup/position-zh.png) | ![同时选中加密和登录时启动](../Artwork/Setup/privacy-zh.png) |
+
 ## History · 剪贴板历史
 
 Press **⇧⌘C** to open the panel. Cards appear in one horizontal row. Choose the center, top or bottom of the screen in **Settings → Panel**. Drag a window edge to resize. The centered panel remembers its own size. Top and bottom share a size.
