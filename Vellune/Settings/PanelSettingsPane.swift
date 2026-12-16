@@ -90,7 +90,7 @@ struct PanelSettingsPane: View {
       }
     }
     .formStyle(.grouped)
-    .frame(width: 600, height: 550)
+    .frame(width: 600, height: 514)
     .sheet(isPresented: $managingTabs) { TabSettingsView() }
     .onChange(of: useCards) {
       AppState.shared.popup.close(immediate: true)

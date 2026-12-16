@@ -84,7 +84,11 @@ struct CardHeader: View {
           .disableAutocorrection(true)
           .focused($searchFocused)
           .accessibilityIdentifier("card-search-field")
-          .onAppear { searchFocused = true }
+          .task {
+            // The field joins the AppKit responder chain after it is mounted.
+            await Task.yield()
+            if !Task.isCancelled, state.searchExpanded { searchFocused = true }
+          }
           .transition(.opacity)
         if !query.isEmpty {
           Button {
@@ -102,7 +106,7 @@ struct CardHeader: View {
     // Leave room for at least one tab even at the minimum panel width.
     .frame(width: expanded ? min(212, max(94, width - 266)) : 32, height: 32, alignment: .leading)
     .background(.background.opacity(0.78), in: Capsule())
-    .overlay { Capsule().strokeBorder(.primary.opacity(0.10)) }
+    .overlay { Capsule().strokeBorder(.primary.opacity(0.10)).allowsHitTesting(false) }
     .clipShape(Capsule())
     .excludeFromWindowMovableByBackground()
   }

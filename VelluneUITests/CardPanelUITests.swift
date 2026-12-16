@@ -108,7 +108,7 @@ final class CardPanelUITests: XCTestCase {
     try launch("center", extra: ["solid-cards", "compact-cards"])
     capture("compact")
     app.buttons["card-search-button"].click()
-    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3), app.debugDescription)
     capture("compact-search")
     app.typeText("crescent")
     let predicate = NSPredicate(format: "label CONTAINS %@", "crescent")
@@ -140,6 +140,9 @@ final class CardPanelUITests: XCTestCase {
     app.typeKey("f", modifierFlags: .command)
     XCTAssertTrue(field.waitForExistence(timeout: 3), panel.debugDescription)
     app.typeText("moon")
+    let unrelated = cards.matching(NSPredicate(format: "label CONTAINS %@", "#248B81")).firstMatch
+    XCTAssertTrue(unrelated.waitForNonExistence(timeout: 4), panel.debugDescription)
+    XCTAssertEqual(field.value as? String, "moon", panel.debugDescription)
     XCTAssertEqual(all.frame.minX, start, accuracy: 2)
     XCTAssertEqual(all.frame.width, firstWidth, accuracy: 1)
     XCTAssertLessThan(pinned.frame.maxX, clear.frame.minX)
@@ -248,7 +251,7 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(save.isEnabled)
     capture("edit-tab", element: window)
     save.click()
-    XCTAssertTrue(app.staticTexts["Dev"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
+    XCTAssertTrue(app.checkBoxes["Dev"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
     capture("settings-tabs", element: window)
     app.buttons["finish-tabs"].firstMatch.click()
     app.typeKey("w", modifierFlags: [.command])
@@ -321,6 +324,23 @@ final class CardPanelUITests: XCTestCase {
     let running = window.descendants(matching: .any)["ignore-running-app"].firstMatch
     XCTAssertTrue(running.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-ignore", element: window)
+  }
+
+  func testHiddenMenuIconKeepsTheGlobalShortcutAvailable() throws {
+    try launch("center")
+    let status = app.statusItems["vellune-status"].firstMatch
+    XCTAssertTrue(status.waitForExistence(timeout: 3))
+    let window = openSettings()
+    selectPane("Appearance")
+    let toggle = window.checkBoxes["Show menu icon"].firstMatch
+    XCTAssertTrue(toggle.waitForExistence(timeout: 4), window.debugDescription)
+    toggle.click()
+    XCTAssertTrue(status.waitForNonExistence(timeout: 4), app.debugDescription)
+    app.typeKey("w", modifierFlags: .command)
+    XCTAssertTrue(window.waitForNonExistence(timeout: 4))
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 4), app.debugDescription)
+    XCTAssertFalse(status.exists)
   }
 
   func testIgnoreSourceFromACard() throws {

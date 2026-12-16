@@ -87,6 +87,22 @@ extension SharedStateTests {
       #expect(pasteboard.string(forType: .string) == "keep")
     }
 
+    @Test func shortcutConflictsDoNotDisplaceSearchPinsOrNumberedItems() throws {
+      defer { cleanUp() }
+      let shortcuts = PanelShortcuts()
+      let search = try #require(shortcuts.bindings[.search])
+      #expect(shortcuts.validate(search, for: .search) == .allow)
+      #expect(shortcuts.validate(search, for: .clearHistory) != .allow)
+      #expect(shortcuts.validate(.init(.one, modifiers: [.command]), for: .pauseRecording) != .allow)
+      #expect(shortcuts.validate(.init(.nine, modifiers: [.option]), for: .settings) != .allow)
+      #expect(shortcuts.validate(.init(.escape), for: .clearHistoryAll) != .allow)
+      let pin = add("Pinned note")
+      history.updatePin(pin.item, to: "b")
+      #expect(pin.item.pin == "b")
+      #expect(shortcuts.validate(.init(.b, modifiers: [.command]), for: .search) != .allow)
+      #expect(shortcuts.validate(.init(.b, modifiers: [.command, .option]), for: .search) == .allow)
+    }
+
     @Test func shortcutsFollowCategoriesAndNewCopies() {
       defer { cleanUp() }
       let first = add("https://example.org")

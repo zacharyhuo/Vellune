@@ -48,7 +48,7 @@ struct ContentView: View {
       searchFocused = !isEditingItem && (!useCards || appState.searchExpanded)
     }
     .onChange(of: appState.searchExpanded) {
-      searchFocused = appState.searchExpanded || !useCards
+      if !useCards || !appState.searchExpanded { searchFocused = !useCards }
     }
     // FloatingPanel is not a scene, so let's implement custom scenePhase..
     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
