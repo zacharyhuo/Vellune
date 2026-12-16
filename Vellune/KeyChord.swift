@@ -31,6 +31,13 @@ enum KeyChord: CaseIterable {
       return
     }
 
+    // Keypad Enter can arrive as the AppKit Enter character without a
+    // layout mapping (for instance on a keyboard without a number pad).
+    if event.charactersIgnoringModifiers == "\u{3}" {
+      self = .selectCurrentItem
+      return
+    }
+
     let modifierFlags = event.modifierFlags
       .intersection(.deviceIndependentFlagsMask)
       .subtracting([.capsLock, .numericPad, .function])
