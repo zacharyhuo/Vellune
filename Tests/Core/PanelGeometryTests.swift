@@ -104,3 +104,24 @@ func panelFitsDisplay(_ position: PanelPlacement) {
   let ample = TabStripGeometry(labels: [20, 80, 34], viewport: 500, center: 200)
   #expect(ample.offset(for: 2, in: 500) == 0)
 }
+
+@Test func shortLabelsRespectTheSystemTabMinimumBeforeScrolling() {
+  let labels: [CGFloat] = [16, 25, 31, 43, 27, 43]
+  let narrow = TabStripGeometry(labels: labels, viewport: 344, center: 217, minimumSegmentWidth: 42)
+  #expect(narrow.widths[0] == 42)
+  #expect(narrow.widths[1] == 42)
+  #expect(narrow.leading + narrow.widths.reduce(0, +) == 344)
+  #expect(narrow.offset(for: 5, in: 344) == 0)
+
+  let centered = TabStripGeometry(labels: labels, viewport: 330, center: 165, minimumSegmentWidth: 42)
+  #expect(centered.widths.allSatisfy { $0 >= 42 })
+  #expect(abs(centered.widths.reduce(0, +) - 330) < 0.001)
+  #expect(centered.leading < 0.001)
+
+  let short = Array(repeating: CGFloat(8), count: 12)
+  let fit = TabStripGeometry(labels: short, viewport: 504, center: 252, minimumSegmentWidth: 42)
+  #expect(fit.widths == Array(repeating: 42, count: 12))
+  #expect(fit.offset(for: 11, in: 504) == 0)
+  let overflow = TabStripGeometry(labels: short, viewport: 503, center: 251, minimumSegmentWidth: 42)
+  #expect(overflow.offset(for: 11, in: 503) == 1)
+}

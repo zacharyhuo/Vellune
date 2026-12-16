@@ -122,7 +122,8 @@ struct CardHeader: View {
       let strip = TabStripGeometry(
         labels: labels.map(CategoryPicker.measure),
         viewport: available,
-        center: width / 2 - viewport.frame(in: .named("card-header")).minX
+        center: width / 2 - viewport.frame(in: .named("card-header")).minX,
+        minimumSegmentWidth: CategoryPicker.minimumTabWidth
       )
       ScrollView(.horizontal) {
         CategoryPicker(labels: labels, widths: strip.widths, selected: selected) { index in

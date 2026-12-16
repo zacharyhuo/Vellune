@@ -8,6 +8,8 @@ struct CategoryPicker: NSViewRepresentable {
   let selected: Int
   let select: (Int) -> Void
 
+  // The extra-large capsule keeps a minimum hit target even for short titles.
+  static let minimumTabWidth: CGFloat = 42
   private static let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
 
   static func measure(_ label: String) -> CGFloat {

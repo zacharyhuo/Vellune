@@ -53,15 +53,20 @@ nonisolated struct TabStripGeometry {
   let widths: [CGFloat]
   let contentWidth: CGFloat
 
-  init(labels: [CGFloat], viewport: CGFloat, center: CGFloat) {
+  init(labels: [CGFloat], viewport: CGFloat, center: CGFloat, minimumSegmentWidth: CGFloat = 0) {
     let count = CGFloat(labels.count)
-    let separators = max(0, count - 1) * Self.spacing
-    let span = labels.reduce(0, +) + separators
+    let gap = Self.spacing * max(0, count - 1) / max(1, count)
+    // AppKit enforces its own minimum even on a one-character tab. Only
+    // distribute the space that each segment can actually give up.
+    let minimum = labels.map { max(minimumSegmentWidth, $0 + gap + 14) }
+    let ideal = labels.map { max(minimumSegmentWidth, $0 + gap + 26) }
+    let compact = minimum.reduce(0, +)
+    let flexible = ideal.reduce(0, +) - compact
     let centeredWidth = 2 * min(center, viewport - center)
-    inset = min(13, max(7, (centeredWidth - span) / max(1, 2 * count)))
-    let padding = 2 * inset + separators / max(1, count)
-    widths = labels.map { $0 + padding }
-    let row = span + 2 * inset * count
+    let fraction = flexible > 0 ? min(1, max(0, (centeredWidth - compact) / flexible)) : 0
+    inset = 7 + 6 * fraction
+    widths = zip(minimum, ideal).map { $0 + ($1 - $0) * fraction }
+    let row = compact + flexible * fraction
     leading = max(0, min(center - row / 2, viewport - row))
     contentWidth = max(viewport, row)
   }
