@@ -23,6 +23,7 @@ struct CategoryPicker: NSViewRepresentable {
     picker.controlSize = .extraLarge
     picker.borderShape = .capsule
     picker.segmentDistribution = .fill
+    picker.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     picker.font = Self.font
     picker.setAccessibilityLabel(String(localized: "Category"))
     picker.setAccessibilityIdentifier("card-categories")
@@ -38,25 +39,26 @@ struct CategoryPicker: NSViewRepresentable {
         picker.setToolTip(labels[index], forSegment: index)
       }
     }
-    picker.fit(widths)
     if picker.selectedSegment != selected { picker.selectedSegment = selected }
+    picker.fit(widths)
   }
 
   final class Control: NSSegmentedControl {
     var select: ((Int) -> Void)?
     private var fittedWidths: [CGFloat] = []
+    private var tabInset: CGFloat = 0
 
     func fit(_ widths: [CGFloat]) {
       guard !widths.isEmpty, fittedWidths != widths else { return }
+      // AppKit adds insets outside the specified widths. Measure once per
+      // configuration, before the control has been fitted to the viewport.
+      if widths.count != fittedWidths.count {
+        for i in widths.indices { setWidth(widths[i], forSegment: i) }
+        let extra = intrinsicContentSize.width - widths.reduce(0, +)
+        tabInset = max(0, extra / CGFloat(widths.count))
+      }
+      for i in widths.indices { setWidth(max(1, widths[i] - tabInset), forSegment: i) }
       fittedWidths = widths
-      for i in widths.indices { setWidth(widths[i], forSegment: i) }
-
-      // The tab control adds its own insets outside the segment widths.
-      // Measure that space so the last segment fits inside the scroll view.
-      let extra = intrinsicContentSize.width - widths.reduce(0, +)
-      guard extra > 0 else { return }
-      let adjustment = extra / CGFloat(widths.count)
-      for i in widths.indices { setWidth(max(1, widths[i] - adjustment), forSegment: i) }
     }
 
     @objc func choose() {
