@@ -10,6 +10,10 @@ Press **⇧⌘C** to open the panel. Cards appear in one horizontal row. Choose 
 
 按 **⇧⌘C** 打开面板。卡片横向排列，在「设置 → 面板」中选择中央、顶部或底部。拖动窗口边缘可以调整尺寸。中央面板单独记住尺寸，顶部和底部共用一套尺寸。
 
+[Scroll horizontally](../Artwork/Panels/row-middle.png) to browse. Cards fade as they pass the edge of the row. With search closed, press **⌘←** or **⌘→** to jump to the first or [last card](../Artwork/Panels/row-end.png). Color cards show the copied code above the swatch.
+
+[横向滚动](../Artwork/Panels/row-middle.png)时，卡片会在两侧留白前逐渐淡出。收起搜索框后，按 **⌘←** 或 **⌘→** 跳到第一张或[最后一张](../Artwork/Panels/row-end.png)。颜色卡片在色块上方显示复制的色值。
+
 ![Centered panel with text, color and link cards](../Artwork/Panels/center.png)
 
 ![简体中文深色界面](../Artwork/Panels/dark-zh.png)
