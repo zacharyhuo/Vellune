@@ -77,12 +77,20 @@ final class SetupWizardUITests: XCTestCase {
       XCUIDevice.shared.appearance = originalAppearance
     }
 
-    func capture(_ name: String) {
+    func checkCentering(above button: String) {
+      let content = window.setupControl("content").frame
+      let navigation = window.setupControl(button).frame
+      XCTAssertLessThan(content.maxY, navigation.minY)
+      XCTAssertEqual(content.midY, (window.frame.minY + navigation.minY) / 2, accuracy: 2)
+    }
+
+    func capture(_ name: String, above button: String = "next") {
       let attachment = XCTAttachment(screenshot: window.screenshot())
       attachment.name = "Vellune-setup-" + name
       attachment.lifetime = .keepAlways
       add(attachment)
       XCTAssertEqual(window.frame.size, CGSize(width: 480, height: 424))
+      checkCentering(above: button)
     }
 
     // Returning to a previous step preserves the draft. Exiting abandons it.
@@ -105,7 +113,7 @@ final class SetupWizardUITests: XCTestCase {
     window.setupControl("encryption").click()
     window.setupControl("login").click()
     XCTAssertTrue(isOn(window.setupControl("encryption")) && isOn(window.setupControl("login")), window.debugDescription)
-    capture("privacy-zh")
+    capture("privacy-zh", above: "finish")
     window.setupControl("back").click()
     window.setupControl("back").click()
     _ = window.setupControl("shortcut")
@@ -126,6 +134,7 @@ final class SetupWizardUITests: XCTestCase {
     capture("shortcut")
     recorder.click()
     app.typeKey("j", modifierFlags: [.command, .option, .shift])
+    checkCentering(above: "next")
     window.setupControl("next").click()
     window.choosePosition("Top")
     let englishNext = window.setupControl("next")
@@ -134,7 +143,7 @@ final class SetupWizardUITests: XCTestCase {
     XCTAssertFalse(isOn(window.setupControl("encryption")) || isOn(window.setupControl("login")), window.debugDescription)
     window.setupControl("encryption").click()
     XCTAssertTrue(isOn(window.setupControl("encryption")))
-    capture("privacy")
+    capture("privacy", above: "finish")
     window.setupControl("back").click()
     window.setupControl("next").click()
     XCTAssertTrue(isOn(window.setupControl("encryption")))

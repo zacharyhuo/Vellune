@@ -59,16 +59,18 @@ struct SetupWizard: View {
           .padding(.top, 7)
         VStack(spacing: 0) { controls }
           .frame(maxWidth: 384)
-          .padding(.top, step == .privacy ? 22 : 36)
+          .padding(.top, 24)
       }
       .multilineTextAlignment(.center)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("setup-content")
       .id(step)
       .transition(.opacity)
-      Spacer(minLength: 12)
+      .frame(maxHeight: .infinity)
+
       navigation
     }
     .padding(.horizontal, 32)
-    .padding(.top, 32)
     .padding(.bottom, 24)
     .background {
       RadialGradient(colors: [Color.accentColor.opacity(0.14), .clear],
