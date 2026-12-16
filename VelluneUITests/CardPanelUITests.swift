@@ -642,10 +642,17 @@ final class CardPanelUITests: XCTestCase {
     try launch("center")
     let window = openSettings()
     selectPane("privacy")
-    let system = window.descendants(matching: .any)["clipboard-expiry"].firstMatch
-    XCTAssertTrue(system.waitForExistence(timeout: 4), window.debugDescription)
-    system.click()
-    app.menuItems["Custom…"].firstMatch.click()
+
+    func choose(_ title: String, in popup: XCUIElement) {
+      XCTAssertTrue(popup.wait(for: \.isHittable, toEqual: true, timeout: 4), window.debugDescription)
+      popup.click()
+      let item = app.menuItems[title].firstMatch
+      XCTAssertTrue(item.waitForExistence(timeout: 4), app.debugDescription)
+      item.click()
+    }
+
+    let system = window.popUpButtons["clipboard-expiry"].firstMatch
+    choose("Custom…", in: system)
     let seconds = app.textFields.firstMatch
     XCTAssertTrue(seconds.waitForExistence(timeout: 4), app.debugDescription)
     seconds.typeText("45")
@@ -654,9 +661,8 @@ final class CardPanelUITests: XCTestCase {
     seconds.typeKey(.return, modifierFlags: [])
     XCTAssertTrue(seconds.waitForNonExistence(timeout: 3))
     XCTAssertTrue(system.title == "45 seconds" || system.value as? String == "45 seconds", window.debugDescription)
-    let history = window.descendants(matching: .any)["history-expiry"].firstMatch
-    history.click()
-    app.menuItems["After 5 minutes"].firstMatch.click()
+    let history = window.popUpButtons["history-expiry"].firstMatch
+    choose("After 5 minutes", in: history)
     let remove = app.buttons["Apply and remove"].firstMatch
     XCTAssertTrue(remove.waitForExistence(timeout: 4), window.debugDescription)
     app.typeKey(.escape, modifierFlags: [])
