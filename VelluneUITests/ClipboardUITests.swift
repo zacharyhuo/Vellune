@@ -194,9 +194,10 @@ final class ClipboardUITests: XCTestCase {
     XCTAssertTrue(copyTextButton.waitForExistence(timeout: 3), "Side panel has no copy extracted text button")
     expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: copyTextButton)
     waitForExpectations(timeout: 15)
+    let before = pasteboard.changeCount
     copyTextButton.click()
-
-    assertPasteboardStringEquals("Lighthouse")
+    XCTAssertNotEqual(pasteboard.changeCount, before, app.debugDescription)
+    XCTAssertEqual(pasteboard.string(forType: .string), "Lighthouse", app.debugDescription)
     // A lazy strip can preserve the current image's position when OCR inserts a card to its left.
     app.typeKey(.leftArrow, modifierFlags: .command)
     XCTAssertTrue(items["Lighthouse"].waitForExistence(timeout: 4), app.debugDescription)

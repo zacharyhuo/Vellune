@@ -104,6 +104,24 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(link.isSelected, panel.debugDescription)
   }
 
+  func testInspectorFollowsDeliberateHoverAndKeyboardSelection() throws {
+    try launch("center")
+    app.typeKey(.space, modifierFlags: .control)
+    let close = app.buttons["card-close-preview"]
+    XCTAssertTrue(close.waitForExistence(timeout: 3))
+    let first = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    let second = cards.matching(NSPredicate(format: "label CONTAINS %@", "#248B81")).firstMatch
+    XCTAssertTrue(first.isSelected, panel.debugDescription)
+    second.hover()
+    expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: second)
+    waitForExpectations(timeout: 3)
+    app.typeKey(.leftArrow, modifierFlags: [])
+    XCTAssertTrue(first.isSelected, panel.debugDescription)
+    close.click()
+    XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(first.isSelected, panel.debugDescription)
+  }
+
   func testEditFromInspectorKeepsOriginalPayloadAndRestoresShortcuts() throws {
     try launch("center")
     app.typeKey(.space, modifierFlags: .control)
