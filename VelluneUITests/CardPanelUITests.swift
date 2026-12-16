@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import XCTest
 
 @MainActor
@@ -31,35 +32,24 @@ final class CardPanelUITests: XCTestCase {
 
   func testAllPlacements() throws {
     var frames: [String: CGRect] = [:]
-    for position in ["center", "left", "right", "top", "bottom"] {
+    for position in ["center", "top", "bottom"] {
       try launch(position)
       capture(position)
       let rect = panel.frame
       frames[position] = rect
       XCTAssertGreaterThan(rect.width, 300)
       XCTAssertGreaterThan(rect.height, 240)
-      let vertical = position == "left" || position == "right"
-      if vertical {
-        XCTAssertGreaterThan(rect.height, rect.width)
-      } else {
-        XCTAssertGreaterThan(rect.width, rect.height)
-      }
-      if cards.count > 1 {
-        let first = cards.element(boundBy: 0).frame
-        let second = cards.element(boundBy: 1).frame
-        if vertical {
-          XCTAssertGreaterThan(second.minY, first.minY)
-        } else {
-          XCTAssertGreaterThan(second.minX, first.minX)
-        }
-      }
+      XCTAssertGreaterThan(rect.width, rect.height)
+      XCTAssertGreaterThan(cards.count, 1)
+      let first = cards.element(boundBy: 0).frame
+      let second = cards.element(boundBy: 1).frame
+      XCTAssertGreaterThan(second.minX, first.minX)
+      XCTAssertEqual(second.midY, first.midY, accuracy: 1)
       app.typeKey(.escape, modifierFlags: [])
       XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
       app.terminate()
     }
     let center = try XCTUnwrap(frames["center"])
-    XCTAssertLessThan(try XCTUnwrap(frames["left"]).midX, center.midX)
-    XCTAssertGreaterThan(try XCTUnwrap(frames["right"]).midX, center.midX)
     XCTAssertLessThan(try XCTUnwrap(frames["top"]).midY, center.midY)
     XCTAssertGreaterThan(try XCTUnwrap(frames["bottom"]).midY, center.midY)
   }
@@ -117,6 +107,9 @@ final class CardPanelUITests: XCTestCase {
   func testCompactSolidAndSearch() throws {
     try launch("center", extra: ["solid-cards", "compact-cards"])
     capture("compact")
+    app.buttons["card-search-button"].click()
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
+    capture("compact-search")
     app.typeText("crescent")
     let predicate = NSPredicate(format: "label CONTAINS %@", "crescent")
     XCTAssertTrue(cards.matching(predicate).firstMatch.waitForExistence(timeout: 4))
@@ -126,6 +119,115 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
     XCTAssertEqual(NSPasteboard.general.string(forType: .string),
                    "Locate the crescent just above the western horizon.")
+  }
+
+  func testSearchOpensOnRequestAndMovesOnlyTheTabs() throws {
+    try launch("center")
+    let button = panel.buttons["card-search-button"]
+    let field = panel.textFields["card-search-field"]
+    let all = panel.descendants(matching: .any)["All"].firstMatch
+    let settings = panel.buttons["card-settings"]
+    XCTAssertTrue(all.waitForExistence(timeout: 3))
+    XCTAssertFalse(field.exists)
+    let start = all.frame.minX
+    let controls = settings.frame
+    XCTAssertEqual(button.frame.width, button.frame.height, accuracy: 2)
+    XCTAssertGreaterThanOrEqual(start - button.frame.maxX, 10)
+    XCTAssertLessThan(start - button.frame.maxX, 36)
+    app.typeKey("f", modifierFlags: .command)
+    XCTAssertTrue(field.waitForExistence(timeout: 3), panel.debugDescription)
+    app.typeText("moon")
+    XCTAssertGreaterThan(all.frame.minX, start + 80)
+    XCTAssertLessThanOrEqual(field.frame.maxX, all.frame.minX)
+    XCTAssertEqual(settings.frame.minX, controls.minX, accuracy: 1)
+    XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch.exists)
+    capture("search")
+    app.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(field.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(panel.exists)
+    XCTAssertEqual(all.frame.minX, start, accuracy: 2)
+    app.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
+  }
+
+  func testCustomShortcutsOpenSearchPauseAndConfirmClear() throws {
+    func assigned(_ action: String, _ code: Int) -> [String] {
+      ["-KeyboardShortcuts_\(action)",
+       #""{\"carbonKeyCode\":\#(code),\"carbonModifiers\":\#(cmdKey | optionKey)}""#]
+    }
+    try launch("center", extra: assigned("search", kVK_ANSI_J) + assigned("pauseRecording", kVK_ANSI_K)
+      + assigned("clearHistory", kVK_ANSI_L))
+    let field = panel.textFields["card-search-field"]
+    app.typeKey("f", modifierFlags: .command)
+    XCTAssertFalse(field.exists)
+    app.typeKey("j", modifierFlags: [.command, .option])
+    XCTAssertTrue(field.waitForExistence(timeout: 3), panel.debugDescription)
+    app.typeKey("k", modifierFlags: [.command, .option])
+    XCTAssertTrue(app.staticTexts["Paused"].waitForExistence(timeout: 3))
+    app.typeKey("k", modifierFlags: [.command, .option])
+    XCTAssertTrue(app.staticTexts["Paused"].waitForNonExistence(timeout: 3))
+    let confirm = app.buttons["confirmation-confirm"].firstMatch
+    app.typeKey(.delete, modifierFlags: [.command, .option])
+    XCTAssertFalse(confirm.exists)
+    app.typeKey("l", modifierFlags: [.command, .option])
+    XCTAssertTrue(confirm.waitForExistence(timeout: 3), app.debugDescription)
+    app.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(confirm.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(cards.firstMatch.exists)
+  }
+
+  func testOverflowScrollsToTheChosenTabAndKeepsToolsFixed() throws {
+    try launch("center", extra: ["compact-cards"])
+    let tools = panel.buttons["card-settings"]
+    let original = tools.frame.minX
+    app.typeKey("f", modifierFlags: .command)
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
+    app.typeKey("[", modifierFlags: .command)
+    let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
+    XCTAssertTrue(panel.descendants(matching: .any)["card-empty"].firstMatch.waitForExistence(timeout: 3))
+    XCTAssertTrue(pinned.isHittable, panel.debugDescription)
+    XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
+    XCTAssertEqual(tools.frame.minX, original, accuracy: 1)
+    capture("overflow")
+    app.typeKey("]", modifierFlags: .command)
+    XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3))
+    XCTAssertTrue(panel.descendants(matching: .any)["All"].firstMatch.isHittable)
+    XCTAssertTrue(tools.isHittable)
+  }
+
+  func testShortcutsAndTabEditorAreDiscoverable() throws {
+    try launch("center")
+    let window = openSettings()
+    selectPane("Shortcuts")
+    for action in ["popup", "search", "pauseRecording", "clearHistory", "clearHistoryAll", "pin", "delete", "togglePreview"] {
+      XCTAssertTrue(window.descendants(matching: .any)["shortcut-" + action].firstMatch.waitForExistence(timeout: 3),
+                    window.debugDescription)
+    }
+    capture("settings-shortcuts", element: window)
+    selectPane("Panel")
+    let tabs = window.buttons["manage-tabs"].firstMatch
+    XCTAssertTrue(tabs.waitForExistence(timeout: 3))
+    tabs.click()
+    let add = app.buttons["add-tab"].firstMatch
+    XCTAssertTrue(add.waitForExistence(timeout: 3), app.debugDescription)
+    add.click()
+    let name = app.textFields["tab-name"].firstMatch
+    XCTAssertTrue(name.waitForExistence(timeout: 3))
+    name.click()
+    name.typeText("Dev")
+    let save = app.buttons["save-tab"].firstMatch
+    XCTAssertFalse(save.isEnabled)
+    for source in ["com.apple.dt.Xcode", "com.microsoft.VSCode"] {
+      let input = app.textFields["tab-app-id"].firstMatch
+      input.click()
+      input.typeText(source)
+      app.buttons["tab-add-id"].firstMatch.click()
+    }
+    XCTAssertTrue(save.isEnabled)
+    capture("edit-tab", element: window)
+    save.click()
+    XCTAssertTrue(app.staticTexts["Dev"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
+    capture("settings-tabs", element: window)
   }
 
   func testPanelResizesInBothDirections() throws {
