@@ -20,6 +20,8 @@ struct CategoryPicker: NSViewRepresentable {
     picker.action = #selector(Control.choose)
     picker.trackingMode = .selectOne
     picker.controlSize = .large
+    picker.segmentStyle = .texturedSquare
+    picker.borderShape = .capsule
     picker.segmentDistribution = .fill
     picker.font = Self.font
     picker.setAccessibilityLabel(String(localized: "Category"))
