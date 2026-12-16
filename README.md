@@ -3,7 +3,7 @@
 <p align="center">A native clipboard history for macOS, a keystroke away.</p>
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="docs/privacy.md">Privacy</a> · <a href="docs/acceptance.md">Testing</a> · <a href="LICENSE">MIT</a></p>
 
-[![macOS build and tests](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml)
+[![macOS build and tests on main](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml?query=branch%3Amain) · [All workflow runs](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml)
 
 Press **⇧⌘C** to open your history. Click the magnifying glass or press **⌘F** to search. Press **Return** to copy or **⌥Return** to paste. Vellune keeps your history on this Mac. It uses a SwiftUI interface inside an AppKit panel and builds on [Maccy](https://github.com/p0deje/Maccy).
 

@@ -3,7 +3,7 @@
 <p align="center">随手复制，随时找回。为 macOS 设计的原生剪贴板管理器。</p>
 <p align="center"><a href="README.md">English</a> · <a href="docs/privacy.zh-CN.md">隐私与存储</a> · <a href="docs/acceptance.zh-CN.md">测试与验收</a> · <a href="LICENSE">MIT 许可</a></p>
 
-[![macOS 构建和测试](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml)
+[![主分支 macOS 构建和测试](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml?query=branch%3Amain) · [所有分支的运行记录](https://github.com/zacharyhuo/Vellune/actions/workflows/macos.yml)
 
 按 **⇧⌘C** 打开历史记录。点击放大镜或按 **⌘F** 展开搜索。按 **回车** 复制选中项，按 **⌥回车** 粘贴到之前的应用。Vellune 基于 [Maccy](https://github.com/p0deje/Maccy) 开发，用 SwiftUI 和 AppKit 实现，历史记录保存在这台 Mac 上。
 
