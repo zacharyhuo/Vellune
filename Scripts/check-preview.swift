@@ -66,11 +66,7 @@ guard waitFor({ runningApp()?.isFinishedLaunching == true }), let app = runningA
   fatalError("Preview did not finish launching")
 }
 defer { if !app.isTerminated { app.terminate() } }
-#if arch(x86_64)
-let nativeCPU: Int32 = CPU_TYPE_X86_64
-#else
 let nativeCPU: Int32 = CPU_TYPE_ARM64
-#endif
 guard app.executableArchitecture == nativeCPU else { fatalError("Preview did not run natively") }
 print("Release launched with native CPU \(nativeCPU) on \(ProcessInfo.processInfo.operatingSystemVersionString)")
 RunLoop.current.run(until: .now.addingTimeInterval(1.5))

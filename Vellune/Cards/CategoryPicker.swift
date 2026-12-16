@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// SwiftUI's segmented picker doesn't expose individual segment widths.
-/// AppKit draws the entire control, including selection, focus and dividers.
+/// SwiftUI's tabs picker uses uniform widths. Let AppKit draw and track
+/// the same native tabs with a width tailored to each label.
 struct CategoryPicker: NSViewRepresentable {
   let labels: [String]
   let widths: [CGFloat]
@@ -19,6 +19,7 @@ struct CategoryPicker: NSViewRepresentable {
     picker.target = picker
     picker.action = #selector(Control.choose)
     picker.trackingMode = .selectOne
+    picker.role = .tabs
     picker.controlSize = .extraLarge
     picker.borderShape = .capsule
     picker.segmentDistribution = .fill
@@ -50,7 +51,7 @@ struct CategoryPicker: NSViewRepresentable {
       fittedWidths = widths
       for i in widths.indices { setWidth(widths[i], forSegment: i) }
 
-      // The system adds its own insets and dividers outside the segment widths.
+      // The tab control adds its own insets outside the segment widths.
       // Measure that space so the last segment fits inside the scroll view.
       let extra = intrinsicContentSize.width - widths.reduce(0, +)
       guard extra > 0 else { return }

@@ -176,15 +176,15 @@ final class CardPanelUITests: XCTestCase {
     try launch("center")
     let button = panel.buttons["card-search-button"]
     let field = panel.textFields["card-search-field"]
-    let group = panel.descendants(matching: .radioGroup)["card-categories"]
-    let all = group.radioButtons["All"]
+    let group = panel.descendants(matching: .tabGroup)["card-categories"]
+    let all = group.descendants(matching: .tab)["All"]
     let settings = panel.buttons["card-settings"]
     XCTAssertTrue(all.waitForExistence(timeout: 3))
     XCTAssertFalse(field.exists)
-    XCTAssertEqual(group.radioButtons.count, 6, panel.debugDescription)
+    XCTAssertEqual(group.descendants(matching: .tab).count, 6, panel.debugDescription)
     let start = all.frame.minX
     let controls = settings.frame
-    let pinned = group.radioButtons["Pinned"]
+    let pinned = group.descendants(matching: .tab)["Pinned"]
     let clear = panel.descendants(matching: .any)["card-clear"].firstMatch
     XCTAssertEqual(button.frame.width, button.frame.height, accuracy: 2)
     XCTAssertGreaterThanOrEqual(start - button.frame.maxX, 10)
@@ -213,9 +213,9 @@ final class CardPanelUITests: XCTestCase {
 
   func testDraggingTheTabSelectionFiltersTheSameHistory() throws {
     try launch("center")
-    let tabs = panel.descendants(matching: .radioGroup)["card-categories"]
-    let all = tabs.radioButtons["All"]
-    let links = tabs.radioButtons["Links"]
+    let tabs = panel.descendants(matching: .tabGroup)["card-categories"]
+    let all = tabs.descendants(matching: .tab)["All"]
+    let links = tabs.descendants(matching: .tab)["Links"]
     XCTAssertTrue(all.waitForExistence(timeout: 3), panel.debugDescription)
     let middle = CGVector(dx: 0.5, dy: 0.5)
     all.coordinate(withNormalizedOffset: middle).click(
@@ -273,7 +273,7 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(all.frame.minX, panel.buttons["card-search-button"].frame.maxX)
     XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
     capture("tight-tabs")
-    let viewport = panel.scrollViews.containing(.radioGroup, identifier: "card-categories").firstMatch
+    let viewport = panel.scrollViews.containing(.tabGroup, identifier: "card-categories").firstMatch
     XCTAssertLessThanOrEqual(pinned.frame.maxX, viewport.frame.maxX + 1, panel.debugDescription)
   }
 
@@ -290,7 +290,7 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertLessThanOrEqual(pinned.frame.maxX, panel.descendants(matching: .any)["card-clear"].firstMatch.frame.minX)
     XCTAssertEqual(tools.frame.minX, original, accuracy: 1)
     capture("overflow")
-    let viewport = panel.scrollViews.containing(.radioGroup, identifier: "card-categories").firstMatch
+    let viewport = panel.scrollViews.containing(.tabGroup, identifier: "card-categories").firstMatch
     XCTAssertLessThanOrEqual(pinned.frame.maxX, viewport.frame.maxX + 1, panel.debugDescription)
     app.typeKey("]", modifierFlags: .command)
     XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3))

@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 import PackageDescription
 
 // Xcode includes these same source files in the app. Only the portable test
@@ -15,7 +15,7 @@ let crypto: [Target.Dependency] = []
 
 let package = Package(
   name: "VelluneCore",
-  platforms: [.macOS(.v26)],
+  platforms: [.macOS(.v27)],
   dependencies: packages,
   targets: [
     .target(name: "VelluneCore", dependencies: crypto, path: "Vellune/Core"),

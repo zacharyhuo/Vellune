@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     name: Swift / macOS
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,7 +61,7 @@ jobs:
 
   clipboard:
     name: Live clipboard and menu bar
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,40 +73,36 @@ jobs:
         run: Scripts/test-ui.sh
 
   package:
-    name: Universal macOS preview
+    name: Apple silicon preview
     if: github.event_name != 'pull_request'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build universal macOS preview
+      - name: Build Apple silicon preview
         run: Scripts/package.sh
       - name: Upload verified app archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Vellune-universal
+          name: Vellune-arm64
           path: dist/Vellune-*
           if-no-files-found: error
           retention-days: 14
 
   preview:
-    name: Run preview on ${{ matrix.os }}
+    name: Run the packaged app on macOS 27
     needs: package
-    runs-on: ${{ matrix.os }}
+    runs-on: xcode-27
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-26-intel, xcode-27]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Vellune-universal
+          name: Vellune-arm64
           path: dist
       - name: Verify and run the packaged app
         run: |
@@ -134,7 +130,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Vellune-universal
+          name: Vellune-arm64
           path: dist
       - name: Verify and draft
         env:
@@ -145,5 +141,5 @@ jobs:
           shasum -a 256 --check ./*.sha256
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --draft --title "Vellune $RELEASE_TAG" \
-            --notes 'Universal macOS preview. Ad-hoc signed, without Apple notarization. See README for build and verification instructions.' \
+            --notes 'Apple silicon preview. Ad-hoc signed, without Apple notarization. See README for build and verification instructions.' \
             ./*.zip ./*.sha256
