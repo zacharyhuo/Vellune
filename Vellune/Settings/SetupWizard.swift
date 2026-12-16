@@ -57,8 +57,9 @@ struct SetupWizard: View {
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: 346)
           .padding(.top, 7)
-        controls
-          .padding(.top, 22)
+        VStack(spacing: 0) { controls }
+          .frame(maxWidth: 384)
+          .padding(.top, step == .privacy ? 22 : 36)
       }
       .multilineTextAlignment(.center)
       .id(step)
@@ -73,7 +74,6 @@ struct SetupWizard: View {
       RadialGradient(colors: [Color.accentColor.opacity(0.14), .clear],
                      center: UnitPoint(x: 0.5, y: 0.12), startRadius: 0, endRadius: 280)
     }
-    .ignoresSafeArea()
     .disabled(saving)
     .alert("Could not set up history.", isPresented: $failed) {
       Button("Close", role: .cancel) {}
@@ -101,13 +101,13 @@ struct SetupWizard: View {
   @ViewBuilder private var controls: some View {
     switch step {
     case .shortcut:
-      LabeledContent {
+      HStack(spacing: 12) {
+        Label("Show or hide Vellune", systemImage: "keyboard")
+        Spacer(minLength: 0)
         KeyboardShortcuts.Recorder(shortcut: $choices.shortcut)
           .shortcutValidation { PanelShortcuts.shared.validate($0, for: .popup) }
           .accessibilityLabel(Text("Show or hide Vellune"))
           .accessibilityIdentifier("setup-shortcut")
-      } label: {
-        Label("Show or hide Vellune", systemImage: "keyboard")
       }
       .padding(16)
       .background(.regularMaterial, in: .rect(cornerRadius: 18))
@@ -124,20 +124,24 @@ struct SetupWizard: View {
       }
       .labelsHidden()
       .pickerStyle(.segmented)
-      .controlSize(.large)
+      .controlSize(.extraLarge)
       .accessibilityIdentifier("setup-position")
     case .privacy:
       VStack(spacing: 12) {
         Toggle(isOn: $choices.encrypt) {
-          Text("Encrypt clipboard history")
-          Text("Protect local history with your login Keychain.")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Encrypt clipboard history")
+            Text("Protect local history with your login Keychain.")
+              .font(.callout)
+              .foregroundStyle(.secondary)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityIdentifier("setup-encryption")
         Divider()
         Toggle(isOn: $choices.launchAtLogin) {
           Text("LaunchAtLogin", tableName: "GeneralSettings")
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityIdentifier("setup-login")
       }
@@ -224,7 +228,12 @@ struct SetupWizard: View {
     window.setAccessibilityIdentifier("vellune-setup")
     let host = NSHostingView(rootView: SetupWizard(onFinish: onFinish))
     host.sizingOptions = []
+    // The full-size content already leaves room for the traffic lights.
+    // Counting the title bar again makes AppKit grow the last step.
+    host.safeAreaRegions = []
     window.contentView = host
+    window.minSize = window.frame.size
+    window.maxSize = window.frame.size
     window.center()
     return window
   }

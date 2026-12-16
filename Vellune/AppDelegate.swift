@@ -178,8 +178,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   @discardableResult
   func showSetupIfNeeded() -> Bool {
     guard let setupWindow else { return false }
-    NSApp.activate()
     setupWindow.makeKeyAndOrderFront(nil)
+    NSApp.activate()
     return true
   }
 
