@@ -10,17 +10,19 @@ These are macOS screenshots captured by XCUITest with fictional clipboard items.
 
 ![简体中文深色界面](../Artwork/Panels/dark-zh.png)
 
-## From a screen edge · 从屏幕边缘滑出
+## Top and bottom · 顶部与底部
 
-The side layout puts category icons below the search and action buttons. Top and bottom placements use a horizontal strip. Each layout remembers its size.
+All three positions show one horizontal row of cards. Top and bottom share a size. The centered panel remembers its own size.
 
-左右两侧采用竖排，分类图标位于搜索和操作按钮下方。顶部和底部采用横排。横排、竖排和中央布局分别记住调整后的尺寸。
-
-![Vertical panel](../Artwork/Panels/left.png)
+三种位置都显示一排横向卡片。顶部和底部共用一套尺寸，中央面板单独记住尺寸。
 
 ![Bottom panel with two entries selected in order](../Artwork/Panels/selection.png)
 
 ## Inspect and filter · 预览与筛选
+
+Click the round search button or press **⌘F**. Tabs stay centered on the panel as long as there is room. When you resize the panel, add a tab or expand search, spacing tightens before the row starts scrolling. Scroll inside the tab strip or press **⌘[** and **⌘]**. Escape collapses search first.
+
+点击圆形搜索按钮或按 **⌘F**。空间充足时，标签始终位于面板中央。缩小窗口、增加标签或展开搜索时，会先收窄文字两侧的间距。空间仍不足时，在标签栏内横向滚动或用 **⌘[** 和 **⌘]** 切换。按 Esc 先收起搜索。
 
 Use **⌃Space** for details. Select a category to renumber the visible results. **⌘1** copies the first numbered item with default settings.
 
@@ -29,6 +31,12 @@ Use **⌃Space** for details. Select a category to renumber the visible results.
 ![Preview beside the history](../Artwork/Panels/preview.png)
 
 ![Image category](../Artwork/Panels/images.png)
+
+## App tabs · 应用分组
+
+Open **Panel → Manage tabs → Add tab**. Name the tab, then select the apps yourself. **+** supports multiple selections in the macOS app chooser. You can also pick a running app. Edit the group to add or remove apps at any time.
+
+前往 **面板 → 管理标签 → 添加标签**。输入标签名称，点按 **+** 在 macOS 选择器中多选应用，也可以从正在运行的应用中点选。点击「编辑」可随时增删应用。
 
 ## Settings · 设置
 

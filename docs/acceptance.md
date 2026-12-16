@@ -38,7 +38,10 @@ Use throwaway content, never a password or private file. In addition to the auto
 | Scenario | Expected result |
 | --- | --- |
 | Fresh start | The menu bar stack and ⇧⌘C reveal a centered panel. Liquid Glass is enabled. Pause, timers, authentication, capture protection, batch actions and Type Text are off. |
-| Five placements | Center fades. Top and bottom enter vertically with cards in a row. Left and right enter horizontally with cards in a column. Escape and outside clicks dismiss. |
+| Panel position | Center fades. Top and bottom slide in. All three positions display a horizontal row. A legacy side position falls back to Center. |
+| Tabs and search | Search starts as a circle. Click or press ⌘F. With room to spare, the tabs and four controls stay put. Shrink the window or add tabs with search closed. Labels should fit in full as padding decreases. At minimum padding, scroll the strip and switch tabs with ⌘[ and ⌘]. Escape collapses the field before it dismisses the panel. |
+| App groups | Create an empty tab, then choose two apps with +. Test both sources, search within the tab, hide and reorder tabs, relaunch, edit and remove the group. Its items remain in All. Test an excluded source and verify no new copy is recorded. |
+| Shortcuts | Assign new shortcuts to search, clearing, pause and Type Text. Check conflicts with numbered items. Relaunch and verify only the new keys work. Test both clear actions with the confirmation enabled. Restore defaults. |
 | Size and accessibility | Drag width and height, reopen, reset size. Check small and external displays, light and dark modes, VoiceOver, Increase Contrast, Reduce Motion and Reduce Transparency. |
 | Content | Copy text in two languages, emoji, a URL, a hex color, RTF, an image containing text and multiple Finder files. Inspect source app, time, category, OCR, preview and paste fidelity. |
 | History | Test exact, fuzzy, regular expression and mixed search. Use ⌘1 after filtering. Edit a card. Pin and reorder items, relaunch and confirm. Clear once with pins retained and again including pins. |

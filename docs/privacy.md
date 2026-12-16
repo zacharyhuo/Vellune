@@ -14,6 +14,8 @@ macOS does not provide clipboard managers with a trusted, complete identity for 
 
 Release builds ignore temporary launch argument overrides for privacy, source filtering and clearing. They respect saved preferences and the system locale. This precaution cannot protect against software able to modify the account’s stored preferences or control the operating system.
 
+App tabs filter existing history by its recorded source. Adding an app to a tab does not authorize capture. Tab names and the bundle identifiers you select are saved locally in preferences, outside the encrypted history. Removing a tab leaves the original entries intact.
+
 ## Local storage
 
 By default, history is stored in a SwiftData database in the sandbox's Application Support directory. In a normal sandboxed installation the root is under `~/Library/Containers/io.github.zacharyhuo.Vellune/Data/Library/Application Support/Vellune/`. Preferences such as the app list, keyboard shortcuts, pin ordering and display choices use user defaults. They remain outside the encrypted history.
