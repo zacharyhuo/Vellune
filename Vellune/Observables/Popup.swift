@@ -91,6 +91,7 @@ class Popup {
     guard !AppState.shared.isEditingItem else { return }
 
     if isClosed() {
+      if AppState.shared.appDelegate?.showSetupIfNeeded() == true { return }
       guard Storage.shared.canCapture, !HistoryAccess.shared.authenticating else { return }
       state = .opening
       KeyboardShortcuts.disable(.popup)  // Handle events via eventsMonitor. Re-enable on popup close

@@ -52,11 +52,15 @@ func windowFrames(pid: pid_t, includeHidden: Bool = false) -> [CGRect] {
 
 guard let display = NSScreen.main ?? NSScreen.screens.first else { fatalError("No test display") }
 let visible = display.visibleFrame
-let expectedWidth = min(912, max(380, visible.width - 24), visible.width)
-let expectedHeight = min(346, max(270, visible.height - 24), visible.height)
+// SetupWizardUITests chose Top. Verify the choice survives quitting the
+// packaged app and relaunching it via Launch Services without test arguments.
+let expectedWidth = min(1140, max(380, visible.width - 24), visible.width)
+let expectedHeight = min(322, max(270, visible.height - 24), visible.height)
+let expectedTop = display.frame.maxY - visible.maxY + 12
 func showsPanel(pid: pid_t) -> Bool {
   windowFrames(pid: pid).contains {
-    abs($0.width - expectedWidth) <= 2 && abs($0.height - expectedHeight) <= 2
+    abs($0.width - expectedWidth) <= 2 && abs($0.height - expectedHeight) <= 2 &&
+      abs($0.minY - expectedTop) <= 2
   }
 }
 
@@ -86,7 +90,7 @@ guard waitFor({ showsPanel(pid: app.processIdentifier) }) else {
 RunLoop.current.run(until: .now.addingTimeInterval(0.45))
 try openPreview()
 guard waitFor({ !showsPanel(pid: app.processIdentifier) }), !app.isTerminated else {
-  fatalError("The default card panel did not dismiss normally")
+  fatalError("The configured card panel did not dismiss normally")
 }
 guard app.terminate(), waitFor({ app.isTerminated }) else { fatalError("Preview did not quit normally") }
-print("Packaged Vellune opened and dismissed the default \(expectedWidth) × \(expectedHeight) panel, then quit.")
+print("Packaged Vellune opened and dismissed the configured top \(expectedWidth) × \(expectedHeight) panel, then quit.")

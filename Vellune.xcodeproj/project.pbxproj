@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		298BC05BF234F6947E785D13 /* SetupWizard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12D7A2B3CF68AE91B5060D9E /* SetupWizard.swift */; };
+		BE079448812CF896FAC29C85 /* SetupWizardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 515053E94E7EAF75F3FB7B4A /* SetupWizardUITests.swift */; };
 		D39AF410E7802E14577EF803 /* ClipboardImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2AE5C640384F3B688697F3F /* ClipboardImage.swift */; };
 		5699E118FE15E2E6712E870C /* PinReordering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01FB50F1F4E42587C56F210D /* PinReordering.swift */; };
 		9E1C21F203C7FEFD72464A86 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18644D4E05D3F873AD7BFA79 /* SettingsView.swift */; };
@@ -180,6 +182,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		12D7A2B3CF68AE91B5060D9E /* SetupWizard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupWizard.swift; sourceTree = "<group>"; };
+		515053E94E7EAF75F3FB7B4A /* SetupWizardUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupWizardUITests.swift; sourceTree = "<group>"; };
 		F2AE5C640384F3B688697F3F /* ClipboardImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardImage.swift; sourceTree = "<group>"; };
 		01FB50F1F4E42587C56F210D /* PinReordering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinReordering.swift; sourceTree = "<group>"; };
 		18644D4E05D3F873AD7BFA79 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -704,6 +708,7 @@
 		DA0EE7B7204657830025FC60 /* VelluneUITests */ = {
 			isa = PBXGroup;
 			children = (
+				515053E94E7EAF75F3FB7B4A /* SetupWizardUITests.swift */,
 				4989FE9CD110C21FF97D6821 /* CardPanelUITests.swift */,
 				DA0EE7B8204657830025FC60 /* ClipboardUITests.swift */,
 			);
@@ -713,6 +718,7 @@
 		DA181178247D150B00066D55 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				12D7A2B3CF68AE91B5060D9E /* SetupWizard.swift */,
 				18644D4E05D3F873AD7BFA79 /* SettingsView.swift */,
 				80982BBC98020C264536DC95 /* ApplicationList.swift */,
 				A50157F73C4A58B160740683 /* ShortcutSettingsPane.swift */,
@@ -1104,6 +1110,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BE079448812CF896FAC29C85 /* SetupWizardUITests.swift in Sources */,
 				1D20647DDDD5CE7387FFD0AB /* CardPanelUITests.swift in Sources */,
 				DA0EE7B9204657830025FC60 /* ClipboardUITests.swift in Sources */,
 			);
@@ -1132,6 +1139,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				298BC05BF234F6947E785D13 /* SetupWizard.swift in Sources */,
 				D39AF410E7802E14577EF803 /* ClipboardImage.swift in Sources */,
 				5699E118FE15E2E6712E870C /* PinReordering.swift in Sources */,
 				9E1C21F203C7FEFD72464A86 /* SettingsView.swift in Sources */,

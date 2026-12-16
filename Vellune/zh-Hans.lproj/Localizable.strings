@@ -200,3 +200,25 @@
 "Space used" = "磁盘用量";
 "Scripting" = "脚本控制";
 "Skip the next copy" = "跳过下一次复制";
+
+/* First launch */
+"Set up Vellune" = "设置 Vellune";
+"Welcome to Vellune" = "欢迎使用 Vellune";
+"Choose a shortcut to open your clipboard history from any app." = "设置一个快捷键，在任意应用中打开剪贴板历史。";
+"Restore default shortcut" = "恢复默认快捷键";
+"Where should Vellune appear?" = "你希望面板在哪里显示？";
+"Slide in from an edge or fade in at the center." = "从屏幕顶部或底部滑入，或在中央淡入。";
+"Privacy and startup" = "隐私与启动";
+"Vellune starts recording new copies when you finish." = "完成设置后，Vellune 才会开始记录新复制的内容。";
+"Encrypt clipboard history" = "加密剪贴板历史";
+"Protect local history with your login Keychain." = "使用登录钥匙串保护本机历史记录。";
+"Next" = "下一步";
+"Back" = "上一步";
+"Finish" = "完成";
+"Use Defaults" = "使用默认设置";
+"Step %lld of 3" = "第 %lld 步，共 3 步";
+"Could not set up history." = "无法设置剪贴板历史。";
+"Recording is still off. Check your login Keychain and available disk space, then try again." = "记录功能尚未开启。请检查登录钥匙串和可用磁盘空间，然后重试。";
+"Check Login Items in System Settings" = "请在系统设置中检查登录项";
+"macOS needs your attention to change whether Vellune opens at login." = "请在 macOS 系统设置中确认是否允许 Vellune 在登录时启动。";
+"Open Login Items" = "打开登录项";

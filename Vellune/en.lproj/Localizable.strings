@@ -200,3 +200,25 @@
 "Space used" = "Space used";
 "Scripting" = "Scripting";
 "Skip the next copy" = "Skip the next copy";
+
+/* First launch */
+"Set up Vellune" = "Set up Vellune";
+"Welcome to Vellune" = "Welcome to Vellune";
+"Choose a shortcut to open your clipboard history from any app." = "Choose a shortcut to open your clipboard history from any app.";
+"Restore default shortcut" = "Restore default shortcut";
+"Where should Vellune appear?" = "Where should Vellune appear?";
+"Slide in from an edge or fade in at the center." = "Slide in from an edge or fade in at the center.";
+"Privacy and startup" = "Privacy and startup";
+"Vellune starts recording new copies when you finish." = "Vellune starts recording new copies when you finish.";
+"Encrypt clipboard history" = "Encrypt clipboard history";
+"Protect local history with your login Keychain." = "Protect local history with your login Keychain.";
+"Next" = "Next";
+"Back" = "Back";
+"Finish" = "Finish";
+"Use Defaults" = "Use Defaults";
+"Step %lld of 3" = "Step %lld of 3";
+"Could not set up history." = "Could not set up history.";
+"Recording is still off. Check your login Keychain and available disk space, then try again." = "Recording is still off. Check your login Keychain and available disk space, then try again.";
+"Check Login Items in System Settings" = "Check Login Items in System Settings";
+"macOS needs your attention to change whether Vellune opens at login." = "macOS needs your attention to change whether Vellune opens at login.";
+"Open Login Items" = "Open Login Items";

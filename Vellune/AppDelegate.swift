@@ -1,7 +1,10 @@
 import Defaults
+import KeyboardShortcuts
+import LaunchAtLogin
+import ServiceManagement
 import SwiftUI
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   #if DEBUG
   nonisolated static let isTesting = CommandLine.arguments.contains("enable-testing")
   #else
@@ -9,6 +12,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   #endif
   var panel: FloatingPanel!
   private var reopenAfterLaunch = false
+  private var setupWindow: NSWindow?
 
   @objc
   private lazy var statusItem: NSStatusItem = {
@@ -129,6 +133,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   private func loadHistory() async {
     do {
       try await Storage.shared.prepare()
+      if Storage.shared.needsSetup {
+        let window = SetupWizard.makeWindow { [weak self] choices in
+          try await self?.finishSetup(choices)
+        }
+        setupWindow = window
+        window.delegate = self
+        showSetupIfNeeded()
+        return
+      }
       migrateUserDefaults()
       #if DEBUG
       if !History.isRunningUnitTests { try await History.shared.load() }
@@ -162,7 +175,48 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 
+  @discardableResult
+  func showSetupIfNeeded() -> Bool {
+    guard let setupWindow else { return false }
+    NSApp.activate()
+    setupWindow.makeKeyAndOrderFront(nil)
+    return true
+  }
+
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    guard sender === setupWindow else { return true }
+    // Closing before Finish quits without enabling clipboard capture.
+    NSApp.terminate(nil)
+    return false
+  }
+
+  private func finishSetup(_ choices: SetupChoices) async throws {
+    try await Storage.shared.finishSetup(protected: choices.encrypt)
+    Defaults[.placement] = choices.placement
+    KeyboardShortcuts.Name.popup.shortcut = choices.shortcut
+    PanelShortcuts.shared.reload()
+    if choices.shortcut == nil { Defaults[.showInStatusBar] = true }
+    if choices.launchAtLogin != LaunchAtLogin.isEnabled {
+      LaunchAtLogin.isEnabled = choices.launchAtLogin
+      if LaunchAtLogin.isEnabled != choices.launchAtLogin {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Check Login Items in System Settings")
+        alert.informativeText = String(localized: "macOS needs your attention to change whether Vellune opens at login.")
+        alert.addButton(withTitle: String(localized: "Open Login Items"))
+        alert.addButton(withTitle: String(localized: "Close"))
+        if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
+      }
+    }
+    // Copies made while deciding on privacy settings stay outside history.
+    Clipboard.shared.discardPendingCopy()
+    setupWindow?.orderOut(nil)
+    setupWindow = nil
+    reopenAfterLaunch = true
+    await loadHistory()
+  }
+
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    if showSetupIfNeeded() { return true }
     // AppKit can report a completed launch before the asynchronous store
     // opens. A Finder reopen during that interval must not be lost.
     if !Storage.shared.ready {
@@ -221,6 +275,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
   @objc
   private func performStatusItemClick() {
+    if showSetupIfNeeded() { return }
     let modifierFlags = (NSApp.currentEvent?.modifierFlags ?? [])
       .union(NSEvent.modifierFlags)
       .intersection(.deviceIndependentFlagsMask)

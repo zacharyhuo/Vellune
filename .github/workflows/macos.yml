@@ -95,7 +95,7 @@ jobs:
     name: Run the packaged app on macOS 27
     needs: package
     runs-on: xcode-27
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,16 +104,32 @@ jobs:
         with:
           name: Vellune-arm64
           path: dist
-      - name: Verify and run the packaged app
+      - name: Verify the signed preview
         run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
           cd dist
           shasum -a 256 --check ./*.sha256
-          ditto -x -k ./*.zip "$RUNNER_TEMP/preview"
-          app="$RUNNER_TEMP/preview/Vellune.app"
-          codesign --verify --strict --deep --verbose=2 "$app"
+          ditto -x -k ./*.zip FirstLaunch
+          codesign --verify --strict --deep --verbose=2 FirstLaunch/Vellune.app
+      - name: Complete first launch in the packaged app
+        env:
+          UI_SUITE: VelluneUITests/SetupWizardUITests
+        run: |
+          Scripts/test-ui.sh
+          test -s .build-products/Screenshots/Vellune-setup-privacy.png
+      - name: Reopen the configured preview
+        run: |
           uname -m
-          xcrun swiftc -swift-version 5 ../Scripts/check-preview.swift -o "$RUNNER_TEMP/check-preview"
-          "$RUNNER_TEMP/check-preview" "$app"
+          xcrun swiftc -swift-version 5 Scripts/check-preview.swift -o "$RUNNER_TEMP/check-preview"
+          "$RUNNER_TEMP/check-preview" "$PWD/dist/FirstLaunch/Vellune.app"
+      - name: First launch screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Vellune-setup-screenshots
+          path: .build-products/Screenshots/Vellune-setup-*.png
+          retention-days: 7
+          if-no-files-found: warn
 
   release:
     name: Draft tagged release
