@@ -259,7 +259,7 @@ private struct PlacementPreview: View {
         HStack(spacing: 3) {
           ForEach(0..<4) { _ in
             RoundedRectangle(cornerRadius: 4)
-              .fill(.primary.opacity(0.16))
+              .fill(Color.primary.opacity(0.34))
           }
         }
         .padding(5)
