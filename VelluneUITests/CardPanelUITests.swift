@@ -60,10 +60,10 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(app.buttons["card-pause"].exists)
     XCTAssertTrue(app.buttons["card-quit"].exists)
     let window = openSettings()
-    selectPane("面板")
+    selectPane("panel")
     XCTAssertTrue(window.buttons["重置尺寸"].firstMatch.waitForExistence(timeout: 4), window.debugDescription)
     capture("zh-panel", element: window)
-    selectPane("隐私")
+    selectPane("privacy")
     let lock = window.descendants(matching: .any)["require-unlock"].firstMatch
     XCTAssertTrue(lock.waitForExistence(timeout: 4), window.debugDescription)
     capture("zh-privacy", element: window)
@@ -129,6 +129,7 @@ final class CardPanelUITests: XCTestCase {
     let settings = panel.buttons["card-settings"]
     XCTAssertTrue(all.waitForExistence(timeout: 3))
     XCTAssertFalse(field.exists)
+    XCTAssertTrue(panel.segmentedControls["card-categories"].firstMatch.exists, panel.debugDescription)
     let start = all.frame.minX
     let controls = settings.frame
     let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
@@ -186,8 +187,8 @@ final class CardPanelUITests: XCTestCase {
 
   func testTabsTightenBeforeScrollingWithSearchClosed() throws {
     try launch("center")
-    let all = panel.buttons["All"].firstMatch
-    let pinned = panel.buttons["Pinned"].firstMatch
+    let all = panel.descendants(matching: .any)["All"].firstMatch
+    let pinned = panel.descendants(matching: .any)["Pinned"].firstMatch
     let initialWidth = all.frame.width
     let edge = panel.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
       .withOffset(CGVector(dx: -1, dy: 0))
@@ -223,13 +224,13 @@ final class CardPanelUITests: XCTestCase {
   func testShortcutsAndTabEditorAreDiscoverable() throws {
     try launch("center")
     let window = openSettings()
-    selectPane("Shortcuts")
+    selectPane("shortcuts")
     for action in ["popup", "search", "pauseRecording", "clearHistory", "clearHistoryAll", "pin", "delete", "togglePreview"] {
       XCTAssertTrue(window.descendants(matching: .any)["shortcut-" + action].firstMatch.waitForExistence(timeout: 3),
                     window.debugDescription)
     }
     capture("settings-shortcuts", element: window)
-    selectPane("Panel")
+    selectPane("panel")
     let tabs = window.buttons["manage-tabs"].firstMatch
     XCTAssertTrue(tabs.waitForExistence(timeout: 3))
     tabs.click()
@@ -239,7 +240,7 @@ final class CardPanelUITests: XCTestCase {
     let name = app.textFields["tab-name"].firstMatch
     XCTAssertTrue(name.waitForExistence(timeout: 3))
     name.click()
-    name.typeText("Dev")
+    name.typeText("Workspace")
     let save = app.buttons["save-tab"].firstMatch
     XCTAssertFalse(save.isEnabled)
     let choose = app.descendants(matching: .any)["tab-running-app"].firstMatch
@@ -251,21 +252,21 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(save.isEnabled)
     capture("edit-tab", element: window)
     save.click()
-    XCTAssertTrue(app.checkBoxes["Dev"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
+    XCTAssertTrue(app.checkBoxes["Workspace"].firstMatch.waitForExistence(timeout: 3), app.debugDescription)
     capture("settings-tabs", element: window)
     app.buttons["finish-tabs"].firstMatch.click()
     app.typeKey("w", modifierFlags: [.command])
     XCTAssertTrue(window.waitForNonExistence(timeout: 4))
     app.typeKey("c", modifierFlags: [.command, .shift])
     XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 4), app.debugDescription)
-    let dev = panel.buttons["Dev"].firstMatch
-    XCTAssertTrue(dev.waitForExistence(timeout: 4), panel.debugDescription)
-    dev.click()
+    let workspace = panel.descendants(matching: .any)["Workspace"].firstMatch
+    XCTAssertTrue(workspace.waitForExistence(timeout: 4), panel.debugDescription)
+    workspace.click()
     let file = cards.matching(NSPredicate(format: "label CONTAINS %@", "Finder")).firstMatch
     XCTAssertTrue(file.waitForExistence(timeout: 4), panel.debugDescription)
     XCTAssertEqual(cards.count, 1)
     capture("custom-tab")
-    panel.buttons["All"].firstMatch.click()
+    panel.descendants(matching: .any)["All"].firstMatch.click()
     XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch.waitForExistence(timeout: 4))
   }
 
@@ -286,32 +287,58 @@ final class CardPanelUITests: XCTestCase {
 
   private func openSettings() -> XCUIElement {
     app.buttons["card-settings"].click()
-    // AppKit may expose the preferences window as a dialog or a window.
-    // A preferences toolbar is unique to Settings in the running app.
-    let toolbar = app.toolbars.firstMatch
-    XCTAssertTrue(toolbar.waitForExistence(timeout: 5), app.debugDescription)
-    let window = app.children(matching: .any).containing(.toolbar, identifier: nil).firstMatch
-    XCTAssertTrue(window.waitForExistence(timeout: 3), app.debugDescription)
+    let window = app.children(matching: .any).matching(identifier: "vellune-settings").firstMatch
+    XCTAssertTrue(window.waitForExistence(timeout: 5), app.debugDescription)
     return window
   }
 
   private func selectPane(_ title: String) {
-    let toolbar = app.toolbars.firstMatch
-    let tab = toolbar.descendants(matching: .any)[title].firstMatch
+    let tab = app.descendants(matching: .any)["settings-" + title].firstMatch
     guard tab.waitForExistence(timeout: 3) else {
-      return XCTFail("Missing \(title) tab. \(toolbar.debugDescription)")
+      return XCTFail("Missing \(title) in the settings sidebar. \(app.debugDescription)")
     }
     tab.click()
+  }
+
+  func testSettingsSidebarStaysBesideTheDetailAsTheWindowResizes() throws {
+    try launch("center")
+    let window = openSettings()
+    let initial = window.frame
+    var previous = CGFloat.zero
+    for name in ["general", "panel", "appearance", "shortcuts", "storage", "ignore", "privacy", "advanced"] {
+      let row = window.descendants(matching: .any)["settings-" + name].firstMatch
+      XCTAssertTrue(row.waitForExistence(timeout: 3), window.debugDescription)
+      XCTAssertGreaterThan(row.frame.midY, previous)
+      XCTAssertLessThan(row.frame.maxX, window.frame.midX)
+      previous = row.frame.midY
+    }
+    selectPane("panel")
+    let details = window.buttons["manage-tabs"].firstMatch
+    XCTAssertTrue(details.waitForExistence(timeout: 3))
+    XCTAssertFalse(window.descendants(matching: .any)["history-view-style"].firstMatch.exists)
+    let edge = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+      .withOffset(CGVector(dx: -1, dy: 0))
+    edge.click(forDuration: 0.3, thenDragTo: edge.withOffset(CGVector(dx: -90, dy: 0)),
+               withVelocity: .slow, thenHoldForDuration: 0.2)
+    XCTAssertLessThan(window.frame.width, initial.width - 30)
+    XCTAssertGreaterThan(details.frame.minX, window.descendants(matching: .any)["settings-panel"].firstMatch.frame.maxX)
+    XCTAssertLessThanOrEqual(details.frame.maxX, window.frame.maxX)
+    selectPane("storage")
+    XCTAssertTrue(window.descendants(matching: .any)["history-size"].firstMatch.waitForExistence(timeout: 3))
+    capture("settings-storage", element: window)
+    selectPane("advanced")
+    XCTAssertTrue(window.descendants(matching: .any)["clear-on-quit"].firstMatch.waitForExistence(timeout: 3))
+    capture("settings-advanced", element: window)
   }
 
   func testSettingsEntryAndPrivacyOptions() throws {
     try launch("center")
     let window = openSettings()
     capture("settings-general", element: window)
-    selectPane("Panel")
+    selectPane("panel")
     XCTAssertTrue(window.buttons["Reset size"].firstMatch.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-panel", element: window)
-    selectPane("Privacy")
+    selectPane("privacy")
     let lock = window.descendants(matching: .any)["require-unlock"].firstMatch
     XCTAssertTrue(lock.waitForExistence(timeout: 4), window.debugDescription)
     XCTAssertTrue(lock.isEnabled)
@@ -320,7 +347,7 @@ final class CardPanelUITests: XCTestCase {
     // The fixture store is in-memory and must never be migrated.
     XCTAssertFalse(keychain.isEnabled)
     capture("settings-privacy", element: window)
-    selectPane("Ignore")
+    selectPane("ignore")
     let running = window.descendants(matching: .any)["ignore-running-app"].firstMatch
     XCTAssertTrue(running.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-ignore", element: window)
@@ -331,9 +358,10 @@ final class CardPanelUITests: XCTestCase {
     let status = app.statusItems["vellune-status"].firstMatch
     XCTAssertTrue(status.waitForExistence(timeout: 3))
     let window = openSettings()
-    selectPane("Appearance")
-    let toggle = window.checkBoxes["Show menu icon"].firstMatch
+    selectPane("appearance")
+    let toggle = window.descendants(matching: .any)["show-menu-icon"].firstMatch
     XCTAssertTrue(toggle.waitForExistence(timeout: 4), window.debugDescription)
+    capture("settings-appearance", element: window)
     toggle.click()
     XCTAssertTrue(status.waitForNonExistence(timeout: 4), app.debugDescription)
     app.typeKey("w", modifierFlags: .command)
@@ -356,7 +384,7 @@ final class CardPanelUITests: XCTestCase {
     let original = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
     XCTAssertTrue(original.exists)
     let window = openSettings()
-    selectPane("Ignore")
+    selectPane("ignore")
     let source = window.descendants(matching: .any)["excluded-source"].firstMatch
     XCTAssertTrue(source.waitForExistence(timeout: 4), window.debugDescription)
     capture("excluded-app", element: window)
@@ -365,7 +393,7 @@ final class CardPanelUITests: XCTestCase {
   func testEditCustomDelayAndCancelImmediateHistoryRemoval() throws {
     try launch("center")
     let window = openSettings()
-    selectPane("Privacy")
+    selectPane("privacy")
     let system = window.descendants(matching: .any)["clipboard-expiry"].firstMatch
     XCTAssertTrue(system.waitForExistence(timeout: 4), window.debugDescription)
     system.click()
