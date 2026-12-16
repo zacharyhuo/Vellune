@@ -94,7 +94,10 @@ struct SetupWizard: View {
       PlacementPreview(placement: choices.placement)
     case .privacy:
       Image(systemName: choices.encrypt ? "lock.shield.fill" : "shield.lefthalf.filled")
-        .font(.system(size: 72, weight: .medium))
+        .resizable()
+        .scaledToFit()
+        .frame(height: 72)
+        .fontWeight(.medium)
         .foregroundStyle(Color.accentColor.gradient)
         .contentTransition(.symbolEffect(.replace))
     }
