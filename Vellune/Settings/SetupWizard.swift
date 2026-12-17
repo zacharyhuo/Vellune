@@ -165,10 +165,14 @@ struct SetupWizard: View {
           .foregroundStyle(.secondary)
           .accessibilityIdentifier("setup-defaults")
       } else {
-        Button("Back") { move(to: step == .privacy ? .position : .shortcut) }
-          .buttonStyle(.glass)
-          .keyboardShortcut(.cancelAction)
-          .accessibilityIdentifier("setup-back")
+        Button {
+          move(to: step == .privacy ? .position : .shortcut)
+        } label: {
+          navigationLabel("Back")
+        }
+        .buttonStyle(.bordered)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("setup-back")
       }
       Spacer()
       if saving {
@@ -181,14 +185,13 @@ struct SetupWizard: View {
         case .privacy: finish(choices)
         }
       } label: {
-        let title: LocalizedStringKey = step == .privacy ? "Finish" : "Next"
-        Text(title).frame(minWidth: 68)
+        navigationLabel(step == .privacy ? "Finish" : "Next", minWidth: 56)
       }
-      .buttonStyle(.glassProminent)
+      .buttonStyle(.borderedProminent)
       .keyboardShortcut(.defaultAction)
       .accessibilityIdentifier(step == .privacy ? "setup-finish" : "setup-next")
     }
-    .controlSize(.large)
+    .buttonBorderShape(.capsule)
     .overlay {
       HStack(spacing: 6) {
         ForEach(0..<3) { index in
@@ -200,6 +203,12 @@ struct SetupWizard: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("Step \(step.rawValue + 1) of 3")
     }
+  }
+
+  private func navigationLabel(_ title: LocalizedStringKey, minWidth: CGFloat? = nil) -> some View {
+    Text(title)
+      .frame(minWidth: minWidth)
+      .padding(.vertical, 6)
   }
 
   private func move(to destination: Step) {

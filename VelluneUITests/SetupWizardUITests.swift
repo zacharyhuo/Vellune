@@ -84,6 +84,13 @@ final class SetupWizardUITests: XCTestCase {
       XCTAssertEqual(content.midY, (window.frame.minY + navigation.minY) / 2, accuracy: 2)
     }
 
+    func checkButtonHeights() {
+      let picker = window.setupControl("position").frame
+      for name in ["back", "next"] {
+        XCTAssertEqual(window.setupControl(name).frame.height, picker.height, accuracy: 1, name)
+      }
+    }
+
     func capture(_ name: String, above button: String = "next") {
       let attachment = XCTAttachment(screenshot: window.screenshot())
       attachment.name = "Vellune-setup-" + name
@@ -109,6 +116,7 @@ final class SetupWizardUITests: XCTestCase {
     window.choosePosition("底部")
     let chineseNext = window.setupControl("next")
     capture("position-zh")
+    checkButtonHeights()
     chineseNext.click()
     window.setupControl("encryption").click()
     window.setupControl("login").click()
@@ -139,6 +147,7 @@ final class SetupWizardUITests: XCTestCase {
     window.choosePosition("Top")
     let englishNext = window.setupControl("next")
     capture("position")
+    checkButtonHeights()
     englishNext.click()
     XCTAssertFalse(isOn(window.setupControl("encryption")) || isOn(window.setupControl("login")), window.debugDescription)
     window.setupControl("encryption").click()
