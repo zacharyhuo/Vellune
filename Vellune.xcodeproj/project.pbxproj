@@ -28,6 +28,11 @@
 		509E60444A2E4A263555E0A2 /* CardHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C847442BC89E902C642B2A26 /* CardHeader.swift */; };
 		D47BFC43DAF96A3CE51AA245 /* CardPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E4FBF8A2A38474F8542A5F /* CardPanel.swift */; };
 		252890A190D75105DB0042D7 /* CardSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A68DBB471414E74B0C15AF /* CardSurface.swift */; };
+		F563984C42E7E3D301D8E623 /* HorizontalCardContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 502D4573505068103FBEA05A /* HorizontalCardContent.swift */; };
+		FFF655330B5604EFD2D5E392 /* HorizontalPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9499B2DAF54B3F8398BE1004 /* HorizontalPanel.swift */; };
+		3052BFEFF68878875C0A3480 /* PanelActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57B3557789C3192B1DDAE4E1 /* PanelActions.swift */; };
+		7E832987770AD30F3DEFA844 /* VerticalCardContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCB5F9A8B8D7B003DAD1682 /* VerticalCardContent.swift */; };
+		C7819CCFE27DDC3B2F8D2CF3 /* VerticalPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D545C4780313960F03B2810 /* VerticalPanel.swift */; };
 		312FB1D4AEEE67A9EFBC8A54 /* HistoryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97211D81B0B8DDF4B7234F12 /* HistoryCard.swift */; };
 		9DA320B327E9A95A0A8D78AB /* HistoryAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820F2928BF5306D5627D9B06 /* HistoryAccess.swift */; };
 		D229CE89DA3EF27EABA3DB9A /* Retention.swift in Sources */ = {isa = PBXBuildFile; fileRef = A72E66AEFEA5DD6B1ACD3544 /* Retention.swift */; };
@@ -203,6 +208,11 @@
 		C847442BC89E902C642B2A26 /* CardHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardHeader.swift; sourceTree = "<group>"; };
 		33E4FBF8A2A38474F8542A5F /* CardPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPanel.swift; sourceTree = "<group>"; };
 		B8A68DBB471414E74B0C15AF /* CardSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSurface.swift; sourceTree = "<group>"; };
+		502D4573505068103FBEA05A /* HorizontalCardContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontalCardContent.swift; sourceTree = "<group>"; };
+		9499B2DAF54B3F8398BE1004 /* HorizontalPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontalPanel.swift; sourceTree = "<group>"; };
+		57B3557789C3192B1DDAE4E1 /* PanelActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelActions.swift; sourceTree = "<group>"; };
+		5DCB5F9A8B8D7B003DAD1682 /* VerticalCardContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticalCardContent.swift; sourceTree = "<group>"; };
+		4D545C4780313960F03B2810 /* VerticalPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticalPanel.swift; sourceTree = "<group>"; };
 		97211D81B0B8DDF4B7234F12 /* HistoryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryCard.swift; sourceTree = "<group>"; };
 		820F2928BF5306D5627D9B06 /* HistoryAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAccess.swift; sourceTree = "<group>"; };
 		A72E66AEFEA5DD6B1ACD3544 /* Retention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Retention.swift; sourceTree = "<group>"; };
@@ -633,6 +643,11 @@
 				C847442BC89E902C642B2A26 /* CardHeader.swift */,
 				33E4FBF8A2A38474F8542A5F /* CardPanel.swift */,
 				B8A68DBB471414E74B0C15AF /* CardSurface.swift */,
+				502D4573505068103FBEA05A /* HorizontalCardContent.swift */,
+				9499B2DAF54B3F8398BE1004 /* HorizontalPanel.swift */,
+				57B3557789C3192B1DDAE4E1 /* PanelActions.swift */,
+				5DCB5F9A8B8D7B003DAD1682 /* VerticalCardContent.swift */,
+				4D545C4780313960F03B2810 /* VerticalPanel.swift */,
 				97211D81B0B8DDF4B7234F12 /* HistoryCard.swift */,
 			);
 			path = Cards;
@@ -1157,6 +1172,11 @@
 				509E60444A2E4A263555E0A2 /* CardHeader.swift in Sources */,
 				D47BFC43DAF96A3CE51AA245 /* CardPanel.swift in Sources */,
 				252890A190D75105DB0042D7 /* CardSurface.swift in Sources */,
+				F563984C42E7E3D301D8E623 /* HorizontalCardContent.swift in Sources */,
+				FFF655330B5604EFD2D5E392 /* HorizontalPanel.swift in Sources */,
+				3052BFEFF68878875C0A3480 /* PanelActions.swift in Sources */,
+				7E832987770AD30F3DEFA844 /* VerticalCardContent.swift in Sources */,
+				C7819CCFE27DDC3B2F8D2CF3 /* VerticalPanel.swift in Sources */,
 				312FB1D4AEEE67A9EFBC8A54 /* HistoryCard.swift in Sources */,
 				9DA320B327E9A95A0A8D78AB /* HistoryAccess.swift in Sources */,
 				D229CE89DA3EF27EABA3DB9A /* Retention.swift in Sources */,

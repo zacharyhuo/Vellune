@@ -5,7 +5,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
   private let motion = PanelMotion()
   private var finishClose: Task<Void, Never>?
   private var requestedOpen: Task<Void, Never>?
-  private var placement: PanelPlacement = .center
+  private var placement: PanelPlacement
   private var animate: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
   private(set) var isPresented = false
   var statusBarButton: NSStatusBarButton?
@@ -18,9 +18,11 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     view: () -> ContentView
   ) {
     self.onClose = onClose
+    let initialPlacement = PanelPlacement.current
+    self.placement = initialPlacement
 
     super.init(
-        contentRect: NSRect(origin: .zero, size: PanelPlacement.center.defaultSize),
+        contentRect: NSRect(origin: .zero, size: initialPlacement.defaultSize),
         styleMask: [.nonactivatingPanel, .resizable, .closable, .fullSizeContentView],
         backing: .buffered,
         defer: false
@@ -101,7 +103,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
       onClose()
       return
     }
-    placement = Defaults[.placement]
+    placement = .current
     ignoresMouseEvents = false
     HistoryAccess.shared.protect(self)
     let target = placement.frame(in: screen.visibleFrame, preferred: Defaults[placement.sizePreference])
@@ -222,7 +224,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
   /// the horizontal history strip without intercepting trackpad gestures,
   /// modified scrolling or events in another window.
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .scrollWheel,
+    if placement.layout == .horizontal, event.type == .scrollWheel,
        !event.hasPreciseScrollingDeltas, event.scrollingDeltaX == 0, event.scrollingDeltaY != 0,
        event.modifierFlags.isDisjoint(with: [.shift, .control, .command, .option]),
        let contentView, let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil)),

@@ -31,12 +31,21 @@ nonisolated extension Defaults.Keys {
   static let notificationPreviews = Key<Bool>("notificationPreviews", default: false, suite: preferencesSuite)
   static let automaticUpdates = Key<Bool>("automaticUpdates", default: false, suite: preferencesSuite)
   static let lastUpdateCheck = Key<Date>("lastUpdateCheck", default: .distantPast, suite: preferencesSuite)
-  static let placement = Key<PanelPlacement>("placement", default: .center, suite: preferencesSuite)
+  static let panelLayout = Key<PanelLayout>("panelLayout", default: .horizontal, suite: preferencesSuite)
+  static let placement = Key<PanelPosition>("placement", default: .center, suite: preferencesSuite)
+  static let verticalPlacement = Key<PanelPosition>("verticalPlacement", default: .center, suite: preferencesSuite)
   static let panelTabs = Key<PanelTabs>("panelTabs", default: PanelTabs(), suite: preferencesSuite)
   static let previewCards = Key<Bool>("previewCards", default: false, suite: preferencesSuite)
   static let glassEnabled = Key<Bool>("glassEnabled", default: true, suite: preferencesSuite)
-  static let centerSize = Key<NSSize>("centerSize", default: PanelPlacement.center.defaultSize, suite: preferencesSuite)
-  static let horizontalSize = Key<NSSize>("horizontalSize", default: PanelPlacement.bottom.defaultSize, suite: preferencesSuite)
+  static let centerSize = panelSize("centerSize", .horizontal, .center)
+  static let horizontalSize = panelSize("horizontalSize", .horizontal, .bottom)
+  static let verticalCenterSize = panelSize("verticalCenterSize", .vertical, .center)
+  static let verticalSize = panelSize("verticalSize", .vertical, .right)
+
+  private static func panelSize(_ key: String, _ layout: PanelLayout, _ position: PanelPosition) -> Key<NSSize> {
+    Key(key, default: PanelPlacement(layout: layout, position: position).defaultSize, suite: preferencesSuite)
+  }
+
   static let hideFromCapture = Key<Bool>("hideFromCapture", default: false, suite: preferencesSuite)
   static let unlockWithTouchID = Key<Bool>("unlockWithTouchID", default: false, suite: preferencesSuite)
   static let clipboardExpiry = Key<Int>("clipboardExpiry", default: 0, suite: preferencesSuite)
@@ -87,11 +96,29 @@ nonisolated extension Defaults.Keys {
   static let showHexColorSwatch = Key<Bool>("showHexColorSwatch", default: true, suite: preferencesSuite)
 }
 
-nonisolated extension PanelPlacement: Defaults.Serializable {
+nonisolated extension PanelPosition: Defaults.Serializable {}
+
+nonisolated extension PanelLayout: Defaults.Serializable {
+  var positionPreference: Defaults.Key<PanelPosition> {
+    self == .horizontal ? .placement : .verticalPlacement
+  }
+}
+
+nonisolated extension PanelPlacement {
+  static var current: Self {
+    let layout = Defaults[.panelLayout]
+    return Self(layout: layout, position: Defaults[layout.positionPreference])
+  }
+
+  func save() {
+    Defaults[layout.positionPreference] = position
+    Defaults[.panelLayout] = layout
+  }
+
   var sizePreference: Defaults.Key<NSSize> {
-    switch self {
-    case .center: .centerSize
-    case .top, .bottom: .horizontalSize
+    switch layout {
+    case .horizontal: position == .center ? .centerSize : .horizontalSize
+    case .vertical: position == .center ? .verticalCenterSize : .verticalSize
     }
   }
 }

@@ -6,9 +6,15 @@ import UniformTypeIdentifiers
 struct PinReordering: ViewModifier {
   @Environment(AppState.self) private var state
   @Environment(\.layoutDirection) private var direction
-  @State private var edge: HorizontalEdge?
+  @State private var insertBefore: Bool?
   let item: HistoryItemDecorator
-  let width: CGFloat
+  let axis: Axis
+  let length: CGFloat
+
+  private var markerAlignment: Alignment {
+    if axis == .vertical { return insertBefore == true ? .top : .bottom }
+    return insertBefore == true ? .leading : .trailing
+  }
 
   private static let type = UTType(exportedAs: "io.github.zacharyhuo.Vellune.pin-reorder")
 
@@ -16,9 +22,11 @@ struct PinReordering: ViewModifier {
     if item.isPinned && state.history.canReorderPins {
       content
         .opacity(state.navigator.draggedPins.contains(item.id) ? 0.5 : 1)
-        .overlay(alignment: edge == .leading ? .leading : .trailing) {
-          if edge != nil {
-            Capsule().fill(.tint).frame(width: 3).padding(.vertical, 10)
+        .overlay(alignment: markerAlignment) {
+          if insertBefore != nil {
+            Capsule().fill(.tint)
+              .frame(width: axis == .horizontal ? 3 : nil, height: axis == .vertical ? 3 : nil)
+              .padding(axis == .horizontal ? .vertical : .horizontal, 10)
               .allowsHitTesting(false)
           }
         }
@@ -40,8 +48,8 @@ struct PinReordering: ViewModifier {
         .onDragSessionUpdated { session in
           if case .ended = session.phase { state.navigator.draggedPins.removeAll() }
         }
-        .onDrop(of: [Self.type], delegate: PinDrop(state: state, target: item, width: width,
-                                                  direction: direction, edge: $edge))
+        .onDrop(of: [Self.type], delegate: PinDrop(state: state, target: item, axis: axis, length: length,
+                                                  direction: direction, insertBefore: $insertBefore))
     } else {
       content
     }
@@ -51,9 +59,10 @@ struct PinReordering: ViewModifier {
 private struct PinDrop: DropDelegate {
   let state: AppState
   let target: HistoryItemDecorator
-  let width: CGFloat
+  let axis: Axis
+  let length: CGFloat
   let direction: LayoutDirection
-  @Binding var edge: HorizontalEdge?
+  @Binding var insertBefore: Bool?
 
   func validateDrop(info: DropInfo) -> Bool {
     let pins = state.navigator.draggedPins
@@ -61,18 +70,19 @@ private struct PinDrop: DropDelegate {
   }
 
   private func before(_ info: DropInfo) -> Bool {
-    (info.location.x < width / 2) == (direction == .leftToRight)
+    if axis == .vertical { return info.location.y < length / 2 }
+    return (info.location.x < length / 2) == (direction == .leftToRight)
   }
 
   func dropUpdated(info: DropInfo) -> DropProposal? {
-    edge = before(info) ? .leading : .trailing
+    insertBefore = before(info)
     return DropProposal(operation: .move)
   }
 
-  func dropExited(info: DropInfo) { edge = nil }
+  func dropExited(info: DropInfo) { insertBefore = nil }
 
   func performDrop(info: DropInfo) -> Bool {
-    edge = nil
+    insertBefore = nil
     let pins = state.history.pinnedItems
     guard validateDrop(info: info), let index = pins.firstIndex(of: target) else { return false }
     let source = IndexSet(pins.indices.filter { state.navigator.draggedPins.contains(pins[$0].id) })

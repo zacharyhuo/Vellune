@@ -27,6 +27,10 @@ class HistoryItemDecorator: Identifiable, Hashable {
     item.universalClipboard ? "iCloud" : applicationImage.displayName
   }
 
+  var sourceName: String {
+    application ?? item.application ?? String(localized: "Unknown app")
+  }
+
   var kind: ClipKind {
     let types = item.contents.map { NSPasteboard.PasteboardType($0.type) }
     let image = types.contains { StorageType.images.types.contains($0) } || item.universalClipboardImage
@@ -80,7 +84,7 @@ class HistoryItemDecorator: Identifiable, Hashable {
     } else {
       parts.append(title.shortened(to: 180))
     }
-    parts.append(application ?? item.application ?? String(localized: "Unknown app"))
+    parts.append(sourceName)
     if isPinned {
       parts.append(NSLocalizedString("history_item_pinned_accessibility_value", comment: ""))
     }

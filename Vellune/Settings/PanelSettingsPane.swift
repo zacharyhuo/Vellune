@@ -2,18 +2,51 @@ import AppKit
 import Defaults
 import SwiftUI
 
-extension PanelPlacement {
+extension PanelPosition {
   var title: LocalizedStringKey {
     switch self {
     case .center: "Center"
     case .bottom: "Bottom"
     case .top: "Top"
+    case .left: "Left"
+    case .right: "Right"
     }
   }
 }
 
+struct PanelLayoutPicker: View {
+  @Binding var layout: PanelLayout
+
+  var body: some View {
+    Picker("Layout", selection: $layout) {
+      Text("Horizontal").tag(PanelLayout.horizontal)
+      Text("Vertical").tag(PanelLayout.vertical)
+    }
+    .pickerStyle(.segmented)
+  }
+}
+
+struct PanelPositionPicker: View {
+  let layout: PanelLayout
+  @Binding var position: PanelPosition
+
+  var body: some View {
+    Picker("Position", selection: Binding(
+      get: { PanelPlacement(layout: layout, position: position).position },
+      set: { position = $0 }
+    )) {
+      ForEach(layout.positions, id: \.self) { option in
+        Text(option.title).tag(option)
+      }
+    }
+    .pickerStyle(.segmented)
+  }
+}
+
 struct PanelSettingsPane: View {
-  @Default(.placement) private var placement
+  @Default(.panelLayout) private var layout
+  @Default(.placement) private var horizontalPosition
+  @Default(.verticalPlacement) private var verticalPosition
   @Default(.popupScreen) private var screen
   @Default(.batchEnabled) private var batch
   @Default(.batchSeparator) private var separator
@@ -21,16 +54,17 @@ struct PanelSettingsPane: View {
   @State private var managingTabs = false
   @Environment(\.accessibilityReduceTransparency) private var reduced
 
+  private var position: Binding<PanelPosition> {
+    layout == .horizontal ? $horizontalPosition : $verticalPosition
+  }
+
   var body: some View {
     Form {
       Section {
-        Picker("Position", selection: $placement) {
-          ForEach(PanelPlacement.allCases, id: \.self) { position in
-            Text(position.title).tag(position)
-          }
-        }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("panel-position")
+        PanelLayoutPicker(layout: $layout)
+          .accessibilityIdentifier("panel-layout")
+        PanelPositionPicker(layout: layout, position: position)
+          .accessibilityIdentifier("panel-position")
         if screens.count > 1 {
           Picker("Display", selection: $screen) {
             Text("Active display").tag(0)
@@ -44,7 +78,10 @@ struct PanelSettingsPane: View {
             .accessibilityIdentifier("manage-tabs")
         }
         LabeledContent("Panel size") {
-          Button("Reset size") { Defaults[placement.sizePreference] = placement.defaultSize }
+          Button("Reset size") {
+            let placement = PanelPlacement.current
+            Defaults[placement.sizePreference] = placement.defaultSize
+          }
         }
         Defaults.Toggle(key: .glassEnabled) { Text("Liquid Glass on panel and cards") }
       } footer: {
@@ -77,7 +114,9 @@ struct PanelSettingsPane: View {
       }
     }
     .sheet(isPresented: $managingTabs) { TabSettingsView() }
-    .onChange(of: placement) { AppState.shared.popup.close(immediate: true) }
+    .onChange(of: PanelPlacement(layout: layout, position: position.wrappedValue)) {
+      AppState.shared.popup.close(immediate: true)
+    }
     .onChange(of: batch) {
       let navigator = AppState.shared.navigator
       navigator.isManualMultiSelect = false

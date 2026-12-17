@@ -67,6 +67,152 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertGreaterThan(try XCTUnwrap(frames["bottom"]).midY, center.midY)
   }
 
+  func testVerticalPlacementsKeepControlsOutsideTheList() throws {
+    var frames: [String: CGRect] = [:]
+    for position in ["center", "left", "right"] {
+      try launch(position, extra: ["vertical-cards"])
+      let search = panel.textFields["card-search-field"].firstMatch
+      let menu = panel.popUpButtons["card-category-menu"].firstMatch
+      let list = panel.scrollViews["card-history"].firstMatch
+      XCTAssertTrue(search.waitForExistence(timeout: 3), panel.debugDescription)
+      XCTAssertTrue(menu.waitForExistence(timeout: 3), panel.debugDescription)
+      XCTAssertTrue(list.waitForExistence(timeout: 3), panel.debugDescription)
+      XCTAssertLessThan(search.frame.maxX, menu.frame.minX)
+      XCTAssertLessThanOrEqual(search.frame.maxY, list.frame.minY)
+      let frame = panel.frame
+      frames[position] = frame
+      XCTAssertGreaterThan(frame.height, frame.width)
+      let first = cards.element(boundBy: 0).frame
+      let second = cards.element(boundBy: 1).frame
+      XCTAssertEqual(first.minX, second.minX, accuracy: 1)
+      XCTAssertGreaterThan(first.height, 48)
+      XCTAssertLessThan(first.height, 100)
+      XCTAssertGreaterThan(second.minY, first.maxY)
+      var previous = frame.minX
+      for name in ["card-clear", "card-settings", "card-pause", "card-quit"] {
+        let action = panel.descendants(matching: .any)[name].firstMatch
+        XCTAssertTrue(action.isHittable, panel.debugDescription)
+        XCTAssertGreaterThan(action.frame.minX, previous)
+        XCTAssertGreaterThanOrEqual(action.frame.minY, list.frame.maxY)
+        previous = action.frame.maxX
+      }
+      capture("vertical-" + position)
+      app.typeKey(.escape, modifierFlags: [])
+      XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
+      app.terminate()
+    }
+    let center = try XCTUnwrap(frames["center"])
+    let left = try XCTUnwrap(frames["left"])
+    let right = try XCTUnwrap(frames["right"])
+    XCTAssertLessThan(left.midX, center.midX)
+    XCTAssertGreaterThan(right.midX, center.midX)
+    XCTAssertEqual(left.midY, center.midY, accuracy: 1)
+    XCTAssertEqual(right.midY, center.midY, accuracy: 1)
+  }
+
+  func testVerticalSearchAndCategoriesShareTheSameHistory() throws {
+    try launch("left", extra: ["vertical-cards", "many-tabs"])
+    let field = panel.textFields["card-search-field"].firstMatch
+    let menu = panel.popUpButtons["card-category-menu"].firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 3))
+    app.typeText("developer")
+    let link = cards.matching(NSPredicate(format: "label CONTAINS %@", "developer.apple.com")).firstMatch
+    let note = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    XCTAssertTrue(note.waitForNonExistence(timeout: 4), panel.debugDescription)
+    XCTAssertTrue(link.exists)
+    XCTAssertEqual(field.value as? String, "developer")
+    menu.click()
+    let apps = app.menuItems["Development"].firstMatch
+    XCTAssertTrue(apps.waitForExistence(timeout: 3), app.debugDescription)
+    apps.click()
+    XCTAssertEqual(field.value as? String, "developer")
+    XCTAssertTrue(link.exists)
+    app.typeKey(.escape, modifierFlags: [])
+    XCTAssertTrue(field.exists && panel.exists)
+    XCTAssertEqual(field.value as? String, "")
+    XCTAssertEqual(cards.count, 1)
+    capture("vertical-filter")
+    app.typeKey("]", modifierFlags: .command)
+    menu.click()
+    let all = app.menuItems["All"].firstMatch
+    XCTAssertTrue(all.waitForExistence(timeout: 3))
+    all.click()
+    XCTAssertTrue(note.waitForExistence(timeout: 4))
+    app.typeKey("f", modifierFlags: .command)
+    app.typeText("crescent")
+    XCTAssertTrue(note.waitForNonExistence(timeout: 4))
+    app.typeKey("1", modifierFlags: .command)
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+    XCTAssertEqual(NSPasteboard.general.string(forType: .string), "Locate the crescent just above the western horizon.")
+  }
+
+  func testVerticalScrollAndMultiSelectionAtMinimumSize() throws {
+    try launch("right", extra: ["vertical-cards", "compact-cards", "solid-cards", "batch-cards"])
+    let field = panel.textFields["card-search-field"].firstMatch
+    let settings = panel.buttons["card-settings"].firstMatch
+    let header = field.frame
+    let footer = settings.frame
+    app.typeKey(.downArrow, modifierFlags: .command)
+    let last = cards.matching(NSPredicate(format: "label BEGINSWITH %@", "Image, ")).firstMatch
+    XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 4), panel.debugDescription)
+    XCTAssertTrue(last.isSelected)
+    XCTAssertEqual(header, field.frame)
+    XCTAssertEqual(footer, settings.frame)
+    capture("vertical-end")
+    app.typeKey(.upArrow, modifierFlags: .command)
+    let note = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    XCTAssertTrue(note.wait(for: \.isHittable, toEqual: true, timeout: 4))
+    app.typeKey(.downArrow, modifierFlags: .shift)
+    XCTAssertTrue(panel.buttons["batch-paste"].waitForExistence(timeout: 3))
+    XCTAssertTrue(settings.isHittable)
+    app.typeKey(.return, modifierFlags: [])
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+    let result = try XCTUnwrap(NSPasteboard.general.string(forType: .string))
+    XCTAssertTrue(result.hasPrefix("Observing the moon"))
+    XCTAssertTrue(result.hasSuffix("\n#248B81"))
+  }
+
+  func testSwitchingBackRestoresTheHorizontalPanel() throws {
+    try launch("bottom")
+    let original = panel.frame
+
+    func choose(_ title: String, in window: XCUIElement) {
+      let option = window.descendants(matching: .any).matching(NSPredicate(
+        format: "label == %@ OR title == %@ OR identifier == %@", title, title, title
+      )).firstMatch
+      XCTAssertTrue(option.waitForExistence(timeout: 4), window.debugDescription)
+      option.click()
+    }
+
+    func reopen(_ settings: XCUIElement) {
+      app.typeKey("w", modifierFlags: .command)
+      XCTAssertTrue(settings.waitForNonExistence(timeout: 4))
+      app.typeKey("c", modifierFlags: [.command, .shift])
+      XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 4))
+    }
+
+    let settings = openSettings()
+    selectPane("panel")
+    choose("Vertical", in: settings)
+    choose("Left", in: settings)
+    capture("settings-vertical", element: settings)
+    reopen(settings)
+    XCTAssertTrue(panel.textFields["card-search-field"].waitForExistence(timeout: 3))
+    let vertical = panel.frame
+    XCTAssertLessThan(vertical.midX, original.midX)
+    let second = openSettings()
+    selectPane("panel")
+    choose("Horizontal", in: second)
+    reopen(second)
+    XCTAssertTrue(panel.buttons["card-search-button"].waitForExistence(timeout: 3))
+    XCTAssertEqual(panel.frame, original)
+    let third = openSettings()
+    selectPane("panel")
+    choose("Vertical", in: third)
+    reopen(third)
+    XCTAssertEqual(panel.frame, vertical)
+  }
+
   func testCardRowKeepsItsMarginsAtBothScrollLimits() throws {
     try launch("center")
     for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: []) }
@@ -165,8 +311,65 @@ final class CardPanelUITests: XCTestCase {
     capture("zh-privacy", element: window)
   }
 
+  func testVerticalPinReorderingUsesTheDropHeight() throws {
+    try launch("center", extra: ["vertical-cards"])
+    app.typeKey("p", modifierFlags: .option)
+    app.typeKey(.downArrow, modifierFlags: [])
+    app.typeKey("p", modifierFlags: .option)
+    app.typeKey("[", modifierFlags: .command)
+    let note = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    let color = cards.matching(NSPredicate(format: "label CONTAINS %@", "#248B81")).firstMatch
+    XCTAssertTrue(color.waitForExistence(timeout: 3), panel.debugDescription)
+    XCTAssertEqual(cards.count, 2)
+    XCTAssertLessThan(note.frame.midY, color.frame.midY)
+    color.hover()
+    let source = color.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    // Upper right must insert before the note, even though it is right of center.
+    let target = note.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.2))
+    source.click(forDuration: 0.5, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
+    XCTAssertLessThan(color.frame.midY, note.frame.midY, panel.debugDescription)
+    app.typeKey("]", modifierFlags: .command)
+    XCTAssertLessThan(color.frame.midY, note.frame.midY)
+  }
+
+  func testVerticalActionsRemainWhenToolbarIsHidden() throws {
+    try launch("center", extra: ["vertical-cards", "no-footer"])
+    XCTAssertFalse(panel.buttons["card-preview"].exists)
+    for name in ["card-clear", "card-settings", "card-pause", "card-quit"] {
+      XCTAssertTrue(panel.descendants(matching: .any)[name].firstMatch.isHittable, panel.debugDescription)
+    }
+    app.typeKey(.space, modifierFlags: .control)
+    let close = panel.buttons["card-close-preview"].firstMatch
+    XCTAssertTrue(close.waitForExistence(timeout: 3))
+    close.click()
+    XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3))
+  }
+
+  func testVerticalDarkChinesePanel() throws {
+    try launch("right", extra: ["vertical-cards", "dark-cards", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"])
+    let menu = panel.popUpButtons["card-category-menu"].firstMatch
+    XCTAssertTrue(menu.waitForExistence(timeout: 3))
+    XCTAssertTrue(panel.textFields["card-search-field"].exists)
+    capture("vertical-dark-zh")
+    menu.click()
+    let images = app.menuItems["图片"].firstMatch
+    XCTAssertTrue(images.waitForExistence(timeout: 3), app.debugDescription)
+    images.click()
+    XCTAssertEqual(cards.count, 1)
+    capture("vertical-images-zh")
+  }
+
   func testPausePreviewAndClear() throws {
     try launch("center")
+    checkPausePreviewAndClear()
+  }
+
+  func testVerticalPausePreviewAndClear() throws {
+    try launch("center", extra: ["vertical-cards"])
+    checkPausePreviewAndClear()
+  }
+
+  private func checkPausePreviewAndClear() {
     let pause = app.buttons["card-pause"]
     let initialLabel = pause.label
     pause.click()

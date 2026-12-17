@@ -29,10 +29,7 @@ extension ClipCategory {
 
 struct CardHeader: View {
   @Environment(AppState.self) private var state
-  @Environment(ModifierFlags.self) private var modifiers
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Default(.suppressClearAlert) private var suppressClearAlert
-  @Default(.ignoreEvents) private var paused
   @Default(.panelTabs) private var tabs
   @Default(.glassEnabled) private var glass
   @FocusState.Binding var searchFocused: Bool
@@ -47,16 +44,12 @@ struct CardHeader: View {
       search
       categories
         .frame(minWidth: 0, maxWidth: .infinity)
-      actions.fixedSize()
+      PanelActions().fixedSize()
     }
     .padding(.horizontal, width < 500 ? 10 : 16)
     .padding(.top, 4)
     .coordinateSpace(.named("card-header"))
     .animation(animation, value: state.searchExpanded)
-    .onChange(of: tabs) {
-      let current = state.history.category
-      state.history.setCategory(tabs.visible.first { $0.id == current.id } ?? .all)
-    }
   }
 
   private var search: some View {
@@ -77,7 +70,7 @@ struct CardHeader: View {
       .buttonStyle(.plain)
       .accessibilityLabel(Text(expanded ? "Close search" : "Search history"))
       .accessibilityIdentifier("card-search-button")
-      .help(expanded ? Text("Close search") : help("Search history", command: .search))
+      .help(expanded ? Text("Close search") : panelCommandHelp("Search history", command: .search))
 
       if expanded {
         TextField("Search history", text: $query)
@@ -147,65 +140,5 @@ struct CardHeader: View {
     }
     .frame(height: 48)
     .excludeFromWindowMovableByBackground()
-  }
-
-  private func help(_ label: LocalizedStringKey, command: PanelCommand) -> Text {
-    guard let shortcut = PanelShortcuts.shared.bindings[command] else { return Text(label) }
-    return Text("\(Text(label))  \(shortcut.description)")
-  }
-
-  private var actions: some View {
-    let all = modifiers.flags.contains(.shift)
-    return HStack(spacing: 6) {
-      Button {
-        state.requestClear(all ? .all : .unpinned)
-      } label: {
-        Image(systemName: all ? "trash.fill" : "trash")
-          .frame(width: 26, height: 26)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(all ? "clear_all" : "clear"))
-      .accessibilityIdentifier(all ? "card-clear-all" : "card-clear")
-      .help(help(all ? "clear_all_tooltip" : "clear_tooltip", command: all ? .clearHistoryAll : .clearHistory))
-      .confirmationDialog(
-        state.pendingClear == .all ? "Clear history including pins" : "Clear unpinned history",
-        isPresented: Binding(
-          get: { state.pendingClear != nil },
-          set: { if !$0 { state.pendingClear = nil } }
-        ),
-        titleVisibility: .visible, presenting: state.pendingClear
-      ) { scope in
-        Button("clear_alert_confirm", role: .destructive) { state.clear(scope) }
-          .accessibilityIdentifier("confirmation-confirm")
-        Button("clear_alert_cancel", role: .cancel) {}
-      } message: { _ in
-        Text("clear_alert_comment")
-      }
-      .dialogSuppressionToggle(isSuppressed: $suppressClearAlert)
-      action("preferences", symbol: "gearshape", command: .settings) {
-        state.openPreferences()
-      }
-      .contextMenu { Button("about") { state.openAbout() } }
-      action(paused ? "Resume recording" : "Pause recording",
-             symbol: paused ? "play.fill" : "pause.fill", command: .pauseRecording) {
-        Clipboard.shared.setPaused(!paused)
-      }
-      .foregroundStyle(paused ? Color.orange : Color.primary)
-      action("quit", symbol: "power", command: .quit) { state.quit() }
-    }
-    .font(.system(size: 14, weight: .medium))
-    .excludeFromWindowMovableByBackground()
-  }
-
-  private func action(_ label: LocalizedStringKey, symbol: String, command: PanelCommand,
-                      perform: @escaping () -> Void) -> some View {
-    Button(action: perform) {
-      Image(systemName: symbol).frame(width: 26, height: 26).contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(label))
-    .accessibilityIdentifier("card-" + (command == .pauseRecording ? "pause" : command.id))
-    .help(help(label, command: command))
   }
 }

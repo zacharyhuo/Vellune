@@ -35,19 +35,25 @@ final class SetupWizardUITests: XCTestCase {
     window.setupControl("shortcut").click()
     app.typeKey("j", modifierFlags: [.command, .option, .shift])
     window.setupControl("next").click()
-    window.choosePosition("Bottom")
+    window.chooseOption("Vertical")
+    window.setupControl("next").click()
+    window.chooseOption("Right")
+    XCTAssertFalse(window.descendants(matching: .any)["Bottom"].exists)
     app.typeKey(.return, modifierFlags: [])
     window.setupControl("encryption").click()
     window.setupControl("login").click()
     XCTAssertTrue(isOn(window.setupControl("encryption")) && isOn(window.setupControl("login")))
     app.typeKey(.escape, modifierFlags: [])
-    _ = window.setupControl("next")
+    _ = window.setupControl("position")
+    window.setupControl("back").click()
+    _ = window.setupControl("layout")
     window.setupControl("back").click()
     window.setupControl("defaults").click()
     XCTAssertTrue(window.waitForNonExistence(timeout: 8), app.debugDescription)
     let panel = app.dialogs.firstMatch
     XCTAssertTrue(panel.waitForExistence(timeout: 5))
     XCTAssertEqual(panel.frame.height, 346, accuracy: 2)
+    XCTAssertTrue(panel.buttons["card-search-button"].waitForExistence(timeout: 3))
     app.typeKey("c", modifierFlags: [.command, .shift])
     XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
     app.typeKey("c", modifierFlags: [.command, .shift])
@@ -84,10 +90,10 @@ final class SetupWizardUITests: XCTestCase {
       XCTAssertEqual(content.midY, (window.frame.minY + navigation.minY) / 2, accuracy: 2)
     }
 
-    func checkButtonHeights() {
+    func checkButtonHeights(_ picker: String) {
       // The segmented control's accessibility frame includes a 1 pt inset
       // above and below the visible track on macOS.
-      let track = window.setupControl("position").frame.insetBy(dx: 0, dy: 1)
+      let track = window.setupControl(picker).frame.insetBy(dx: 0, dy: 1)
       for name in ["back", "next"] {
         XCTAssertEqual(window.setupControl(name).frame.height, track.height, accuracy: 1, name)
       }
@@ -115,10 +121,14 @@ final class SetupWizardUITests: XCTestCase {
     app.typeKey("c", modifierFlags: [.command, .shift])
     XCTAssertTrue(window.exists && !panel.exists)
     window.setupControl("next").click()
-    window.choosePosition("底部")
+    window.chooseOption("纵向")
+    capture("layout-zh")
+    checkButtonHeights("layout")
+    window.setupControl("next").click()
+    window.chooseOption("左侧")
     let chineseNext = window.setupControl("next")
     capture("position-zh")
-    checkButtonHeights()
+    checkButtonHeights("position")
     chineseNext.click()
     window.setupControl("encryption").click()
     window.setupControl("login").click()
@@ -126,8 +136,11 @@ final class SetupWizardUITests: XCTestCase {
     capture("privacy-zh", above: "finish")
     window.setupControl("back").click()
     window.setupControl("back").click()
+    window.setupControl("back").click()
     _ = window.setupControl("shortcut")
     window.setupControl("next").click()
+    window.setupControl("next").click()
+    _ = window.setupControl("position")
     window.setupControl("next").click()
     XCTAssertTrue(isOn(window.setupControl("encryption")) && isOn(window.setupControl("login")))
     XCTAssertEqual(window.frame.size, CGSize(width: 480, height: 424))
@@ -146,10 +159,14 @@ final class SetupWizardUITests: XCTestCase {
     app.typeKey("j", modifierFlags: [.command, .option, .shift])
     checkCentering(above: "next")
     window.setupControl("next").click()
-    window.choosePosition("Top")
+    _ = window.setupControl("layout")
+    capture("layout")
+    checkButtonHeights("layout")
+    window.setupControl("next").click()
+    window.chooseOption("Top")
     let englishNext = window.setupControl("next")
     capture("position")
-    checkButtonHeights()
+    checkButtonHeights("position")
     englishNext.click()
     XCTAssertFalse(isOn(window.setupControl("encryption")) || isOn(window.setupControl("login")), window.debugDescription)
     window.setupControl("encryption").click()
@@ -187,11 +204,11 @@ private extension XCUIElement {
     return element
   }
 
-  func choosePosition(_ title: String) {
-    let position = descendants(matching: .any).matching(NSPredicate(
+  func chooseOption(_ title: String) {
+    let option = descendants(matching: .any).matching(NSPredicate(
       format: "label == %@ OR title == %@ OR identifier == %@", title, title, title
     )).firstMatch
-    XCTAssertTrue(position.waitForExistence(timeout: 4), debugDescription)
-    position.click()
+    XCTAssertTrue(option.waitForExistence(timeout: 4), debugDescription)
+    option.click()
   }
 }

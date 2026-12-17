@@ -60,7 +60,12 @@
 "Delete" = "Delete";
 "Panel" = "Panel";
 "Privacy" = "Privacy";
+"Layout" = "Layout";
+"Horizontal" = "Horizontal";
+"Vertical" = "Vertical";
 "Center" = "Center";
+"Left" = "Left";
+"Right" = "Right";
 "Bottom" = "Bottom";
 "Top" = "Top";
 "Cards" = "Cards";
@@ -206,6 +211,8 @@
 "Welcome to Vellune" = "Welcome to Vellune";
 "Choose a shortcut to open your clipboard history." = "Choose a shortcut to open your clipboard history.";
 "Restore default shortcut" = "Restore default shortcut";
+"Choose a layout" = "Choose a layout";
+"Browse large cards side by side or scroll through a compact list." = "Browse large cards side by side or scroll through a compact list.";
 "Where should Vellune appear?" = "Where should Vellune appear?";
 "Slide in from an edge or fade in at the center." = "Slide in from an edge or fade in at the center.";
 "Privacy and startup" = "Privacy and startup";
@@ -216,7 +223,7 @@
 "Back" = "Back";
 "Finish" = "Finish";
 "Use Defaults" = "Use Defaults";
-"Step %lld of 3" = "Step %lld of 3";
+"Step %lld of %lld" = "Step %lld of %lld";
 "Could not set up history." = "Could not set up history.";
 "Recording is still off. Check your login Keychain and available disk space, then try again." = "Recording is still off. Check your login Keychain and available disk space, then try again.";
 "Check Login Items in System Settings" = "Check Login Items in System Settings";

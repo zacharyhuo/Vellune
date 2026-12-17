@@ -6,21 +6,38 @@ These screenshots show sample clipboard entries during UI tests on macOS 27. The
 
 ## First launch · 首次设置
 
-Use **Next** and **Back** to review your choices. When you’re done recording a shortcut, press **Return** to advance or **Esc** to go back. The preview follows the selected position. On the last screen, encryption and launch at login work independently. The screenshots show two example configurations.
+Use **Next** and **Back** to review the four steps. Pick a layout before choosing the position. The preview follows both choices. Each layout keeps its draft position when you go back. **Use Defaults** opens the centered horizontal panel.
 
-用「下一步」和「上一步」查看或修改选择。录完快捷键后，也可以按回车前进，按 Esc 返回。切换位置时，上方的预览会随之移动。最后一步可以分别开启加密和登录时启动。下图展示了两种示例配置。
+用「下一步」和「上一步」查看或修改四步设置。先选布局，再选展示位置。预览会随选择变化。返回切换布局时，向导会分别保留两个位置草稿。「使用默认设置」会打开居中的横向面板。
 
-| 1 · Shortcut | 2 · Position | 3 · Privacy and startup |
-| --- | --- | --- |
-| ![Record a shortcut](../Artwork/Setup/shortcut.png) | ![Preview the top position](../Artwork/Setup/position.png) | ![Encrypt history without launching at login](../Artwork/Setup/privacy.png) |
-| 1 · 唤出快捷键 | 2 · 面板位置 | 3 · 隐私与启动 |
-| ![录入显示或隐藏面板的快捷键](../Artwork/Setup/shortcut-zh.png) | ![预览底部位置](../Artwork/Setup/position-zh.png) | ![同时选中加密和登录时启动](../Artwork/Setup/privacy-zh.png) |
+| Step | 步骤 |
+| --- | --- |
+| 1 · Shortcut | 设置唤出面板的快捷键 |
+| 2 · Layout | 横向并排展示大卡片，纵向使用紧凑列表 |
+| 3 · Position | 横向可选中央、顶部、底部。纵向可选中央、左侧、右侧 |
+| 4 · Privacy and startup | 分别设置历史加密与登录时启动 |
+
+Earlier three-step screenshots · 旧版三步向导截图
+
+[Shortcut](../Artwork/Setup/shortcut.png) · [Position](../Artwork/Setup/position.png) · [Privacy](../Artwork/Setup/privacy.png) · [快捷键](../Artwork/Setup/shortcut-zh.png) · [位置](../Artwork/Setup/position-zh.png) · [隐私](../Artwork/Setup/privacy-zh.png)
 
 ## History · 剪贴板历史
 
-Press **⇧⌘C** to open the panel. Cards appear in one horizontal row. Choose the center, top or bottom of the screen in **Settings → Panel**. Drag a window edge to resize. The centered panel remembers its own size. Top and bottom share a size.
+Press **⇧⌘C** to open the panel. In **Settings → Panel**, choose the layout and position. Both layouts fade at the center. Horizontal slides from the top or bottom. Vertical slides from the left or right. Each layout remembers a centered size and a separate size shared by its two edges.
 
-按 **⇧⌘C** 打开面板。卡片横向排列，在「设置 → 面板」中选择中央、顶部或底部。拖动窗口边缘可以调整尺寸。中央面板单独记住尺寸，顶部和底部共用一套尺寸。
+按 **⇧⌘C** 打开面板。在「设置 → 面板」里先选布局，再选位置。两种布局在中央淡入淡出。横向可从顶部或底部滑入，纵向可从左侧或右侧滑入。两种布局分别保存中央与边缘的尺寸，同一布局的两个边缘共用一套尺寸。
+
+### Vertical · 纵向
+
+Start typing to search. The category menu on the right uses the same order, visibility and app groups as the horizontal tabs. Scroll or use **↑** and **↓** to browse. Each row shows a thumbnail or content type, a short preview, the source app and time. The shortcut gives way to the selection number during batch selection. **Esc** clears the query, or closes the panel when the field is empty.
+
+Clear, Settings, Pause or Resume, and Quit stay below the list while it scrolls. Hiding the optional toolbar leaves these four actions available.
+
+打开面板就能输入搜索词。右侧分类菜单沿用横向标签的顺序、可见性和应用分组。滚动或按 **↑**、**↓** 浏览记录。每行显示缩略图或类型图标、内容摘要、来源应用和时间，多选时快捷键会换成选中顺序。按 **Esc** 清空搜索词，搜索框为空时按 **Esc** 关闭面板。
+
+清除、设置、暂停或继续记录、退出四个按钮固定在列表下方，隐藏底部工具栏后仍可使用。
+
+### Horizontal · 横向
 
 [Scroll horizontally](../Artwork/Panels/row-middle.png) to browse. The row keeps a 14 pt inset on each side. Clipped cards fade through the inner 6 pt, leaving 8 pt clear. With search closed, press **⌘←** or **⌘→** to jump to the first or [last card](../Artwork/Panels/row-end.png). Color cards show the copied code above the swatch.
 
@@ -32,7 +49,7 @@ Press **⇧⌘C** to open the panel. Cards appear in one horizontal row. Choose 
 
 ![Bottom panel with two entries selected in order](../Artwork/Panels/selection.png)
 
-## Tabs and search · 标签与搜索
+## Horizontal tabs and search · 横向标签与搜索
 
 Click a tab or drag the selection to filter the cards. [AppKit handles the drag](../Vellune/Cards/CategoryPicker.swift) and draws the selection. Click the magnifying glass or press **⌘F** to search. With room to spare, the tab strip stays centered. As you narrow the panel, add tabs or expand search, the space around each label shrinks first. When all labels reach their minimum padding, scroll within the strip or press **⌘[** and **⌘]**. Escape collapses the search field before dismissing the panel.
 

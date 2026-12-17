@@ -7,9 +7,10 @@ struct CardSurface: ViewModifier {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.colorSchemeContrast) private var contrast
   let selected: Bool
+  var cornerRadius: CGFloat = 17
 
   private var shape: RoundedRectangle {
-    RoundedRectangle(cornerRadius: 17, style: .continuous)
+    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
   }
 
   func body(content: Content) -> some View {
