@@ -311,6 +311,40 @@ final class CardPanelUITests: XCTestCase {
     capture("zh-privacy", element: window)
   }
 
+  func testVerticalPinReorderingUsesTheDropHeight() throws {
+    try launch("center", extra: ["vertical-cards"])
+    app.typeKey("p", modifierFlags: .option)
+    app.typeKey(.downArrow, modifierFlags: [])
+    app.typeKey("p", modifierFlags: .option)
+    app.typeKey("[", modifierFlags: .command)
+    let note = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    let color = cards.matching(NSPredicate(format: "label CONTAINS %@", "#248B81")).firstMatch
+    XCTAssertTrue(color.waitForExistence(timeout: 3), panel.debugDescription)
+    XCTAssertEqual(cards.count, 2)
+    XCTAssertLessThan(note.frame.midY, color.frame.midY)
+    color.hover()
+    let source = color.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    // Upper right must insert before the note, even though it is right of center.
+    let target = note.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.2))
+    source.click(forDuration: 0.5, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
+    XCTAssertLessThan(color.frame.midY, note.frame.midY, panel.debugDescription)
+    app.typeKey("]", modifierFlags: .command)
+    XCTAssertLessThan(color.frame.midY, note.frame.midY)
+  }
+
+  func testVerticalActionsRemainWhenToolbarIsHidden() throws {
+    try launch("center", extra: ["vertical-cards", "no-footer"])
+    XCTAssertFalse(panel.buttons["card-preview"].exists)
+    for name in ["card-clear", "card-settings", "card-pause", "card-quit"] {
+      XCTAssertTrue(panel.descendants(matching: .any)[name].firstMatch.isHittable, panel.debugDescription)
+    }
+    app.typeKey(.space, modifierFlags: .control)
+    let close = panel.buttons["card-close-preview"].firstMatch
+    XCTAssertTrue(close.waitForExistence(timeout: 3))
+    close.click()
+    XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3))
+  }
+
   func testVerticalDarkChinesePanel() throws {
     try launch("right", extra: ["vertical-cards", "dark-cards", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"])
     let menu = panel.popUpButtons["card-category-menu"].firstMatch

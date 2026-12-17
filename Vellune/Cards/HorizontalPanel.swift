@@ -30,7 +30,7 @@ struct HorizontalPanel: View {
         .modifier(CardRowEdges())
       }
       if showFooter || state.navigator.isMultiSelectInProgress || Storage.shared.writeFailed || Storage.shared.cleanupPending {
-        CardFooter(width: width)
+        CardFooter(showsShortcutHints: width > 680)
           .padding(.horizontal, 20)
       }
     }

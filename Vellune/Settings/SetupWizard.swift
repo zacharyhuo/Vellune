@@ -17,6 +17,10 @@ struct SetupChoices {
     }
   }
 
+  var placement: PanelPlacement {
+    PanelPlacement(layout: layout, position: position)
+  }
+
   var encrypt = false
   var launchAtLogin = LaunchAtLogin.isEnabled
 }

@@ -26,7 +26,7 @@ struct VerticalPanel: View {
         .scrollBounceBehavior(.basedOnSize)
         .accessibilityIdentifier("card-history")
       }
-      VerticalFooter(width: width)
+      VerticalFooter()
     }
   }
 }
@@ -103,18 +103,18 @@ private struct VerticalHeader: View {
 private struct VerticalFooter: View {
   @Environment(AppState.self) private var state
   @Default(.showFooter) private var showFooter
-  let width: CGFloat
 
   var body: some View {
-    let needsFullRow = state.navigator.isMultiSelectInProgress || Storage.shared.writeFailed || Storage.shared.cleanupPending
+    let needsFullRow = state.navigator.isMultiSelectInProgress
+      || Storage.shared.writeFailed || Storage.shared.cleanupPending
     VStack(spacing: 5) {
       Divider()
       if needsFullRow {
-        CardFooter(width: width)
+        CardFooter()
       }
       HStack(spacing: 8) {
         if showFooter && !needsFullRow {
-          CardFooter(width: width - 160)
+          CardFooter()
           Divider().frame(height: 15)
         } else {
           Spacer(minLength: 0)

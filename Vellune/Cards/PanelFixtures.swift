@@ -29,10 +29,10 @@ enum PanelFixtures {
       }
       Defaults[.panelTabs] = tabs
     }
-    Defaults[.panelLayout] = placement.layout
-    Defaults[placement.layout.positionPreference] = placement.position
+    placement.save()
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
     Defaults[.batchEnabled] = CommandLine.arguments.contains("batch-cards")
+    if CommandLine.arguments.contains("no-footer") { Defaults[.showFooter] = false }
     if CommandLine.arguments.contains("auto-inspector") {
       Defaults[.previewCards] = true
       Defaults[.previewDelay] = 250

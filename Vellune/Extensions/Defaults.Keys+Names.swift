@@ -110,6 +110,11 @@ nonisolated extension PanelPlacement {
     return Self(layout: layout, position: Defaults[layout.positionPreference])
   }
 
+  func save() {
+    Defaults[layout.positionPreference] = position
+    Defaults[.panelLayout] = layout
+  }
+
   var sizePreference: Defaults.Key<NSSize> {
     switch layout {
     case .horizontal: position == .center ? .centerSize : .horizontalSize

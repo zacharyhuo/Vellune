@@ -145,7 +145,7 @@ struct CardFooter: View {
   @Default(.ignoreEvents) private var paused
   @Default(.batchEnabled) private var batchEnabled
   @Default(.typingEnabled) private var typingEnabled
-  let width: CGFloat
+  var showsShortcutHints = false
 
   var body: some View {
     HStack(spacing: 10) {
@@ -175,7 +175,7 @@ struct CardFooter: View {
           Text("\(state.history.items.count) items").monospacedDigit()
         }
         Spacer(minLength: 0)
-        if width > 680 {
+        if showsShortcutHints {
           Text(Defaults[.pasteByDefault] ? "↩ Paste    ⌥↩ Copy" : "↩ Copy    ⌥↩ Paste")
           Divider().frame(height: 12)
         }

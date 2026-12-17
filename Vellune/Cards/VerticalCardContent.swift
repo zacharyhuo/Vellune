@@ -73,23 +73,9 @@ struct VerticalCardContent: View {
     } else {
       switch kind {
       case .file:
-        let files = item.item.fileURLs
-        if let first = files.first {
-          HStack(spacing: 5) {
-            Text(verbatim: first.lastPathComponent.removingScalarsUnsafeForTitleLayout())
-              .lineLimit(1).truncationMode(.middle)
-            if files.count > 1 {
-              Text("+\(files.count - 1)").font(.callout).foregroundStyle(.secondary).fixedSize()
-            }
-          }
-        }
+        fileSummary
       case .link:
-        VStack(alignment: .leading, spacing: 1) {
-          if let host = URL(string: item.title)?.host {
-            Text(verbatim: host).lineLimit(1).truncationMode(.middle)
-          }
-          Text(verbatim: item.title).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-        }
+        linkSummary
       case .color:
         Text(verbatim: item.title).monospaced()
       case .image:
@@ -107,6 +93,45 @@ struct VerticalCardContent: View {
       case .text:
         Text(verbatim: excerpt)
       }
+    }
+  }
+
+  @ViewBuilder private var fileSummary: some View {
+    let files = item.item.fileURLs
+    if let first = files.first {
+      VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 5) {
+          Text(verbatim: first.lastPathComponent.removingScalarsUnsafeForTitleLayout())
+            .lineLimit(1).truncationMode(.middle)
+          if files.count > 1 {
+            Text("+\(files.count - 1)").font(.callout).foregroundStyle(.secondary).fixedSize()
+          }
+        }
+        // Only derive labels from the URLs. A clip may refer to a network volume.
+        let detail = files.count > 1 ? files[1].lastPathComponent : first.deletingLastPathComponent().lastPathComponent
+        if !detail.isEmpty {
+          Text(verbatim: detail.removingScalarsUnsafeForTitleLayout())
+            .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private var linkSummary: some View {
+    if let url = URL(string: item.title), let host = url.host {
+      VStack(alignment: .leading, spacing: 1) {
+        let domain = host + (url.port.map { ":\($0)" } ?? "")
+        Text(verbatim: domain).lineLimit(1).truncationMode(.middle)
+        let detail = url.path(percentEncoded: false)
+          + (url.query.map { "?\($0)" } ?? "")
+          + (url.fragment.map { "#\($0)" } ?? "")
+        if !detail.isEmpty && detail != "/" {
+          Text(verbatim: detail.removingScalarsUnsafeForTitleLayout())
+            .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        }
+      }
+    } else {
+      Text(verbatim: excerpt)
     }
   }
 

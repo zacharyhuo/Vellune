@@ -91,8 +91,11 @@ extension SharedStateTests {
       let customCenter = CGSize(width: 975, height: 317)
       Defaults[PanelPlacement.current.sizePreference] = customCenter
       Defaults[.placement] = .top
-      Defaults[.panelLayout] = .vertical
-      Defaults[.verticalPlacement] = .right
+      var choices = SetupChoices()
+      choices.layout = .vertical
+      choices.position = .right
+      choices.placement.save()
+      #expect(PanelPlacement.current == PanelPlacement(layout: .vertical, position: .right))
       let customSide = CGSize(width: 388, height: 608)
       Defaults[PanelPlacement.current.sizePreference] = customSide
       Defaults[.verticalPlacement] = .center
