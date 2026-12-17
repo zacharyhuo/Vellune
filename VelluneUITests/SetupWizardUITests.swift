@@ -85,9 +85,11 @@ final class SetupWizardUITests: XCTestCase {
     }
 
     func checkButtonHeights() {
-      let picker = window.setupControl("position").frame
+      // The segmented control's accessibility frame includes a 1 pt inset
+      // above and below the visible track on macOS.
+      let track = window.setupControl("position").frame.insetBy(dx: 0, dy: 1)
       for name in ["back", "next"] {
-        XCTAssertEqual(window.setupControl(name).frame.height, picker.height, accuracy: 1, name)
+        XCTAssertEqual(window.setupControl(name).frame.height, track.height, accuracy: 1, name)
       }
     }
 
