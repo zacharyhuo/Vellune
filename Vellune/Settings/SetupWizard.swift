@@ -196,7 +196,7 @@ struct SetupWizard: View {
       Button {
         if step == .privacy { finish(choices) } else { advance(by: 1) }
       } label: {
-        navigationLabel(step == .privacy ? "Finish" : "Next", minWidth: 56)
+        navigationLabel(step == .privacy ? "Finish" : "Next")
       }
       .buttonStyle(.borderedProminent)
       .keyboardShortcut(.defaultAction)
@@ -216,9 +216,9 @@ struct SetupWizard: View {
     }
   }
 
-  private func navigationLabel(_ title: LocalizedStringKey, minWidth: CGFloat? = nil) -> some View {
+  private func navigationLabel(_ title: LocalizedStringKey) -> some View {
     Text(title)
-      .frame(minWidth: minWidth)
+      .frame(width: 56)
       .padding(.vertical, 6)
   }
 
