@@ -83,11 +83,15 @@ final class SetupWizardUITests: XCTestCase {
       XCUIDevice.shared.appearance = originalAppearance
     }
 
-    func checkCentering(above button: String) {
+    func checkLayout(above button: String) {
       let content = window.setupControl("content").frame
       let navigation = window.setupControl(button).frame
       XCTAssertLessThan(content.maxY, navigation.minY)
       XCTAssertEqual(content.midY, (window.frame.minY + navigation.minY) / 2, accuracy: 2)
+      let back = window.buttons["setup-back"].firstMatch
+      if back.exists {
+        XCTAssertEqual(back.frame.size, navigation.size)
+      }
     }
 
     func checkButtonHeights(_ picker: String) {
@@ -105,7 +109,7 @@ final class SetupWizardUITests: XCTestCase {
       attachment.lifetime = .keepAlways
       add(attachment)
       XCTAssertEqual(window.frame.size, CGSize(width: 480, height: 424))
-      checkCentering(above: button)
+      checkLayout(above: button)
     }
 
     // Returning to a previous step preserves the draft. Exiting abandons it.
@@ -157,7 +161,7 @@ final class SetupWizardUITests: XCTestCase {
     capture("shortcut")
     recorder.click()
     app.typeKey("j", modifierFlags: [.command, .option, .shift])
-    checkCentering(above: "next")
+    checkLayout(above: "next")
     window.setupControl("next").click()
     _ = window.setupControl("layout")
     capture("layout")
