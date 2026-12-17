@@ -30,14 +30,14 @@ extension SharedStateTests {
 
     @Test("Default is empty")
     func defaultIsEmpty() {
-      #expect(history.items.toArray() == [])
+      #expect(history.items.isEmpty)
     }
 
     @Test("Adding")
     func adding() {
       let first = history.add(historyItem("foo"))
       let second = history.add(historyItem("bar"))
-      #expect(history.items.toArray() == [second, first])
+      #expect(Array(history.items) == [second, first])
     }
 
     @Test("Adding persisted duplicate")
@@ -53,7 +53,7 @@ extension SharedStateTests {
       let transferredContents = first.contents
       let merged = history.add(third)
 
-      #expect(history.items.toArray() == [merged])
+      #expect(Array(history.items) == [merged])
       #expect(Set(merged.item.contents) == Set(transferredContents))
       #expect(merged.item.lastCopiedAt > merged.item.firstCopiedAt)
       #expect(merged.item.numberOfCopies == 2)
@@ -76,7 +76,7 @@ extension SharedStateTests {
       let transferredContents = first.contents
       let merged = history.add(second)
 
-      #expect(history.items.toArray() == [merged])
+      #expect(Array(history.items) == [merged])
       #expect(Set(merged.item.contents) == Set(transferredContents))
       #expect(merged.item.lastCopiedAt > merged.item.firstCopiedAt)
       #expect(merged.item.numberOfCopies == 2)
@@ -118,7 +118,7 @@ extension SharedStateTests {
       secondItem.title = secondItem.generateTitle()
       let second = history.add(secondItem)
 
-      #expect(history.items.toArray() == [second])
+      #expect(Array(history.items) == [second])
       #expect(Set(history.items[0].item.contents) == Set(firstContents))
       try assertStorageCounts(items: 1, contents: firstContents.count)
     }
@@ -155,7 +155,7 @@ extension SharedStateTests {
       secondItem.contents = secondContents
       let second = history.add(secondItem)
 
-      #expect(history.items.toArray() == [second])
+      #expect(Array(history.items) == [second])
       #expect(Set(history.items[0].item.contents) == Set(firstContents))
     }
 
@@ -189,7 +189,7 @@ extension SharedStateTests {
       second.contents = secondContents
       let secondDecorator = history.add(second)
 
-      #expect(history.items.toArray() == [secondDecorator])
+      #expect(Array(history.items) == [secondDecorator])
       #expect(history.items[0].item.application == "Xcode.app")
       #expect(Set(history.items[0].item.contents) == Set(firstContents))
     }
@@ -205,7 +205,7 @@ extension SharedStateTests {
       ))
       let modifiedItemDecorator = history.add(modifiedItem)
 
-      #expect(history.items.toArray() == [modifiedItemDecorator])
+      #expect(Array(history.items) == [modifiedItemDecorator])
       #expect(history.items[0].text == "bar")
     }
 
@@ -223,7 +223,7 @@ extension SharedStateTests {
 
       history.clear()
 
-      #expect(history.items.toArray() == [pinned])
+      #expect(Array(history.items) == [pinned])
       try assertStorageCounts(items: 1, contents: 1)
     }
 
@@ -240,7 +240,7 @@ extension SharedStateTests {
 
       history.clearAll()
 
-      #expect(history.items.toArray() == [])
+      #expect(history.items.isEmpty)
       try assertStorageCounts(items: 0, contents: 0)
     }
 
@@ -291,7 +291,7 @@ extension SharedStateTests {
     }
 
     @Test("Pinning after all shortcuts are assigned")
-    func pinningAfterAllShortcutsAreAssigned() async throws {
+    func pinningAfterAllShortcutsAreAssigned() throws {
       let supportedPins = HistoryItem.supportedPins
       for index in 0..<supportedPins.count {
         let item = history.add(historyItem("keyed \(index)"))
@@ -322,7 +322,7 @@ extension SharedStateTests {
         contents: expectedCount + Defaults[.size]
       )
 
-      try await history.load()
+      try history.load()
       #expect(history.pinnedItems.count == expectedCount)
       #expect(
         Set(history.pinnedItems.filter { $0.item.pin == "" }.map(\.title)) ==
@@ -351,6 +351,17 @@ extension SharedStateTests {
 
       #expect(history.pinnedItems == [second, first])
       #expect(Defaults[.pinOrder].pins == [second.item.pin, first.item.pin].compactMap { $0 })
+    }
+
+    @Test("Moving nonadjacent pins preserves their relative order across reloads")
+    func movingMultiplePins() throws {
+      let entries = ["alpha", "beta", "gamma", "delta"].map { history.add(historyItem($0)) }
+      for item in entries { history.togglePin(item) }
+      history.movePin(from: IndexSet([0, 2]), to: 4)
+      let expected = ["beta", "delta", "alpha", "gamma"]
+      #expect(history.pinnedItems.map(\.title) == expected)
+      try history.load()
+      #expect(history.pinnedItems.map(\.title) == expected)
     }
 
     @Test("Pinned cards can move in the pinned tab, never through a filtered subset")
@@ -387,44 +398,34 @@ extension SharedStateTests {
     }
 
     @Test("Bulk trimming at load preserves pins, counters and only the newest unpinned rows")
-    func trimmingOnReload() async throws {
+    func trimmingOnReload() throws {
       let pin = history.add(historyItem("retained"))
       history.togglePin(pin)
       for index in 0..<10 { history.add(historyItem(String(index))) }
       Defaults[.size] = 2
-      try await history.load()
+      try history.load()
       #expect(history.pinnedItems.map(\.title) == ["retained"])
       #expect(history.unpinnedItems.map(\.title) == ["9", "8"])
       #expect(history.unpinnedItems.last?.shortcuts.first?.description == "⌘2")
       try assertStorageCounts(items: 3, contents: 3)
-      try await history.load()
+      try history.load()
       #expect(history.items.count == 3)
     }
 
     @Test("Re-adding bottom-most pinned item at full capacity")
     func readdingBottomMostPinnedItemAtFullCapacity() {
-      // Regression test for a crash when re-copying (invoking) the bottom-most
-      // pinned item while history is at full capacity and pins are sorted to the
-      // bottom. The stale insert index used to trap with an out-of-bounds insert.
-      // Issue link: https://github.com/p0deje/Maccy/issues/1466
-      // `pinTo` is restored to its default value(.top) in `deinit`.
+      // Recapturing the final pin at capacity used to insert at a stale index.
+      // https://github.com/p0deje/Maccy/issues/1466
       Defaults[.pinTo] = .bottom
-
-      // Pin an item; `history.togglePin` re-sorts `all`, so with `.bottom` the
-      // pinned item ends up as the last element.
       let pinned = history.add(historyItem("pinned"))
       history.togglePin(pinned)
 
-      // Fill unpinned history to full capacity.
       for index in 0..<Defaults[.size] {
         history.add(historyItem(String(index)))
       }
 
       #expect(history.items.last == pinned)
 
-      // Re-copy the pinned item. It is detected as a duplicate, removed and
-      // re-inserted while `limitHistorySize` trims an exceeding unpinned item.
-      // Before the fix this inserted at a stale, out-of-bounds index and crashed.
       let readded = history.add(historyItem("pinned"))
 
       #expect(history.items.contains(readded))
@@ -436,7 +437,7 @@ extension SharedStateTests {
       let foo = history.add(historyItem("foo"))
       let bar = history.add(historyItem("bar"))
       history.delete(foo)
-      #expect(history.items.toArray() == [bar])
+      #expect(Array(history.items) == [bar])
       try assertStorageCounts(items: 1, contents: 1)
     }
 
@@ -462,7 +463,7 @@ extension SharedStateTests {
     func removingUnpersistableContents() throws {
       let live = history.add(historyItem("live"))
       live.item.contents.append(HistoryItemContent(
-        type: NSPasteboard.PasteboardType.safariWebArchve.rawValue,
+        type: NSPasteboard.PasteboardType.safariWebArchive.rawValue,
         value: Data(repeating: 0x61, count: 1024)
       ))
       try Storage.shared.context.save()
@@ -500,24 +501,6 @@ extension SharedStateTests {
         )) == orphaned,
         sourceLocation: sourceLocation
       )
-    }
-
-    private func historyItem(_ value: String, persisted: Bool = true) -> HistoryItem {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.string.rawValue,
-          value: value.data(using: .utf8)
-        )
-      ]
-      let item = HistoryItem()
-      if persisted {
-        Storage.shared.context.insert(item)
-      }
-      item.contents = contents
-      item.numberOfCopies = 1
-      item.title = item.generateTitle()
-
-      return item
     }
   }
 }

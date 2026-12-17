@@ -1,7 +1,5 @@
 /// A random-access view over two arrays that does not allocate combined storage.
 nonisolated struct ConcatenatedCollection<Element>: RandomAccessCollection {
-  typealias Index = Int
-
   private let leading: [Element]
   private let trailing: [Element]
 
@@ -19,26 +17,6 @@ nonisolated struct ConcatenatedCollection<Element>: RandomAccessCollection {
       return leading[position]
     }
     return trailing[position - leading.count]
-  }
-
-  func index(after index: Int) -> Int {
-    index + 1
-  }
-
-  func index(before index: Int) -> Int {
-    index - 1
-  }
-
-  func index(_ index: Int, offsetBy distance: Int) -> Int {
-    index + distance
-  }
-
-  func distance(from start: Int, to end: Int) -> Int {
-    end - start
-  }
-
-  func toArray() -> [Element] {
-    leading + trailing
   }
 }
 

@@ -26,12 +26,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     return statusItem
   }()
 
-  // Base accessibility label for the status item; kept separate from the optional
-  // dynamic `title` (recent copy text) so VoiceOver always announces something
-  // meaningful even when that preference is off or the app is disabled.
-  private func updateStatusItemAccessibilityLabel() {
+  // VoiceOver needs a label even when the recent copy is hidden.
+  private func updateStatusItemState() {
+    let disabled = isStatusItemDisabled
+    statusItem.button?.appearsDisabled = disabled
     var accessibilityLabel = NSLocalizedString("status_item_accessibility_label", comment: "")
-    if isStatusItemDisabled {
+    if disabled {
       accessibilityLabel += " — \(NSLocalizedString("status_item_disabled_accessibility_suffix", comment: ""))"
     }
     statusItem.button?.setAccessibilityLabel(accessibilityLabel)
@@ -54,14 +54,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // Strip launch overrides before the shortcut library reads its names.
     if !Self.isTesting { LaunchPreferences.protect(.standard) }
-    // Bridge FloatingPanel via AppDelegate.
     AppState.shared.appDelegate = self
 
     Clipboard.shared.onNewCopy { History.shared.add($0) }
 
     Task {
       for await _ in Defaults.updates(.clipboardCheckInterval, initial: false) {
-        if Storage.shared.canCapture { Clipboard.shared.restart() }
+        if Storage.shared.canCapture { Clipboard.shared.start() }
       }
     }
 
@@ -92,29 +91,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       for await _ in Defaults.updates(.hideFromCapture) { refreshMenuTitle() }
     }
     Task {
-      for await value in Defaults.updates(.showRecentCopyInMenuBar) {
-        if value {
-          statusItem.button?.title = AppState.shared.menuIconText
-        } else {
-          statusItem.button?.title = ""
-        }
-      }
+      for await _ in Defaults.updates(.showRecentCopyInMenuBar) { refreshMenuTitle() }
     }
 
-    updateStatusItemAccessibilityLabel()
-
+    updateStatusItemState()
     Task {
-      for await _ in Defaults.updates(.ignoreEvents) {
-        statusItem.button?.appearsDisabled = isStatusItemDisabled
-        updateStatusItemAccessibilityLabel()
-      }
+      for await _ in Defaults.updates(.ignoreEvents) { updateStatusItemState() }
     }
-
     Task {
-      for await _ in Defaults.updates(.enabledPasteboardTypes) {
-        statusItem.button?.appearsDisabled = isStatusItemDisabled
-        updateStatusItemAccessibilityLabel()
-      }
+      for await _ in Defaults.updates(.enabledPasteboardTypes) { updateStatusItemState() }
     }
   }
 
@@ -142,17 +127,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         showSetupIfNeeded()
         return
       }
-      migrateUserDefaults()
+      Storage.shared.runHistoryMigrations()
       #if DEBUG
-      if !History.isRunningUnitTests { try await History.shared.load() }
-      #else
-      try await History.shared.load()
-      #endif
-      #if DEBUG
+      if !History.isRunningUnitTests { try History.shared.load() }
       if PanelFixtures.placement != nil {
         PanelFixtures.present(in: panel)
         return
       }
+      #else
+      try History.shared.load()
       #endif
       Clipboard.shared.start()
       Retention.shared.start()
@@ -251,28 +234,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     return .terminateLater
   }
 
-  private func ensureMigration(key: String, _ action: () -> Void) {
-    if Defaults[.migrations][key] != true {
-      action()
-      Defaults[.migrations][key] = true
-    }
-  }
-
-  @MainActor
-  private func migrateUserDefaults() {
-    ensureMigration(key: "2026-08-12-cleanup-orphaned-history-item-contents") {
-      _ = try? Storage.shared.cleanupOrphanedContents()
-    }
-
-    ensureMigration(key: "2026-08-31-sanitize-history-item-titles") {
-      _ = try? Storage.shared.sanitizeTitles()
-    }
-
-    ensureMigration(key: "2026-09-15-remove-unpersistable-contents") {
-      _ = try? Storage.shared.removeUnpersistableContents()
-    }
-  }
-
   @objc
   private func performStatusItemClick() {
     if showSetupIfNeeded() { return }
@@ -298,9 +259,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       AppState.shared.menuIconText
     } onChange: {
       DispatchQueue.main.async {
-        if Defaults[.showRecentCopyInMenuBar] {
-          self.statusItem.button?.title = AppState.shared.menuIconText
-        }
+        self.refreshMenuTitle()
         self.synchronizeMenuIconText()
       }
     }

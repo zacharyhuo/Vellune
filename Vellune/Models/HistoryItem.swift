@@ -8,13 +8,7 @@ import Vision
 class HistoryItem {
   @MainActor
   static var supportedPins: Set<String> {
-    // "a" reserved for select all
-    // "q" reserved for quit
-    // "v" reserved for paste
-    // "w" reserved for close window
-    // "z" reserved for undo/redo
-    // "," reserved for preferences
-    // "`" reserved for cycling through windows
+    // Leave standard editing, window, preferences and quit shortcuts to AppKit.
     var keys = Set([
       "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
       "m", "n", "o", "p", "r", "s", "t", "u", "x", "y",
@@ -39,21 +33,7 @@ class HistoryItem {
     }
   }
 
-  @MainActor
-  static var availablePins: [String] {
-    History.shared.availablePins
-  }
-
-  @MainActor
-  static func availablePins(in items: [HistoryItem]) -> [String] {
-    let assignedPins = Set(items.compactMap(\.pin))
-    return Array(supportedPins.subtracting(assignedPins))
-  }
-
-  @MainActor
-  static var randomAvailablePin: String { availablePins.randomElement() ?? "" }
-
-  private static let transientTypes: [String] = [
+  private static let transientTypes: Set<String> = [
     NSPasteboard.PasteboardType.modified.rawValue,
     NSPasteboard.PasteboardType.fromVellune.rawValue,
     NSPasteboard.PasteboardType.linkPresentationMetadata.rawValue,
@@ -78,19 +58,14 @@ class HistoryItem {
   var contents: [HistoryItemContent] = []
 
   init(contents: [HistoryItemContent] = []) {
-    self.firstCopiedAt = firstCopiedAt
-    self.lastCopiedAt = lastCopiedAt
     self.contents = contents
   }
 
   func supersedes(_ item: HistoryItem) -> Bool {
-    return item.contents
-      .filter { content in
-        !Self.transientTypes.contains(content.type)
-      }
-      .allSatisfy { content in
-        contents.contains(where: { $0.type == content.type && $0.value == content.value })
-      }
+    item.contents.allSatisfy { content in
+      Self.transientTypes.contains(content.type) ||
+        contents.contains { $0.type == content.type && $0.value == content.value }
+    }
   }
 
   @MainActor
@@ -146,19 +121,14 @@ class HistoryItem {
   }
 
   var previewableText: String {
-    if !fileURLs.isEmpty {
-      fileURLs
-        .compactMap { $0.absoluteString.removingPercentEncoding }
-        .joined(separator: "\n")
-    } else if let text = text, !text.isEmpty {
-      text
-    } else if let rtf = rtf, !rtf.string.isEmpty {
-      rtf.string
-    } else if let html = html, !html.string.isEmpty {
-      html.string
-    } else {
-      title
+    let urls = fileURLs
+    if !urls.isEmpty {
+      return urls.compactMap { $0.absoluteString.removingPercentEncoding }.joined(separator: "\n")
     }
+    if let text, !text.isEmpty { return text }
+    if let rtf, !rtf.string.isEmpty { return rtf.string }
+    if let html, !html.string.isEmpty { return html.string }
+    return title
   }
 
   var fileURLs: [URL] {
@@ -181,13 +151,9 @@ class HistoryItem {
   }
 
   var imageData: Data? {
-    var data: Data?
-    data = contentData(Self.imageTypes)
-    if data == nil, universalClipboardImage, let url = fileURLs.first {
-      data = try? Data(contentsOf: url)
-    }
-
-    return data
+    if let data = contentData(Self.imageTypes) { return data }
+    guard universalClipboardImage, let url = fileURLs.first else { return nil }
+    return try? Data(contentsOf: url)
   }
 
   var rtfData: Data? { contentData([.rtf]) }

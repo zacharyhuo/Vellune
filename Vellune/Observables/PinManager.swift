@@ -10,13 +10,8 @@ nonisolated struct PinOrder: Codable, Equatable, Defaults.Serializable {
   }
 
   mutating func reconcile(with assignedPins: [String]) {
-    let assignedPins = Self.uniquePins(assignedPins)
-    let assignedPinSet = Set(assignedPins)
-    pins = Self.uniquePins(pins).filter { assignedPinSet.contains($0) }
-
-    for pin in assignedPins where !pins.contains(pin) {
-      pins.append(pin)
-    }
+    let assigned = Set(assignedPins)
+    pins = Self.uniquePins(pins.filter(assigned.contains) + assignedPins)
   }
 
   mutating func append(_ pin: String) {
@@ -40,11 +35,8 @@ nonisolated struct PinOrder: Codable, Equatable, Defaults.Serializable {
   }
 
   private static func uniquePins(_ pins: [String]) -> [String] {
-    var uniquePins: [String] = []
-    for pin in pins where !pin.isEmpty && !uniquePins.contains(pin) {
-      uniquePins.append(pin)
-    }
-    return uniquePins
+    var seen = Set<String>()
+    return pins.filter { !$0.isEmpty && seen.insert($0).inserted }
   }
 }
 
@@ -123,7 +115,9 @@ final class PinManager {
   }
 
   func move(from source: IndexSet, to destination: Int) {
-    pinnedItems.moveElements(from: source, to: destination)
+    let valid = source.intersection(IndexSet(integersIn: pinnedItems.indices))
+    let offset = min(max(destination, 0), pinnedItems.count)
+    if !valid.isEmpty { pinnedItems.move(fromOffsets: valid, toOffset: offset) }
     Defaults[.pinOrder] = PinOrder(pins: pinnedItems.compactMap(\.item.pin))
   }
 
@@ -141,16 +135,8 @@ final class PinManager {
   }
 
   private func unpin(_ item: HistoryItemDecorator) {
-    guard let pin = item.item.pin else { return }
-
+    remove(item)
     item.item.pin = nil
-    pinnedItems.removeAll { $0 == item }
-
-    if !pinnedItems.contains(where: { $0.item.pin == pin }) {
-      var order = Defaults[.pinOrder]
-      order.remove(pin)
-      Defaults[.pinOrder] = order
-    }
   }
 
   private func reconcileOrder() {
@@ -160,24 +146,12 @@ final class PinManager {
   }
 
   private func sortPinnedItems() {
-    let originalIndexes = Dictionary(
-      uniqueKeysWithValues: pinnedItems.enumerated().map {
-        ($0.element.id, $0.offset)
-      }
-    )
     let order = Defaults[.pinOrder].pins
-
-    pinnedItems.sort { lhs, rhs in
-      let lhsIndex =
-        lhs.item.pin.flatMap { order.firstIndex(of: $0) } ?? Int.max
-      let rhsIndex =
-        rhs.item.pin.flatMap { order.firstIndex(of: $0) } ?? Int.max
-
-      if lhsIndex != rhsIndex {
-        return lhsIndex < rhsIndex
-      }
-
-      return (originalIndexes[lhs.id] ?? 0) < (originalIndexes[rhs.id] ?? 0)
+    func rank(_ item: HistoryItemDecorator) -> Int {
+      item.item.pin.flatMap { order.firstIndex(of: $0) } ?? order.count
     }
+
+    // Swift's stable sort keeps pins without shortcuts in their existing order.
+    pinnedItems.sort { rank($0) < rank($1) }
   }
 }

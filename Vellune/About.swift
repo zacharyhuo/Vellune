@@ -1,8 +1,7 @@
 import Cocoa
 
-final class About {
-  @objc
-  func openAbout(_ sender: NSMenuItem?) {
+extension AppState {
+  func openAbout() {
     let basedOn = String(localized: "Based on Maccy")
     let notices = String(localized: "Third-party notices")
     let credits = NSMutableAttributedString(

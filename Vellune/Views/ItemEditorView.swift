@@ -191,9 +191,7 @@ struct ItemEditorView: View {
 
   private func applyChanges() {
     if !item.hasImage && editableTitle != item.item.title {
-      let alias = editableTitle.removingScalarsUnsafeForTitleLayout()
-      item.item.title = alias
-      item.title = alias
+      item.item.title = editableTitle.removingScalarsUnsafeForTitleLayout()
     }
 
     if let selectedPin {
@@ -209,7 +207,6 @@ struct ItemEditorView: View {
     let previousTitle = HistoryItem.formattedTitle(historyItem.previewableText, showSymbols: showSymbols)
     if historyItem.title == previousTitle {
       historyItem.title = HistoryItem.formattedTitle(editableContent.text, showSymbols: showSymbols)
-      item.title = historyItem.title
     }
     let stringType = NSPasteboard.PasteboardType.string.rawValue
     let removed = historyItem.contents.filter { $0.type != stringType }

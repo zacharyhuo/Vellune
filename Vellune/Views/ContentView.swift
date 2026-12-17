@@ -40,25 +40,19 @@ struct ContentView: View {
     .onChange(of: appState.searchExpanded) {
       if !appState.searchExpanded { searchFocused = false }
     }
-    // An AppKit panel supplies its own key-window notifications.
     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
-      guard !appState.isEditingItem else { return }
-
-      if let window = $0.object as? NSWindow,
-         let bundleIdentifier = Bundle.main.bundleIdentifier,
-         window.identifier == NSUserInterfaceItemIdentifier(bundleIdentifier) {
-        scenePhase = .active
-      }
+      updatePhase(.active, for: $0)
     }
     .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) {
-      guard !appState.isEditingItem else { return }
-
-      if let window = $0.object as? NSWindow,
-         let bundleIdentifier = Bundle.main.bundleIdentifier,
-         window.identifier == NSUserInterfaceItemIdentifier(bundleIdentifier) {
-        scenePhase = .background
-      }
+      updatePhase(.background, for: $0)
     }
+  }
+
+  private func updatePhase(_ phase: ScenePhase, for notification: Notification) {
+    guard !appState.isEditingItem, let window = notification.object as? NSWindow,
+          let identifier = Bundle.main.bundleIdentifier,
+          window.identifier == NSUserInterfaceItemIdentifier(identifier) else { return }
+    scenePhase = phase
   }
 }
 

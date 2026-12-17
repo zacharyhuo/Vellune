@@ -381,7 +381,7 @@ extension SharedStateTests {
 
     @Test("Does not store Safari web archive")
     func doesNotStoreSafariWebArchive() async throws {
-      let webArchive = NSPasteboard.PasteboardType.safariWebArchve
+      let webArchive = NSPasteboard.PasteboardType.safariWebArchive
 
       let item = NSPasteboardItem()
       item.setString("hello from safari", forType: .string)

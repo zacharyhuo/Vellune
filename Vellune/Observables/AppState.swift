@@ -4,7 +4,7 @@ import Foundation
 import SwiftUI
 
 @Observable
-class AppState: Sendable {
+final class AppState: Sendable {
   static let shared = AppState(history: History.shared)
 
   var multiSelectionEnabled: Bool { Defaults[.batchEnabled] }
@@ -33,7 +33,6 @@ class AppState: Sendable {
     return title.shortened(to: 20)
   }
 
-  private let about = About()
   private var settingsWindow: NSWindow?
 
   init(history: History) {
@@ -58,34 +57,32 @@ class AppState: Sendable {
 
   @MainActor
   func select(flags modifierFlags: NSEvent.ModifierFlags) {
-    if !navigator.selection.isEmpty {
-      if navigator.isMultiSelectInProgress {
-        let batch = navigator.selection.items
-        let action = HistoryItemAction(modifierFlags)
-        guard multiSelectionEnabled, modifierFlags.isEmpty || action != .unknown else { return }
-        let paste = modifierFlags.isEmpty ? Defaults[.pasteByDefault] : action != .copy
-        let plain = modifierFlags.isEmpty ? Defaults[.removeFormattingByDefault] : action == .pasteWithoutFormatting
-        guard Clipboard.shared.copyBatch(batch, plain: plain) else {
-          NSSound.beep()
-          return
-        }
-        navigator.isManualMultiSelect = false
-        popup.close(immediate: true)
-        if paste { Clipboard.shared.paste() }
-      } else {
-        history.select(navigator.selection.first, flags: modifierFlags)
-      }
-    } else {
+    let selection = navigator.selection
+    guard !selection.isEmpty else {
       guard !history.searchQuery.isEmpty else { return }
       Clipboard.shared.copyInVellune(history.searchQuery)
       history.searchQuery = ""
+      return
     }
+    guard navigator.isMultiSelectInProgress else {
+      history.select(selection.first, flags: modifierFlags)
+      return
+    }
+
+    guard multiSelectionEnabled, let action = HistoryItemAction.resolve(modifierFlags) else { return }
+    guard Clipboard.shared.copyBatch(selection, plain: action.plain) else {
+      NSSound.beep()
+      return
+    }
+    navigator.isManualMultiSelect = false
+    popup.close(immediate: true)
+    if action.paste { Clipboard.shared.paste() }
   }
 
   @MainActor
   func togglePin() {
     withTransaction(Transaction()) {
-      navigator.selection.forEach { _, item in
+      for item in navigator.selection {
         history.togglePin(item)
       }
     }
@@ -97,15 +94,11 @@ class AppState: Sendable {
     let nextUnselectedItem = history.items.nearest(to: leadItem) { !$0.isSelected }
 
     withTransaction(Transaction()) {
-      navigator.selection.forEach { _, item in
+      for item in navigator.selection {
         history.delete(item)
       }
       navigator.select(item: nextUnselectedItem)
     }
-  }
-
-  func openAbout() {
-    about.openAbout(nil)
   }
 
   @MainActor

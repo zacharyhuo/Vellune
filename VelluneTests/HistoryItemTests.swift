@@ -130,13 +130,13 @@ extension SharedStateTests {
 
     @Test("Title for file", arguments: ["/tmp/foo.bar", "/tmp/产品培训/产品培训.txt"])
     func file(path: String) {
-      let url = URL(fileURLWithPath: path)
+      let url = URL(filePath: path)
       #expect(historyItem(url).title == "file://\(path)")
     }
 
     @Test("Text from Universal Clipboard")
     func textFromUniversalClipboard() {
-      let url = URL(fileURLWithPath: "/tmp/foo.bar")
+      let url = URL(filePath: "/tmp/foo.bar")
       let fileURLContent = HistoryItemContent(
         type: NSPasteboard.PasteboardType.fileURL.rawValue,
         value: url.dataRepresentation
@@ -178,7 +178,7 @@ extension SharedStateTests {
 
     @Test("File from Universal Clipboard")
     func fileFromUniversalClipboard() {
-      let url = URL(fileURLWithPath: "/tmp/foo.bar")
+      let url = URL(filePath: "/tmp/foo.bar")
       let fileURLContent = HistoryItemContent(
         type: NSPasteboard.PasteboardType.fileURL.rawValue,
         value: url.dataRepresentation
@@ -210,70 +210,6 @@ extension SharedStateTests {
       }
       #expect(item1.pin == "")
       #expect(item2.pin == "")
-    }
-
-    private func historyItem(_ value: String?) -> HistoryItem {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.string.rawValue,
-          value: value?.data(using: .utf8)
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-
-      return item
-    }
-
-    private func historyItem(_ data: Data?, _ type: NSPasteboard.PasteboardType) -> HistoryItem {
-      let contents = [
-        HistoryItemContent(
-          type: type.rawValue,
-          value: data
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-
-      return item
-    }
-
-    private func historyItem(_ value: NSImage) -> HistoryItem {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.tiff.rawValue,
-          value: value.tiffRepresentation
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-
-      return item
-    }
-
-    private func historyItem(_ value: URL) -> HistoryItem {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.fileURL.rawValue,
-          value: value.dataRepresentation
-        ),
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.string.rawValue,
-          value: value.lastPathComponent.data(using: .utf8)
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-
-      return item
     }
   }
 }

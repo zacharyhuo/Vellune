@@ -185,7 +185,7 @@ struct CardFooter: View {
           }
         }
         if typingEnabled {
-          iconButton("Type text", symbol: "keyboard") { state.typeSelection(state.navigator.selection.items) }
+          iconButton("Type text", symbol: "keyboard") { state.typeSelection(state.navigator.selection) }
         }
         iconButton("Show preview", symbol: "sidebar.right") { state.preview.togglePreview() }
           .accessibilityIdentifier("card-preview")

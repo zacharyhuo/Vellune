@@ -31,7 +31,7 @@ struct PinReordering: ViewModifier {
           }
         }
         .onDrag {
-          let selection = state.navigator.selection.items
+          let selection = state.navigator.selection
           let pins = item.isSelected ? selection.filter(\.isPinned) : [item]
           state.navigator.draggedPins = Set(pins.map(\.id))
           let provider = NSItemProvider()

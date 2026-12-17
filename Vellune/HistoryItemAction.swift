@@ -1,67 +1,33 @@
 import AppKit.NSEvent
 import Defaults
 
-enum HistoryItemAction {
-  case unknown
+enum HistoryItemAction: CaseIterable {
   case copy
   case paste
   case pasteWithoutFormatting
 
-  init(_ modifierFlags: NSEvent.ModifierFlags) {  // swiftlint:disable:this cyclomatic_complexity
-    switch modifierFlags {
-    case .command where !Defaults[.pasteByDefault]:
-      self = .copy
-    case .command where Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      self = .paste
-    case .command where Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      self = .pasteWithoutFormatting
-    case .option where !Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      self = .paste
-    case .option where !Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      self = .pasteWithoutFormatting
-    case .option where Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      self = .copy
-    case .option where Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      self = .copy
-    case [.option, .shift] where !Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      self = .pasteWithoutFormatting
-    case [.option, .shift] where !Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      self = .paste
-    case [.command, .shift] where Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      self = .pasteWithoutFormatting
-    case [.command, .shift] where Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      self = .paste
-    default:
-      self = .unknown
-    }
+  static var pasteKey: NSEvent.ModifierFlags {
+    Defaults[.pasteByDefault] ? .command : .option
   }
 
+  // Shift reverses formatting only for paste. An explicit copy always keeps formatting.
   var modifierFlags: NSEvent.ModifierFlags {
-    switch self {
-    case .copy where !Defaults[.pasteByDefault]:
-      return .command
-    case .paste where Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      return .command
-    case .pasteWithoutFormatting where Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      return .command
-    case .paste where !Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      return .option
-    case .pasteWithoutFormatting where !Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      return .option
-    case .copy where Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      return .option
-    case .copy where Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      return .option
-    case .pasteWithoutFormatting where !Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      return [.option, .shift]
-    case .paste where !Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      return [.option, .shift]
-    case .pasteWithoutFormatting where Defaults[.pasteByDefault] && !Defaults[.removeFormattingByDefault]:
-      return [.command, .shift]
-    case .paste where Defaults[.pasteByDefault] && Defaults[.removeFormattingByDefault]:
-      return [.command, .shift]
-    default:
-      return []
-    }
+    let pasteKey = Self.pasteKey
+    if self == .copy { return pasteKey == .command ? .option : .command }
+
+    let plain = self == .pasteWithoutFormatting
+    return plain == Defaults[.removeFormattingByDefault] ? pasteKey : pasteKey.union(.shift)
+  }
+
+  static func shortcut(for flags: NSEvent.ModifierFlags) -> Self? {
+    guard !flags.isEmpty else { return nil }
+    return allCases.first { $0.modifierFlags == flags }
+  }
+
+  static func resolve(_ flags: NSEvent.ModifierFlags) -> (paste: Bool, plain: Bool)? {
+    // Return without modifiers can copy as plain text even when automatic paste is off.
+    if flags.isEmpty { return (Defaults[.pasteByDefault], Defaults[.removeFormattingByDefault]) }
+    guard let action = shortcut(for: flags) else { return nil }
+    return (action != .copy, action == .pasteWithoutFormatting)
   }
 }

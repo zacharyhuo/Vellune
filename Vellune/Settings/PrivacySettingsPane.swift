@@ -111,7 +111,7 @@ struct PrivacySettingsPane: View {
         Clipboard.shared.discardPendingCopy()
         if storage.isProtected { redact() }
         AppState.shared.history.resetFilters()
-        try await AppState.shared.history.load()
+        try AppState.shared.history.load()
         AppState.shared.appDelegate?.refreshMenuTitle()
       } catch {
         failed = true

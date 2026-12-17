@@ -1,18 +1,10 @@
 import AppKit.NSRunningApplication
-import Defaults
 import KeyboardShortcuts
-import Observation
 
 enum PopupState {
-  // Default; shortcut will toggle the popup
   case toggle
-  // In this mode, every additional press of the main key
-  // will cycle to the next item in the paste history list.
-  // Releasing the modifier keys will accept selection and close the popup
-  case cycle
-  // Transition state when the shortcut is first pressed and
-  // we don't know whether we are in "toggle" or "cycle" mode.
-  case opening
+  case opening  // A second press before releasing the modifiers begins cycling.
+  case cycle    // Releasing the modifiers accepts the highlighted item.
 
   enum Action { case passThrough, advance, close, accept }
 
@@ -34,35 +26,20 @@ enum PopupState {
   }
 }
 
-@Observable
-class Popup {
+final class Popup {
   private var eventsMonitor: Any?
-
   private var state: PopupState = .toggle
 
   init() {
-    KeyboardShortcuts.onKeyDown(for: .popup, action: handleFirstKeyDown)
-    initEventsMonitor()
+    KeyboardShortcuts.onKeyDown(for: .popup) { [weak self] in self?.handleFirstKeyDown() }
+    eventsMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
+      guard let self else { return event }
+      return self.handleEvent(event)
+    }
   }
 
   isolated deinit {
-      deinitEventsMonitor()
-  }
-
-  private func initEventsMonitor() {
-    guard eventsMonitor == nil else { return }
-
-    self.eventsMonitor = NSEvent.addLocalMonitorForEvents(
-      matching: [.flagsChanged, .keyDown],
-      handler: handleEvent
-    )
-  }
-
-  private func deinitEventsMonitor() {
-    guard let eventsMonitor else { return }
-
-    NSEvent.removeMonitor(eventsMonitor)
-    self.eventsMonitor = nil
+    if let eventsMonitor { NSEvent.removeMonitor(eventsMonitor) }
   }
 
   func reset() {
@@ -84,7 +61,7 @@ class Popup {
   }
 
   func isClosed() -> Bool {
-    AppState.shared.appDelegate?.panel.isPresented != true
+    AppState.shared.appDelegate?.panel?.isPresented != true
   }
 
   private func handleFirstKeyDown() {
@@ -123,8 +100,10 @@ class Popup {
       return event
     }
     let app = AppState.shared
-    if isHotKeyCode(Int(event.keyCode)) {
-      switch state.pressedPrimaryKey(matchesShortcut: isHotKeyModifiers(event.modifierFlags)) {
+    if let shortcut = KeyboardShortcuts.Name.popup.shortcut, shortcut.key?.rawValue == Int(event.keyCode) {
+      let modifiers = event.modifierFlags.intersection(PopupState.modifiers)
+      let matches = modifiers == shortcut.modifiers.intersection(PopupState.modifiers)
+      switch state.pressedPrimaryKey(matchesShortcut: matches) {
       case .advance:
         app.navigator.highlightNext(allowCycle: true)
         return nil
@@ -150,22 +129,5 @@ class Popup {
       AppState.shared.select(flags: [])
     }
     return nil
-  }
-
-  private func isHotKeyCode(_ keyCode: Int) -> Bool {
-    guard let shortcut = KeyboardShortcuts.Name.popup.shortcut else {
-      return false
-    }
-
-    return shortcut.key?.rawValue == keyCode
-  }
-
-  private func isHotKeyModifiers(_ modifiers: NSEvent.ModifierFlags) -> Bool {
-    guard let shortcut = KeyboardShortcuts.Name.popup.shortcut else {
-      return false
-    }
-
-    return modifiers.intersection(PopupState.modifiers) ==
-      shortcut.modifiers.intersection(PopupState.modifiers)
   }
 }

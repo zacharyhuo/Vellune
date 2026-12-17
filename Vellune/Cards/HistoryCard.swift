@@ -141,7 +141,7 @@ struct HistoryCardBadge: View {
   let item: HistoryItemDecorator
 
   private var shortcut: KeyShortcut? {
-    item.shortcuts.first { $0.isVisible(item.shortcuts, modifiers.flags) }
+    item.shortcuts.first { $0.modifierFlags == modifiers.flags } ?? item.shortcuts.first
   }
 
   var body: some View {

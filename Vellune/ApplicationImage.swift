@@ -37,7 +37,7 @@ final class ApplicationImage {
       return
     }
     name = workspace.applicationName(url: url)
-    image = workspace.icon(forFile: url.path)
+    image = workspace.icon(forFile: url.path(percentEncoded: false))
     nextRefresh = .now + 900
   }
 }

@@ -38,7 +38,8 @@ struct ApplicationList<Trailing: View>: View {
           Label {
             Text(verbatim: NSWorkspace.shared.applicationName(url: url))
           } icon: {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22)
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
+              .resizable().frame(width: 22, height: 22)
           }
         } else {
           Label { Text(verbatim: identifier) } icon: { Image(systemName: "questionmark.app") }
@@ -64,7 +65,7 @@ struct ApplicationList<Trailing: View>: View {
       }
       .labelStyle(.iconOnly)
       .frame(width: 54)
-      .fileDialogDefaultDirectory(URL(fileURLWithPath: "/Applications", isDirectory: true))
+      .fileDialogDefaultDirectory(URL(filePath: "/Applications", directoryHint: .isDirectory))
       .fileImporter(isPresented: $isAdding, allowedContentTypes: [.application], allowsMultipleSelection: true) { result in
         guard let urls = try? result.get() else { return }
         for url in urls {

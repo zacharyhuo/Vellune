@@ -28,7 +28,7 @@ nonisolated extension NSPasteboard.PasteboardType: Defaults.Serializable {
     NSPasteboard.PasteboardType(rawValue: "com.apple.WebKit.custom-pasteboard-data")
 
   // Safari/WebKit page dumps (tens of MBs)
-  static let safariWebArchve = NSPasteboard.PasteboardType(rawValue: "com.apple.webarchive")
+  static let safariWebArchive = NSPasteboard.PasteboardType(rawValue: "com.apple.webarchive")
   static let appleWebArchive = NSPasteboard.PasteboardType(rawValue: "Apple Web Archive pasteboard type")
 
   // Chromium (VSCode)

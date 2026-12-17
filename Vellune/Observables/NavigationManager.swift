@@ -9,10 +9,11 @@ final class NavigationManager {
     self.history = history
   }
 
-  var selection: Selection<HistoryItemDecorator> = Selection() {
+  // Batch paste and numbered badges follow selection order, including reverse ranges.
+  private(set) var selection: [HistoryItemDecorator] = [] {
     willSet {
-      selection.forEach { _, item in item.selectionIndex = -1 }
-      newValue.forEach { index, item in item.selectionIndex = index }
+      for item in selection { item.selectionIndex = -1 }
+      for (index, item) in newValue.enumerated() { item.selectionIndex = index }
     }
   }
 
@@ -82,7 +83,7 @@ final class NavigationManager {
 
   private func setSelection(_ item: HistoryItemDecorator?) {
     leadHistoryItem = item
-    selection = Selection(items: item.map { [$0] } ?? [])
+    selection = item.map { [$0] } ?? []
   }
 
   func select(item: HistoryItemDecorator? = nil) {
@@ -93,25 +94,25 @@ final class NavigationManager {
   }
 
   func addToSelection(item: HistoryItemDecorator) {
-    var newSelectionState = selection
+    var updated = selection
     var newLeadItem = leadHistoryItem
 
     if item.isSelected {
-      if newSelectionState.count <= 1 {
+      if updated.count <= 1 {
         isManualMultiSelect = !isManualMultiSelect
       } else {
-        newSelectionState.remove(item)
+        updated.removeAll { $0 == item }
         if item == newLeadItem {
-          newLeadItem = newSelectionState.items.last ?? leadHistoryItem
+          newLeadItem = updated.last ?? leadHistoryItem
         }
       }
     } else {
-      newSelectionState.add(item)
+      updated.append(item)
       newLeadItem = item
     }
 
     withTransaction(Transaction()) {
-      selection = newSelectionState
+      selection = updated
       leadHistoryItem = newLeadItem
       scrollTarget = leadSelection
     }
@@ -122,22 +123,18 @@ final class NavigationManager {
     to toItem: HistoryItemDecorator,
     isRange: Bool
   ) {
-    var newSelectionState = selection
+    var updated = selection
 
     if isRange {
-      if let itemRange = history.items.between(from: fromItem, to: toItem) {
-        newSelectionState = Selection(items: itemRange)
-      }
+      updated = history.items.between(from: fromItem, to: toItem) ?? selection
+    } else if toItem.isSelected {
+      updated.removeAll { $0 == fromItem }
     } else {
-      if toItem.isSelected {
-        newSelectionState.remove(fromItem)
-      } else {
-        newSelectionState.add(toItem)
-      }
+      updated.append(toItem)
     }
 
     withTransaction(Transaction()) {
-      selection = newSelectionState
+      selection = updated
       leadHistoryItem = toItem
       scrollTarget = leadSelection
     }

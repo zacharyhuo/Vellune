@@ -3,7 +3,7 @@ import Defaults
 
 // swiftlint:disable identifier_name
 // swiftlint:disable type_name
-class Sorter {
+struct Sorter {
   enum By: String, CaseIterable, Identifiable, CustomStringConvertible, Defaults.Serializable {
     case lastCopiedAt
     case firstCopiedAt
@@ -26,7 +26,7 @@ class Sorter {
   func sort(_ items: [HistoryItem], by: By = Defaults[.sortBy]) -> [HistoryItem] {
     let sortedUnpinned = items
       .filter { $0.pin == nil }
-      .sorted(by: { bySortingAlgorithm($0, $1, by) })
+      .sorted { precedes($0, $1, by: by) }
 
     let pinnedItems = items.filter { $0.pin != nil }
     let pinOrder = Defaults[.pinOrder].pins
@@ -53,17 +53,16 @@ class Sorter {
     }
   }
 
-  private func bySortingAlgorithm(_ lhs: HistoryItem, _ rhs: HistoryItem, _ by: By) -> Bool {
+  private func precedes(_ lhs: HistoryItem, _ rhs: HistoryItem, by: By) -> Bool {
     switch by {
     case .firstCopiedAt:
       return lhs.firstCopiedAt > rhs.firstCopiedAt
     case .numberOfCopies:
       return lhs.numberOfCopies > rhs.numberOfCopies
-    default:
+    case .lastCopiedAt:
       return lhs.lastCopiedAt > rhs.lastCopiedAt
     }
   }
-
 }
 // swiftlint:enable identifier_name
 // swiftlint:enable type_name

@@ -100,14 +100,14 @@ final class PanelShortcuts {
       return .disallow(reason: String(localized: "Already assigned to \(other.title)."))
     }
 
-    let numbered: Set<KeyboardShortcuts.Key> = [.one, .two, .three, .four, .five, .six, .seven, .eight, .nine]
-    if HistoryItemAction(shortcut.modifiers) != .unknown,
-       let key = shortcut.key, numbered.contains(key) {
-      return .disallow(reason: String(localized: "This shortcut selects a numbered item."))
-    }
-    if HistoryItemAction(shortcut.modifiers) != .unknown,
-       let key = Sauce.shared.key(for: shortcut.carbonKeyCode), History.shared.usesPin(key) {
-      return .disallow(reason: String(localized: "This shortcut selects a pinned item."))
+    if HistoryItemAction.shortcut(for: shortcut.modifiers) != nil {
+      let numbered: Set<KeyboardShortcuts.Key> = [.one, .two, .three, .four, .five, .six, .seven, .eight, .nine]
+      if let key = shortcut.key, numbered.contains(key) {
+        return .disallow(reason: String(localized: "This shortcut selects a numbered item."))
+      }
+      if let key = Sauce.shared.key(for: shortcut.carbonKeyCode), History.shared.usesPin(key) {
+        return .disallow(reason: String(localized: "This shortcut selects a pinned item."))
+      }
     }
     if shortcut.key == .escape || (shortcut.key == .return && !shortcut.modifiers.contains(.control)) {
       return .disallow(reason: String(localized: "This key is reserved for selection or dismissal."))

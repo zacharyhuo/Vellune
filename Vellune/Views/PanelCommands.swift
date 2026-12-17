@@ -25,7 +25,7 @@ extension AppState {
       togglePin()
     case .typeText:
       guard Defaults[.typingEnabled] else { return false }
-      typeSelection(navigator.selection.items)
+      typeSelection(navigator.selection)
     case .pauseRecording:
       Clipboard.shared.setPaused(!Defaults[.ignoreEvents])
     case .clearHistory, .clearHistoryAll:

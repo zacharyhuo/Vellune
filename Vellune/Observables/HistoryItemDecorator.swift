@@ -5,7 +5,7 @@ import Observation
 import Sauce
 
 @Observable
-class HistoryItemDecorator: Identifiable, Hashable {
+final class HistoryItemDecorator: Identifiable, Hashable {
   private static let previewMaxParagraphSize = 10_000
 
   static func == (lhs: HistoryItemDecorator, rhs: HistoryItemDecorator) -> Bool {
@@ -14,7 +14,7 @@ class HistoryItemDecorator: Identifiable, Hashable {
 
   let id = UUID()
 
-  var title: String = ""
+  var title: String { item.title }
   var attributedTitle: AttributedString?
 
   var selectionIndex: Int = -1
@@ -33,8 +33,9 @@ class HistoryItemDecorator: Identifiable, Hashable {
 
   var kind: ClipKind {
     let types = item.contents.map { NSPasteboard.PasteboardType($0.type) }
-    let image = types.contains { StorageType.images.types.contains($0) } || item.universalClipboardImage
-    let file = types.contains(.fileURL) && !item.universalClipboardImage && !item.fileURLs.isEmpty
+    let universalImage = item.universalClipboardImage
+    let image = universalImage || types.contains { StorageType.images.types.contains($0) }
+    let file = types.contains(.fileURL) && !universalImage && !item.fileURLs.isEmpty
     return ClipKind.classify(hasFiles: file, hasImage: image, text: title)
   }
 
@@ -45,9 +46,8 @@ class HistoryItemDecorator: Identifiable, Hashable {
 
   var imageDetails: ClipboardImage.Details?
   private(set) var previewText = SizedString("")
-  var applicationImage: ApplicationImage
+  let applicationImage: ApplicationImage
 
-  // 10k characters seems to be more than enough on large displays
   var text: String { previewText.string.shortened(to: 10_000) }
 
   var isPinned: Bool { item.pin != nil }
@@ -59,7 +59,7 @@ class HistoryItemDecorator: Identifiable, Hashable {
     hasher.combine(id)
   }
 
-  private(set) var item: HistoryItem
+  let item: HistoryItem
 
   var multiSelectionIndex: Int? {
     guard selectionIndex >= 0, AppState.shared.navigator.isMultiSelectInProgress else {
@@ -103,11 +103,9 @@ class HistoryItemDecorator: Identifiable, Hashable {
   init(_ item: HistoryItem, shortcuts: [KeyShortcut] = []) {
     self.item = item
     self.shortcuts = shortcuts
-    self.title = item.title
     self.applicationImage = ApplicationImageCache.shared.getImage(item: item)
 
     synchronizeItemPin()
-    synchronizeItemTitle()
     synchronizeItemText()
   }
 
@@ -128,7 +126,7 @@ class HistoryItemDecorator: Identifiable, Hashable {
           attributedString[lowerBound..<upperBound].font = .italic(.body)()
         case .underline:
           attributedString[lowerBound..<upperBound].underlineStyle = .single
-        default:
+        case .color:
           attributedString[lowerBound..<upperBound].backgroundColor = .findHighlightColor
           attributedString[lowerBound..<upperBound].foregroundColor = .black
         }
@@ -150,18 +148,6 @@ class HistoryItemDecorator: Identifiable, Hashable {
         // History assigns numeric shortcuts when unpinning. Preserve them when
         // this observation callback runs after the history has been updated.
         self.synchronizeItemPin()
-      }
-    }
-  }
-
-  private func synchronizeItemTitle() {
-    _ = withObservationTracking {
-      item.title
-    } onChange: { [weak self] in
-      DispatchQueue.main.async {
-        guard let self else { return }
-        self.title = self.item.title
-        self.synchronizeItemTitle()
       }
     }
   }

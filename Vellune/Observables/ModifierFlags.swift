@@ -1,14 +1,19 @@
 import AppKit.NSEvent
-import Defaults
+import Observation
 
 @Observable
-class ModifierFlags {
+final class ModifierFlags {
   var flags: NSEvent.ModifierFlags = []
+  @ObservationIgnored private var monitor: Any?
 
   init() {
-    NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-      self.flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    monitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+      self?.flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
       return event
     }
+  }
+
+  isolated deinit {
+    if let monitor { NSEvent.removeMonitor(monitor) }
   }
 }

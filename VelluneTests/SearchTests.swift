@@ -7,13 +7,13 @@ extension SharedStateTests {
   @MainActor
   final class SearchTests {
     let savedSearchMode = Defaults[.searchMode]
-    let items: [Search.Searchable]
+    let items: [HistoryItemDecorator]
 
     init() {
       items = [
-        HistoryItemDecorator(Self.historyItemWithTitle("foo bar baz")),
-        HistoryItemDecorator(Self.historyItemWithTitle("foo bar zaz")),
-        HistoryItemDecorator(Self.historyItemWithTitle("xxx yyy zzz"))
+        HistoryItemDecorator(historyItem("foo bar baz")),
+        HistoryItemDecorator(historyItem("foo bar zaz")),
+        HistoryItemDecorator(historyItem("xxx yyy zzz"))
       ]
     }
 
@@ -155,6 +155,14 @@ extension SharedStateTests {
       #expect(search("m") == [])
     }
 
+    @Test("Mixed search uses the first mode with any matches")
+    func mixedSearch() {
+      Defaults[.searchMode] = .mixed
+      #expect(search("BAZ").map(\.object) == [items[0]])
+      #expect(search("^foo").map(\.object) == [items[0], items[1]])
+      #expect(search("fbb").map(\.object) == [items[0], items[1]])
+    }
+
     @Test("Regexp search")
     func regexpSearch() { // swiftlint:disable:this function_body_length
       Defaults[.searchMode] = Search.Mode.regexp
@@ -236,21 +244,6 @@ extension SharedStateTests {
       let upperBound = item.title.index(startIndex, offsetBy: to + 1)
 
       return lowerBound..<upperBound
-    }
-
-    private static func historyItemWithTitle(_ value: String?) -> HistoryItem {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.string.rawValue,
-          value: value?.data(using: .utf8)
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-
-      return item
     }
   }
 }

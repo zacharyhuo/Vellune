@@ -134,6 +134,17 @@ extension SharedStateTests {
       #expect(state == .toggle)
     }
 
+    @Test func intentNumbersReferToTheVisibleHistory() throws {
+      defer { cleanUp() }
+      let item = add("one")
+      #expect(try history.itemForIntent(number: 1) == item)
+      for number in [Int.min, 0, 2, Int.max] {
+        #expect(throws: AppIntentError.notFound) { try history.itemForIntent(number: number) }
+      }
+      history.setCategory(.images)
+      #expect(throws: AppIntentError.notFound) { try history.itemForIntent(number: 1) }
+    }
+
     @Test func emptyCategoryCannotOverwriteTheClipboard() {
       defer { cleanUp() }
       _ = add("notes")
@@ -145,6 +156,58 @@ extension SharedStateTests {
       AppState.shared.select(flags: [])
       #expect(pasteboard.changeCount == original)
       #expect(pasteboard.string(forType: .string) == "keep")
+    }
+
+    @Test func selectionActionsRespectBothPreferences() throws {
+      let savedPaste = Defaults[.pasteByDefault]
+      let savedPlain = Defaults[.removeFormattingByDefault]
+      defer {
+        Defaults[.pasteByDefault] = savedPaste
+        Defaults[.removeFormattingByDefault] = savedPlain
+        cleanUp()
+      }
+
+      for paste in [false, true] {
+        for plain in [false, true] {
+          Defaults[.pasteByDefault] = paste
+          Defaults[.removeFormattingByDefault] = plain
+          let copyKey: NSEvent.ModifierFlags = paste ? .option : .command
+          let pasteKey: NSEvent.ModifierFlags = paste ? .command : .option
+          let defaultAction = try #require(HistoryItemAction.resolve([]))
+          #expect(defaultAction.paste == paste)
+          #expect(defaultAction.plain == plain)
+          #expect(HistoryItemAction.shortcut(for: []) == nil)
+          #expect(HistoryItemAction.shortcut(for: copyKey) == .copy)
+          #expect(HistoryItemAction.shortcut(for: pasteKey) == (plain ? .pasteWithoutFormatting : .paste))
+          #expect(HistoryItemAction.shortcut(for: pasteKey.union(.shift)) == (plain ? .paste : .pasteWithoutFormatting))
+          #expect(HistoryItemAction.resolve(copyKey.union(.shift))?.paste == nil)
+          #expect(HistoryItemAction.resolve([.command, .option])?.paste == nil)
+          #expect(HistoryItemAction.resolve(.control)?.paste == nil)
+          let copy = try #require(HistoryItemAction.resolve(copyKey))
+          #expect(!copy.paste && !copy.plain)
+        }
+      }
+    }
+
+    @Test func reverseSelectionPreservesPasteOrderAndRenumbersAfterRemoval() throws {
+      let navigator = AppState.shared.navigator
+      defer {
+        navigator.select()
+        cleanUp()
+      }
+      _ = add("one")
+      _ = add("two")
+      _ = add("three")
+      let items = Array(history.items)
+      try #require(items.count == 3)
+      navigator.select(item: items[2])
+      navigator.extendSelection(from: items[2], to: items[0], isRange: true)
+      #expect(navigator.selection == Array(items.reversed()))
+      #expect(items.map(\.selectionIndex) == [2, 1, 0])
+      navigator.addToSelection(item: items[0])
+      #expect(navigator.selection == [items[2], items[1]])
+      #expect(navigator.leadHistoryItem == items[1])
+      #expect(items.map(\.selectionIndex) == [-1, 1, 0])
     }
 
     @Test func shortcutConflictsDoNotDisplaceSearchPinsOrNumberedItems() throws {
@@ -168,17 +231,17 @@ extension SharedStateTests {
       let first = add("https://example.org")
       let other = add("notes")
       history.setCategory(.links)
-      #expect(history.items.toArray() == [first])
+      #expect(Array(history.items) == [first])
       #expect(first.shortcuts.first?.description == "⌘1")
       let next = add("https://swift.org")
-      #expect(history.items.toArray() == [next, first])
+      #expect(Array(history.items) == [next, first])
       #expect(first.shortcuts.first?.description == "⌘2")
       history.setCategory(.text)
-      #expect(history.items.toArray() == [other])
+      #expect(Array(history.items) == [other])
       #expect(other.shortcuts.first?.description == "⌘1")
       history.togglePin(other)
       history.setCategory(.pinned)
-      #expect(history.items.toArray() == [other])
+      #expect(Array(history.items) == [other])
       history.togglePin(other)
       #expect(history.items.isEmpty)
       history.resetFilters()
@@ -202,7 +265,7 @@ extension SharedStateTests {
       #expect(recent.shortcuts.first?.description == "⌘1")
       history.searchQuery = "swift"
       history.setCategory(.links)
-      #expect(history.items.toArray() == [docs])
+      #expect(Array(history.items) == [docs])
       history.setCategory(.applications(dev))
       #expect(history.pinnedItems == [docs])
       #expect(history.unpinnedItems == [recent])

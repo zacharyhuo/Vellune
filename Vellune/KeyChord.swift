@@ -1,7 +1,7 @@
 import AppKit.NSEvent
 import Sauce
 
-enum KeyChord: CaseIterable {
+enum KeyChord {
   static var pasteKey: Key { pasteMenuItem?.key ?? Key.v }
   static var pasteKeyModifiers: NSEvent.ModifierFlags { pasteMenuItem?.keyEquivalentModifierMask ?? .command }
   private static var pasteMenuItem: NSMenuItem? {
@@ -43,7 +43,7 @@ enum KeyChord: CaseIterable {
       .subtracting([.capsLock, .numericPad, .function])
     var key: Key?
 
-    if KeyboardLayout.current.commandSwitchesToQWERTY, modifierFlags.contains(.command) {
+    if KeyboardLayout.commandSwitchesToQWERTY, modifierFlags.contains(.command) {
       key = Key(QWERTYKeyCode: Int(event.keyCode))
     } else {
       key = Sauce.shared.key(for: Int(event.keyCode))

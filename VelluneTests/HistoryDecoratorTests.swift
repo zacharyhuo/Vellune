@@ -8,18 +8,6 @@ extension SharedStateTests {
   final class HistoryItemDecoratorTests {
     let savedHighlightMatch = Defaults[.highlightMatch]
 
-    var firstCopiedAt: Date! {
-      let formatter = DateFormatter()
-      formatter.dateFormat = "yyyy/MM/dd HH:mm:ss"
-      return formatter.date(from: "2020/07/10 12:31:34")
-    }
-
-    var lastCopiedAt: Date! {
-      let formatter = DateFormatter()
-      formatter.dateFormat = "yyyy/MM/dd HH:mm:ss"
-      return formatter.date(from: "2020/07/10 12:41:34")
-    }
-
     init() {
       Defaults[.highlightMatch] = .bold
     }
@@ -31,9 +19,16 @@ extension SharedStateTests {
     @Test("String")
     func string() {
       let title = "foo"
-      let itemDecorator = historyItemDecorator(title)
+      let itemDecorator = HistoryItemDecorator(historyItem(title))
       #expect(itemDecorator.title == title)
       #expect(!itemDecorator.hasImage)
+    }
+
+    @Test("Edited and recognized titles are read directly from the history item")
+    func titleTracksModel() {
+      let decorated = HistoryItemDecorator(historyItem("original"))
+      decorated.item.title = "updated"
+      #expect(decorated.title == "updated")
     }
 
     @Test("RTF")
@@ -42,7 +37,7 @@ extension SharedStateTests {
         from: NSRange(0...2),
         documentAttributes: [:]
       )
-      let itemDecorator = historyItemDecorator(rtf, .rtf)
+      let itemDecorator = HistoryItemDecorator(historyItem(rtf, .rtf))
       #expect(itemDecorator.title == "foo")
       #expect(!itemDecorator.hasImage)
     }
@@ -50,7 +45,7 @@ extension SharedStateTests {
     @Test("HTML")
     func html() {
       let html = "<a href='#'>foo</a>".data(using: .utf8)
-      let itemDecorator = historyItemDecorator(html, .html)
+      let itemDecorator = HistoryItemDecorator(historyItem(html, .html))
       #expect(itemDecorator.title == "foo")
       #expect(!itemDecorator.hasImage)
     }
@@ -58,7 +53,7 @@ extension SharedStateTests {
     @Test("Cards identify image content before rendering a preview")
     func image() async throws {
       let image = try #require(NSImage(named: "StatusBarMenuImage"))
-      let itemDecorator = historyItemDecorator(image)
+      let itemDecorator = HistoryItemDecorator(historyItem(image))
       #expect(itemDecorator.hasImage)
       #expect(itemDecorator.title == "")
       #expect(itemDecorator.imageDetails == nil)
@@ -92,22 +87,22 @@ extension SharedStateTests {
 
     @Test("File", arguments: ["/tmp/foo.bar", "/tmp/产品培训/产品培训.txt"])
     func file(path: String) {
-      let url = URL(fileURLWithPath: path)
-      let itemDecorator = historyItemDecorator(url)
+      let url = URL(filePath: path)
+      let itemDecorator = HistoryItemDecorator(historyItem(url))
       #expect(itemDecorator.title == "file://\(path)")
       #expect(!itemDecorator.hasImage)
     }
 
     @Test("Item without data")
     func itemWithoutData() {
-      let itemDecorator = historyItemDecorator(nil)
+      let itemDecorator = HistoryItemDecorator(historyItem(nil))
       #expect(itemDecorator.title == "")
       #expect(!itemDecorator.hasImage)
     }
 
     @Test("Unpinned by default")
     func unpinnedByDefault() {
-      let itemDecorator = historyItemDecorator("foo")
+      let itemDecorator = HistoryItemDecorator(historyItem("foo"))
       #expect(itemDecorator.item.pin == nil)
       #expect(!itemDecorator.isPinned)
     }
@@ -117,7 +112,7 @@ extension SharedStateTests {
       weak var weakDecorator: HistoryItemDecorator?
 
       autoreleasepool {
-        let itemDecorator = historyItemDecorator("foo")
+        let itemDecorator = HistoryItemDecorator(historyItem("foo"))
         weakDecorator = itemDecorator
         #expect(weakDecorator != nil)
       }
@@ -127,7 +122,7 @@ extension SharedStateTests {
 
     @Test("Highlight")
     func highlight() throws {
-      let itemDecorator = historyItemDecorator("foo bar baz")
+      let itemDecorator = HistoryItemDecorator(historyItem("foo bar baz"))
       itemDecorator.highlight("random", [
         range(from: 1, to: 2, in: itemDecorator),
         range(from: 8, to: 10, in: itemDecorator)
@@ -138,91 +133,6 @@ extension SharedStateTests {
       #expect(itemDecorator.attributedTitle == expectedTitle)
       itemDecorator.highlight("", [])
       #expect(itemDecorator.attributedTitle == nil)
-    }
-
-    private func historyItemDecorator(
-      _ value: String?,
-      application: String? = "com.apple.finder"
-    ) -> HistoryItemDecorator {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.string.rawValue,
-          value: value?.data(using: .utf8)
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-      item.application = application
-      item.firstCopiedAt = firstCopiedAt
-      item.lastCopiedAt = lastCopiedAt
-
-      return HistoryItemDecorator(item)
-    }
-
-    private func historyItemDecorator(
-      _ value: Data?,
-      _ type: NSPasteboard.PasteboardType
-    ) -> HistoryItemDecorator {
-      let contents = [
-        HistoryItemContent(
-          type: type.rawValue,
-          value: value
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-      item.application = "com.apple.finder"
-      item.firstCopiedAt = firstCopiedAt
-      item.lastCopiedAt = lastCopiedAt
-      item.numberOfCopies = 2
-
-      return HistoryItemDecorator(item)
-    }
-
-    private func historyItemDecorator(_ value: NSImage) -> HistoryItemDecorator {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.tiff.rawValue,
-          value: value.tiffRepresentation
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-      item.application = "com.apple.finder"
-      item.firstCopiedAt = firstCopiedAt
-      item.lastCopiedAt = lastCopiedAt
-      item.numberOfCopies = 2
-
-      return HistoryItemDecorator(item)
-    }
-
-    private func historyItemDecorator(_ value: URL) -> HistoryItemDecorator {
-      let contents = [
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.fileURL.rawValue,
-          value: value.dataRepresentation
-        ),
-        HistoryItemContent(
-          type: NSPasteboard.PasteboardType.string.rawValue,
-          value: value.lastPathComponent.data(using: .utf8)
-        )
-      ]
-      let item = HistoryItem()
-      Storage.shared.context.insert(item)
-      item.contents = contents
-      item.title = item.generateTitle()
-      item.application = "com.apple.finder"
-      item.firstCopiedAt = firstCopiedAt
-      item.lastCopiedAt = lastCopiedAt
-      item.numberOfCopies = 2
-
-      return HistoryItemDecorator(item)
     }
 
     // swiftlint:disable:next identifier_name

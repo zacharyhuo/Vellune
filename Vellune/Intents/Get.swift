@@ -26,8 +26,6 @@ struct Get: AppIntent, CustomIntentMigratedAppIntent {
   @Parameter(title: "Number", default: 1)
   var number: Int
 
-  private let positionOffset = 1
-
   static var parameterSummary: some ParameterSummary {
     When(\.$selected, .equalTo, false) {
       Summary {
@@ -44,19 +42,12 @@ struct Get: AppIntent, CustomIntentMigratedAppIntent {
   func perform() async throws -> some IntentResult & ReturnsValue<HistoryItemAppEntity> {
     try await HistoryAccess.shared.authorizeIntent()
     let contents = try await MainActor.run { () -> ItemContents in
-      var item: HistoryItem?
+      let item: HistoryItem
       if selected {
-        item = AppState.shared.navigator.selection.first?.item
+        guard let first = AppState.shared.navigator.selection.first else { throw AppIntentError.notFound }
+        item = first.item
       } else {
-        guard number >= positionOffset else { throw AppIntentError.notFound }
-        let index = number - positionOffset
-        if AppState.shared.history.items.indices.contains(index) {
-          item = AppState.shared.history.items[index].item
-        }
-      }
-
-      guard let item else {
-        throw AppIntentError.notFound
+        item = try AppState.shared.history.itemForIntent(number: number).item
       }
 
       return ItemContents(

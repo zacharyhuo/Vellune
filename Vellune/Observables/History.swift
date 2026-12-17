@@ -8,9 +8,9 @@ import Sauce
 import SwiftData
 
 @Observable
-class History { // swiftlint:disable:this type_body_length
+final class History { // swiftlint:disable:this type_body_length
   static let shared = History()
-  let logger = Logger(label: "io.github.zacharyhuo.Vellune")
+  private let logger = Logger(label: "io.github.zacharyhuo.Vellune")
 
   var items: ConcatenatedCollection<HistoryItemDecorator> {
     switch Defaults[.pinTo] {
@@ -79,7 +79,7 @@ class History { // swiftlint:disable:this type_body_length
       .intersection(.deviceIndependentFlagsMask)
       .subtracting(.capsLock)
 
-    guard HistoryItemAction(modifierFlags) != .unknown else {
+    guard HistoryItemAction.shortcut(for: modifierFlags) != nil else {
       return nil
     }
 
@@ -89,7 +89,7 @@ class History { // swiftlint:disable:this type_body_length
 
   private let search = Search()
   private let sorter = Sorter()
-  private let throttler = Throttler(minimumDelay: 0.2)
+  private let throttler = Throttler(minimumDelay: .milliseconds(200))
   private let pinManager = PinManager()
   private var allPinnedItems: [HistoryItemDecorator] { pinManager.pinnedItems }
   private var allUnpinnedItems: [HistoryItemDecorator] = []
@@ -116,13 +116,13 @@ class History { // swiftlint:disable:this type_body_length
 
     Task {
       for await _ in Defaults.updates(.sortBy, initial: false) {
-        try? await load()
+        try? load()
       }
     }
 
     Task {
       for await _ in Defaults.updates(.pinTo, initial: false) {
-        try? await load()
+        try? load()
       }
     }
 
@@ -134,7 +134,7 @@ class History { // swiftlint:disable:this type_body_length
   }
 
   @MainActor
-  func load() async throws {
+  func load() throws {
     sessionLog.removeAll()
     let descriptor = FetchDescriptor<HistoryItem>()
     let results = try Storage.shared.context.fetch(descriptor)
@@ -160,7 +160,7 @@ class History { // swiftlint:disable:this type_body_length
   }
 
   @MainActor
-  func insertIntoStorage(_ item: HistoryItem) throws {
+  private func insertIntoStorage(_ item: HistoryItem) {
     logger.info("Inserting history item")
     Storage.shared.context.insert(item)
     Storage.shared.context.processPendingChanges()
@@ -170,11 +170,13 @@ class History { // swiftlint:disable:this type_body_length
   @discardableResult
   @MainActor
   func add(_ item: HistoryItem) -> HistoryItemDecorator {
-    try? insertIntoStorage(item)
+    insertIntoStorage(item)
 
     var replacedPinnedItem: HistoryItemDecorator?
-    if let existingHistoryItem = findSimilarItem(item) {
-      if isModified(item) == nil {
+    let original = item.modified.flatMap { sessionLog[$0] }
+    let duplicate = firstStoredItem { $0.item != item && $0.item.supersedes(item) }
+    if let existingHistoryItem = duplicate?.item ?? original {
+      if original == nil {
         transferContents(from: existingHistoryItem, to: item)
       }
       item.firstCopiedAt = existingHistoryItem.firstCopiedAt
@@ -185,7 +187,7 @@ class History { // swiftlint:disable:this type_body_length
         item.application = existingHistoryItem.application
       }
       logger.info("Merging duplicate history item")
-      if let existingDecorator = firstStoredItem(where: { $0.item == existingHistoryItem }) {
+      if let existingDecorator = duplicate ?? firstStoredItem(where: { $0.item == existingHistoryItem }) {
         allUnpinnedItems.removeAll { $0 == existingDecorator }
         if existingDecorator.isPinned {
           replacedPinnedItem = existingDecorator
@@ -199,8 +201,7 @@ class History { // swiftlint:disable:this type_body_length
       }
     }
 
-    // Remove exceeding items. Do this after the item is added to avoid removing something
-    // if a duplicate was found as then the size already stayed the same.
+    // Reserve a slot only after merging duplicates. Pins do not count toward the limit.
     let capacity = max(1, Defaults[.size])
     limitHistorySize(to: item.pin == nil ? capacity - 1 : capacity)
 
@@ -219,10 +220,10 @@ class History { // swiftlint:disable:this type_body_length
       insertUnpinned(itemDecorator)
     }
 
-    if !filtering {
-      updateUnpinnedShortcuts()
-    } else {
+    if filtering {
       updateSearchResults()
+    } else {
+      updateUnpinnedShortcuts()
     }
     Storage.shared.commitChanges()
     Retention.shared.rescheduleHistory()
@@ -230,7 +231,7 @@ class History { // swiftlint:disable:this type_body_length
   }
 
   @MainActor
-  private func withLogging(_ msg: String, _ block: () throws -> Void) rethrows {
+  private func withLogging(_ msg: String, _ block: () -> Void) {
     func dataCounts() -> String {
       let historyItemCount = try? Storage.shared.context.fetchCount(FetchDescriptor<HistoryItem>())
       let historyContentCount = try? Storage.shared.context.fetchCount(FetchDescriptor<HistoryItemContent>())
@@ -238,7 +239,7 @@ class History { // swiftlint:disable:this type_body_length
     }
 
     logger.info("\(msg) Before: \(dataCounts())")
-    try? block()
+    block()
     logger.info("\(msg) After: \(dataCounts())")
   }
 
@@ -340,33 +341,10 @@ class History { // swiftlint:disable:this type_body_length
 
   @MainActor
   func select(_ item: HistoryItemDecorator?, flags modifierFlags: NSEvent.ModifierFlags) {
-    guard let item else {
-      return
-    }
-
-    if modifierFlags.isEmpty {
-      AppState.shared.popup.close(immediate: true)
-      Clipboard.shared.copy(item.item, removeFormatting: Defaults[.removeFormattingByDefault])
-      if Defaults[.pasteByDefault] {
-        Clipboard.shared.paste()
-      }
-    } else {
-      switch HistoryItemAction(modifierFlags) {
-      case .copy:
-        AppState.shared.popup.close(immediate: true)
-        Clipboard.shared.copy(item.item)
-      case .paste:
-        AppState.shared.popup.close(immediate: true)
-        Clipboard.shared.copy(item.item)
-        Clipboard.shared.paste()
-      case .pasteWithoutFormatting:
-        AppState.shared.popup.close(immediate: true)
-        Clipboard.shared.copy(item.item, removeFormatting: true)
-        Clipboard.shared.paste()
-      case .unknown:
-        return
-      }
-    }
+    guard let item, let action = HistoryItemAction.resolve(modifierFlags) else { return }
+    AppState.shared.popup.close(immediate: true)
+    Clipboard.shared.copy(item.item, removeFormatting: action.plain)
+    if action.paste { Clipboard.shared.paste() }
 
     Task {
       searchQuery = ""
@@ -424,23 +402,6 @@ class History { // swiftlint:disable:this type_body_length
     updateShortcuts()
   }
 
-  @MainActor
-  private func findSimilarItem(_ item: HistoryItem) -> HistoryItem? {
-    if let duplicate = firstStoredItem(where: { $0.item != item && $0.item.supersedes(item) }) {
-      return duplicate.item
-    }
-
-    return isModified(item)
-  }
-
-  private func isModified(_ item: HistoryItem) -> HistoryItem? {
-    if let modified = item.modified, sessionLog.keys.contains(modified) {
-      return sessionLog[modified]
-    }
-
-    return nil
-  }
-
   private func updateSearchResults() {
     guard filtering else {
       for item in items where item.attributedTitle != nil {
@@ -456,21 +417,15 @@ class History { // swiftlint:disable:this type_body_length
       let candidates = category == .all ? items : items.filter {
         category.matches($0.kind, pinned: $0.isPinned, source: $0.item.application)
       }
-      return filteredItems(from: search.search(string: searchQuery, within: candidates))
+      return search.search(string: searchQuery, within: candidates).map { result in
+        result.object.highlight(searchQuery, result.ranges)
+        return result.object
+      }
     }
     filteredPinnedItems = matches(allPinnedItems)
     filteredUnpinnedItems = matches(allUnpinnedItems)
 
     updateUnpinnedShortcuts()
-  }
-
-  private func filteredItems(from results: [Search.SearchResult]) -> [HistoryItemDecorator] {
-    results.map { result in
-      let item = result.object
-      item.highlight(searchQuery, result.ranges)
-
-      return item
-    }
   }
 
   func nextExpiry(interval: Int) -> Date? {
@@ -529,18 +484,15 @@ class History { // swiftlint:disable:this type_body_length
     let showSymbols = Defaults[.showSpecialSymbols]
     for item in allPinnedItems + allUnpinnedItems where item.kind != .image {
       item.item.refreshGeneratedTitle(showSymbols: showSymbols)
-      item.title = item.item.title
     }
     if filtering { updateSearchResults() }
     Storage.shared.commitChanges()
   }
 
   private func updateUnpinnedShortcuts() {
-    var index = 1
-    for item in unpinnedItems {
-      if index <= 9 {
-        item.shortcuts = KeyShortcut.create(character: String(index))
-        index += 1
+    for (index, item) in unpinnedItems.enumerated() {
+      if index < 9 {
+        item.shortcuts = KeyShortcut.create(character: String(index + 1))
       } else if !item.shortcuts.isEmpty {
         item.shortcuts = []
       }

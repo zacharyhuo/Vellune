@@ -1,3 +1,4 @@
+import Defaults
 import Observation
 import AppKit.NSPasteboard
 import Foundation
@@ -7,7 +8,7 @@ import SwiftData
 @Observable
 final class Storage {
   static let shared = Storage()
-  static let root = URL.applicationSupportDirectory.appendingPathComponent("Vellune", isDirectory: true)
+  static let root = URL.applicationSupportDirectory.appending(component: "Vellune", directoryHint: .isDirectory)
 
   @ObservationIgnored private(set) var container: ModelContainer
   var context: ModelContext { container.mainContext }
@@ -18,9 +19,14 @@ final class Storage {
   private(set) var cleanupPending = false
   var needsSetup: Bool { manifest?.needsSetup == true }
   var canCapture: Bool { ready && !busy }
+
+  private static func databaseURL(in directory: URL) -> URL {
+    directory.appending(component: "History.sqlite", directoryHint: .notDirectory)
+  }
+
   var size: String {
     guard let location = manifest?.active, !location.protected else { return "" }
-    let url = location.directory(in: root).appendingPathComponent("History.sqlite")
+    let url = Self.databaseURL(in: location.directory(in: root))
     guard let bytes = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return "" }
     return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
   }
@@ -49,7 +55,7 @@ final class Storage {
     if let disk {
       try FileManager.default.createDirectory(at: disk, withIntermediateDirectories: true,
                                               attributes: [.posixPermissions: 0o700])
-      config = ModelConfiguration(url: disk.appendingPathComponent("History.sqlite"))
+      config = ModelConfiguration(url: databaseURL(in: disk))
     } else {
       config = ModelConfiguration(isStoredInMemoryOnly: true)
     }
@@ -70,7 +76,8 @@ final class Storage {
       // A fresh reservation has no database. An older build launched during
       // setup may have used it, so include any such records in the transfer.
       let local = state.active.directory(in: root)
-      if FileManager.default.fileExists(atPath: local.appendingPathComponent("History.sqlite").path) {
+      let database = Self.databaseURL(in: local)
+      if FileManager.default.fileExists(atPath: database.path(percentEncoded: false)) {
         container = try Self.makeContainer(disk: local)
       }
       await cleanRetiredStore()
@@ -201,7 +208,9 @@ final class Storage {
         try await store(for: retired).destroy()
       } else {
         let url = retired.directory(in: root)
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+          try FileManager.default.removeItem(at: url)
+        }
       }
       manifest = try state.cleaned(in: root)
       cleanupPending = false
@@ -209,6 +218,18 @@ final class Storage {
       // Keep the journal so cleanup can be retried, including on next launch.
       cleanupPending = true
     }
+  }
+
+  func runHistoryMigrations() {
+    func runOnce(_ key: String, _ repair: () throws -> Int) {
+      guard Defaults[.migrations][key] != true else { return }
+      _ = try? repair()
+      Defaults[.migrations][key] = true
+    }
+
+    runOnce("2026-08-12-cleanup-orphaned-history-item-contents", cleanupOrphanedContents)
+    runOnce("2026-08-31-sanitize-history-item-titles", sanitizeTitles)
+    runOnce("2026-09-15-remove-unpersistable-contents", removeUnpersistableContents)
   }
 
   func cleanupOrphanedContents() throws -> Int {
@@ -247,11 +268,7 @@ final class Storage {
     return unwanted.count
   }
 
-  // Titles stored before the sanitization in `HistoryItem.generateTitle()` may
-  // contain scalars that hang CoreText on macOS 26. Such an item makes Vellune
-  // spin at 100% CPU on every launch without ever drawing its window, so the
-  // store has to be healed before the history is first rendered.
-  // See https://github.com/p0deje/Maccy/issues/1520.
+  // Repair saved titles before CoreText lays out the first card.
   func sanitizeTitles() throws -> Int {
     let items = try context.fetch(FetchDescriptor<HistoryItem>())
     var count = 0

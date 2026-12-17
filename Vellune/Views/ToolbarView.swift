@@ -68,12 +68,12 @@ struct ToolbarView: View {
   let edit: (HistoryItemDecorator) -> Void
 
   private var shouldUnpin: Bool {
-    return appState.navigator.selection.items.allSatisfy { $0.isPinned }
+    return appState.navigator.selection.allSatisfy { $0.isPinned }
   }
 
   private var pinActionDisabled: Bool {
-    return appState.navigator.selection.items.contains { $0.isPinned }
-      && appState.navigator.selection.items.contains { !$0.isPinned }
+    return appState.navigator.selection.contains { $0.isPinned }
+      && appState.navigator.selection.contains { !$0.isPinned }
   }
 
   private var selectedImageItem: HistoryItemDecorator? {
@@ -124,11 +124,7 @@ struct ToolbarView: View {
             appState.togglePin()
           }
         } label: {
-          if (appState.navigator.selection.items.allSatisfy { $0.isPinned }) {
-            Image(systemName: "pin.slash.fill")
-          } else {
-            Image(systemName: "pin")
-          }
+          Image(systemName: shouldUnpin ? "pin.slash.fill" : "pin")
         }
         .shortcutKeyHelp(
           name: .pin,

@@ -3,22 +3,12 @@ import SwiftUI
 struct KeyboardShortcutView: View {
   var shortcut: KeyShortcut?
 
-  var modifiers: String {
-    if var shortcut = shortcut?.description {
-      _ = shortcut.popLast()
-      return shortcut
-    }
-    return ""
-  }
-
-  var character: String {
-    return shortcut?.description.last?.description ?? ""
-  }
-
   var body: some View {
+    let description = shortcut?.description ?? ""
+    let character = description.last?.description ?? ""
     HStack(spacing: 1) {
-      ForEach(Array(modifiers.unicodeScalars), id: \.self) { scalar in
-          Text(String(scalar))
+      ForEach(Array(description.dropLast().unicodeScalars), id: \.self) { scalar in
+        Text(String(scalar))
       }
       Text(character).frame(width: 12, alignment: .center)
     }
