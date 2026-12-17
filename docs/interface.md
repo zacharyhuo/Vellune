@@ -12,14 +12,10 @@ Use **Next** and **Back** to review the four steps. Pick a layout before choosin
 
 | Step | 步骤 |
 | --- | --- |
-| 1 · Shortcut | 设置唤出面板的快捷键 |
-| 2 · Layout | 横向并排展示大卡片，纵向使用紧凑列表 |
-| 3 · Position | 横向可选中央、顶部、底部。纵向可选中央、左侧、右侧 |
-| 4 · Privacy and startup | 分别设置历史加密与登录时启动 |
-
-Earlier three-step screenshots · 旧版三步向导截图
-
-[Shortcut](../Artwork/Setup/shortcut.png) · [Position](../Artwork/Setup/position.png) · [Privacy](../Artwork/Setup/privacy.png) · [快捷键](../Artwork/Setup/shortcut-zh.png) · [位置](../Artwork/Setup/position-zh.png) · [隐私](../Artwork/Setup/privacy-zh.png)
+| 1 · [Shortcut](../Artwork/Setup/shortcut.png) | [快捷键](../Artwork/Setup/shortcut-zh.png) · 设置唤出面板的快捷键 |
+| 2 · [Layout](../Artwork/Setup/layout.png) | [布局](../Artwork/Setup/layout-zh.png) · 横向并排展示大卡片，纵向使用紧凑列表 |
+| 3 · [Position](../Artwork/Setup/position.png) | [位置](../Artwork/Setup/position-zh.png) · 横向可选中央、顶部、底部。纵向可选中央、左侧、右侧 |
+| 4 · [Privacy and startup](../Artwork/Setup/privacy.png) | [隐私与启动](../Artwork/Setup/privacy-zh.png) · 分别设置历史加密与登录时启动 |
 
 ## History · 剪贴板历史
 
