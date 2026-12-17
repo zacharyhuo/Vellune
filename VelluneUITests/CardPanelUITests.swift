@@ -327,6 +327,13 @@ final class CardPanelUITests: XCTestCase {
     // Upper right must insert before the note, even though it is right of center.
     let target = note.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.2))
     source.click(forDuration: 0.5, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+    // The drop can return while the two rows are still crossing.
+    let reordered = NSPredicate { _, _ in
+      color.exists && note.exists && color.frame.maxY <= note.frame.minY
+    }
+    expectation(for: reordered, evaluatedWith: panel)
+    waitForExpectations(timeout: 3)
     XCTAssertLessThan(color.frame.midY, note.frame.midY, panel.debugDescription)
     app.typeKey("]", modifierFlags: .command)
     XCTAssertLessThan(color.frame.midY, note.frame.midY)
