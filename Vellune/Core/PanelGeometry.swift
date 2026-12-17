@@ -3,18 +3,46 @@ import Foundation
 import CoreGraphics
 #endif
 
-nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
-  case center, top, bottom
+nonisolated enum PanelLayout: String, CaseIterable, Sendable {
+  case horizontal, vertical
+
+  var positions: [PanelPosition] {
+    switch self {
+    case .horizontal: [.center, .top, .bottom]
+    case .vertical: [.center, .left, .right]
+    }
+  }
+}
+
+nonisolated enum PanelPosition: String, CaseIterable, Sendable {
+  case center, top, bottom, left, right
+}
+
+/// Resolve stored preferences once per presentation. Older versions could
+/// leave a side in the horizontal position key, even before layouts existed.
+nonisolated struct PanelPlacement: Equatable, Sendable {
+  let layout: PanelLayout
+  let position: PanelPosition
+
+  init(layout: PanelLayout, position: PanelPosition) {
+    self.layout = layout
+    self.position = layout.positions.contains(position) ? position : .center
+  }
 
   var defaultSize: CGSize {
-    switch self {
-    case .center: CGSize(width: 912, height: 346)
-    case .bottom, .top: CGSize(width: 1140, height: 322)
+    switch layout {
+    case .horizontal:
+      position == .center ? CGSize(width: 912, height: 346) : CGSize(width: 1140, height: 322)
+    case .vertical:
+      position == .center ? CGSize(width: 456, height: 652) : CGSize(width: 420, height: 760)
     }
   }
 
   var minimumSize: CGSize {
-    CGSize(width: 380, height: 270)
+    switch layout {
+    case .horizontal: CGSize(width: 380, height: 270)
+    case .vertical: CGSize(width: 340, height: 360)
+    }
   }
 
   /// AppKit coordinates are in points with the origin at the lower left.
@@ -26,20 +54,27 @@ nonisolated enum PanelPlacement: String, CaseIterable, Sendable {
     )
     let width = min(bounds.width, max(minimumSize.width, preferred.width))
     let height = min(bounds.height, max(minimumSize.height, preferred.height))
-    let y = switch self {
-    case .center: bounds.midY - height / 2
+    let x = switch position {
+    case .left: bounds.minX
+    case .right: bounds.maxX - width
+    default: bounds.midX - width / 2
+    }
+    let y = switch position {
     case .bottom: bounds.minY
     case .top: bounds.maxY - height
+    default: bounds.midY - height / 2
     }
-    return CGRect(x: bounds.midX - width / 2, y: y, width: width, height: height)
+    return CGRect(x: x, y: y, width: width, height: height)
   }
 
-  /// Move the content inside the window's clip, never across to another display.
+  /// SwiftUI moves the clipped surface, never the window or its layout.
   func hiddenOffset(for size: CGSize) -> CGSize {
-    switch self {
+    switch position {
     case .center: .zero
     case .bottom: CGSize(width: 0, height: size.height)
     case .top: CGSize(width: 0, height: -size.height)
+    case .left: CGSize(width: -size.width, height: 0)
+    case .right: CGSize(width: size.width, height: 0)
     }
   }
 }

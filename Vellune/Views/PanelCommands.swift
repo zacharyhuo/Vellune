@@ -57,7 +57,9 @@ extension AppState {
     case .selectCurrentItem:
       select(flags: event.modifierFlags.intersection([.command, .option, .control, .shift]))
     case .close:
-      if searchExpanded {
+      if Defaults[.panelLayout] == .vertical {
+        if history.searchQuery.isEmpty { popup.close() } else { history.searchQuery = "" }
+      } else if searchExpanded {
         collapseSearch()
       } else {
         popup.close()

@@ -8,7 +8,9 @@ enum PanelFixtures {
   static var placement: PanelPlacement? {
     guard AppDelegate.isTesting,
           let option = CommandLine.arguments.first(where: { $0.hasPrefix("cards-fixture=") }) else { return nil }
-    return PanelPlacement(rawValue: String(option.dropFirst("cards-fixture=".count)))
+    guard let position = PanelPosition(rawValue: String(option.dropFirst("cards-fixture=".count))) else { return nil }
+    let layout: PanelLayout = CommandLine.arguments.contains("vertical-cards") ? .vertical : .horizontal
+    return PanelPlacement(layout: layout, position: position)
   }
 
   static func configure() {
@@ -27,7 +29,8 @@ enum PanelFixtures {
       }
       Defaults[.panelTabs] = tabs
     }
-    Defaults[.placement] = placement
+    Defaults[.panelLayout] = placement.layout
+    Defaults[placement.layout.positionPreference] = placement.position
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
     Defaults[.batchEnabled] = CommandLine.arguments.contains("batch-cards")
     if CommandLine.arguments.contains("auto-inspector") {

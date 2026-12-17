@@ -192,7 +192,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   private func finishSetup(_ choices: SetupChoices) async throws {
     try await Storage.shared.finishSetup(protected: choices.encrypt)
-    Defaults[.placement] = choices.placement
+    Defaults[choices.layout.positionPreference] = choices.position
+    Defaults[.panelLayout] = choices.layout
     KeyboardShortcuts.Name.popup.shortcut = choices.shortcut
     PanelShortcuts.shared.reload()
     if choices.shortcut == nil { Defaults[.showInStatusBar] = true }

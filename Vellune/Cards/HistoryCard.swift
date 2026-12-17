@@ -26,22 +26,12 @@ extension ClipKind {
 
 struct HistoryCard: View {
   @Environment(AppState.self) private var state
-  @Environment(ModifierFlags.self) private var modifiers
-  @Default(.showApplicationIcons) private var showApplicationIcons
-  @Default(.showHexColorSwatch) private var showColor
   @Default(.typingEnabled) private var typingEnabled
   @Default(.batchEnabled) private var batchEnabled
   @State private var confirmingIgnore = false
   let item: HistoryItemDecorator
+  let layout: PanelLayout
   let edit: () -> Void
-
-  private var appName: String {
-    item.application ?? item.item.application ?? String(localized: "Unknown app")
-  }
-
-  private var shortcut: KeyShortcut? {
-    item.shortcuts.first { $0.isVisible(item.shortcuts, modifiers.flags) }
-  }
 
   private var ignorableSource: String? {
     guard let source = item.item.application, !source.isEmpty, source != Bundle.main.bundleIdentifier,
@@ -54,44 +44,12 @@ struct HistoryCard: View {
   var body: some View {
     let kind = item.kind
     Button(action: select) {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 7) {
-          if showApplicationIcons {
-            AppImageView(appImage: item.applicationImage, size: CGSize(width: 24, height: 24))
-          }
-          Text(verbatim: appName).font(.body.weight(.semibold)).lineLimit(1)
-          Spacer(minLength: 2)
-          if item.isPinned {
-            Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.tint)
-          }
-          Text(item.item.lastCopiedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
-            .lineLimit(1).font(.subheadline).foregroundStyle(.secondary)
-            .help(Text(item.item.lastCopiedAt, format: .dateTime))
-        }
-        preview(kind)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-          .clipped()
-        HStack(spacing: 6) {
-          Label(kind.label, systemImage: kind.symbol).foregroundStyle(.secondary)
-          Spacer(minLength: 0)
-          if let index = item.multiSelectionIndex {
-            Text("\(index + 1)")
-              .font(.caption.weight(.bold))
-              .foregroundStyle(.white)
-              .frame(width: 21, height: 21)
-              .background(.tint, in: Circle())
-          } else if let shortcut {
-            KeyboardShortcutView(shortcut: shortcut)
-              .padding(.horizontal, 6)
-              .padding(.vertical, 3)
-              .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
-          }
-        }
-        .font(.subheadline.weight(.medium))
-        .frame(height: 21)
+      switch layout {
+      case .horizontal:
+        HorizontalCardContent(item: item, kind: kind)
+      case .vertical:
+        VerticalCardContent(item: item, kind: kind)
       }
-      .padding(14)
-      .modifier(CardSurface(selected: item.isSelected))
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
@@ -104,7 +62,7 @@ struct HistoryCard: View {
     }
     .accessibilityAction(named: Text("history_item_delete_action")) { delete() }
     .contextMenu { menu }
-    .confirmationDialog("Ignore future copies from \(appName)?", isPresented: $confirmingIgnore,
+    .confirmationDialog("Ignore future copies from \(item.sourceName)?", isPresented: $confirmingIgnore,
                         titleVisibility: .visible) {
       Button("Ignore this app") {
         guard let source = ignorableSource else { return }
@@ -122,64 +80,6 @@ struct HistoryCard: View {
 
   static func color(_ text: String) -> NSColor? {
     NSColor(hexString: text.trimmingCharacters(in: .whitespacesAndNewlines))
-  }
-
-  @ViewBuilder private func preview(_ kind: ClipKind) -> some View {
-    switch kind {
-    case .image:
-      ClipboardImage(item: item, maxPixelSize: 640)
-    case .color where showColor:
-      if let color = Self.color(item.title) {
-        VStack(alignment: .leading, spacing: 8) {
-          Text(verbatim: item.title).font(.system(.body, design: .monospaced))
-          RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: color))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.primary.opacity(0.12)) }
-        }
-      } else {
-        textPreview
-      }
-    case .link:
-      VStack(alignment: .leading, spacing: 6) {
-        if let host = URL(string: item.title)?.host {
-          Label {
-            Text(verbatim: host).lineLimit(1).truncationMode(.middle)
-          } icon: {
-            Image(systemName: "globe")
-          }
-          .font(.headline).foregroundStyle(.tint)
-        }
-        textPreview
-      }
-    case .file:
-      VStack(alignment: .leading, spacing: 6) {
-        ForEach(Array(item.item.fileURLs.prefix(4).enumerated()), id: \.offset) { _, url in
-          Label {
-            Text(verbatim: url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-          } icon: {
-            Image(systemName: "doc.fill").foregroundStyle(.secondary)
-          }
-        }
-        if item.item.fileURLs.count > 4 {
-          Text("+\(item.item.fileURLs.count - 4)").foregroundStyle(.secondary)
-        }
-      }
-    default:
-      textPreview
-    }
-  }
-
-  private var textPreview: some View {
-    Group {
-      if let text = item.attributedTitle, !state.history.searchQuery.isEmpty {
-        Text(text)
-      } else {
-        Text(verbatim: item.title.shortened(to: 600).removingScalarsUnsafeForTitleLayout())
-      }
-    }
-    .font(.system(size: 15))
-    .lineSpacing(3)
-    .multilineTextAlignment(.leading)
-    .lineLimit(12)
   }
 
   private func select() {
@@ -233,5 +133,29 @@ struct HistoryCard: View {
       Button("Ignore copies from this app…") { confirmingIgnore = true }
     }
     Button("Delete", role: .destructive, action: delete)
+  }
+}
+
+struct HistoryCardBadge: View {
+  @Environment(ModifierFlags.self) private var modifiers
+  let item: HistoryItemDecorator
+
+  private var shortcut: KeyShortcut? {
+    item.shortcuts.first { $0.isVisible(item.shortcuts, modifiers.flags) }
+  }
+
+  var body: some View {
+    if let index = item.multiSelectionIndex {
+      Text("\(index + 1)")
+        .font(.caption.weight(.bold))
+        .foregroundStyle(.white)
+        .frame(width: 21, height: 21)
+        .background(.tint, in: Circle())
+    } else if let shortcut {
+      KeyboardShortcutView(shortcut: shortcut)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+    }
   }
 }

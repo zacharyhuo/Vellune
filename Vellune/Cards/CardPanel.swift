@@ -7,33 +7,27 @@ struct CardPanel: View {
   @Environment(\.scenePhase) private var phase
   @FocusState.Binding var searchFocused: Bool
   @Binding var query: String
-  @Default(.showFooter) private var showFooter
+  @Default(.panelLayout) private var layout
+  @Default(.panelTabs) private var tabs
   @State private var editing: HistoryItemDecorator?
 
   var body: some View {
     GeometryReader { bounds in
-      VStack(spacing: 0) {
-        CardHeader(searchFocused: $searchFocused, query: $query, width: bounds.size.width)
-        HStack(spacing: 0) {
-          if !state.preview.isOpen || bounds.size.width >= 670 {
-            history
-          }
-          if state.preview.isOpen {
-            inspector
-              .frame(width: bounds.size.width >= 670 ? min(bounds.size.width * 0.42, 460) : nil)
-              .transition(.opacity)
-          }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        if showFooter || state.navigator.isMultiSelectInProgress || Storage.shared.writeFailed || Storage.shared.cleanupPending {
-          CardFooter(width: bounds.size.width)
-        }
+      switch layout {
+      case .horizontal:
+        HorizontalPanel(searchFocused: $searchFocused, query: $query, width: bounds.size.width, edit: edit)
+      case .vertical:
+        VerticalPanel(searchFocused: $searchFocused, query: $query, width: bounds.size.width, edit: edit)
       }
-      .padding(.bottom, 8)
+    }
+    .onChange(of: tabs) {
+      let current = state.history.category
+      state.history.setCategory(tabs.visible.first { $0.id == current.id } ?? .all)
     }
     .onChange(of: phase, initial: true) {
       state.navigator.isKeyboardNavigating = true
       if phase == .active {
+        if layout == .vertical { state.searchExpanded = true }
         searchFocused = state.searchExpanded
         state.navigator.select(item: state.history.firstUnpinnedItem ?? state.history.firstPinnedItem)
         state.preview.enableAutoOpen()
@@ -62,10 +56,33 @@ struct CardPanel: View {
     state.isEditingItem = true
     editing = item
   }
+}
+
+/// Both layouts use the same selection, inspector and scroll-to-selection
+/// behavior. Each supplies its own lazy scroll view for the available space.
+struct HistoryViewport<HistoryList: View>: View {
+  @Environment(AppState.self) private var state
+  let width: CGFloat
+  let edit: (HistoryItemDecorator) -> Void
+  let list: (CGSize) -> HistoryList
+
+  var body: some View {
+    HStack(spacing: 0) {
+      if !state.preview.isOpen || width >= 670 {
+        history
+      }
+      if state.preview.isOpen {
+        inspector
+          .frame(width: width >= 670 ? min(width * 0.42, 460) : nil)
+          .transition(.opacity)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
 
   @ViewBuilder private var history: some View {
-    let items = state.history.items
-    if items.isEmpty {
+    if state.history.items.isEmpty {
+      let query = state.history.searchQuery
       ContentUnavailableView {
         Label(query.isEmpty && state.history.category == .all ? "Your clipboard is empty" : "No matching items",
               systemImage: query.isEmpty ? "clipboard" : "magnifyingglass")
@@ -78,35 +95,21 @@ struct CardPanel: View {
     } else {
       GeometryReader { bounds in
         ScrollViewReader { proxy in
-          ScrollView(.horizontal) {
-            let width = min(max(bounds.size.height * 1.07, 220), 340)
-            LazyHStack(spacing: 12) {
-              ForEach(items) { item in
-                HistoryCard(item: item) { edit(item) }
-                  .frame(width: width, height: max(110, bounds.size.height - 10))
-                  .modifier(PinReordering(item: item, width: width))
-                  .id(item.id)
+          list(bounds.size)
+            .onChange(of: bounds.size) {
+              // Opening the inspector takes space from the strip. Keep the
+              // selected card visible in the remaining viewport.
+              if state.preview.isOpen {
+                state.navigator.scrollTarget = state.navigator.leadSelection
               }
             }
-          }
-          .scrollIndicators(.never)
-          .scrollContentBackground(.hidden)
-          .accessibilityIdentifier("card-history")
-          .modifier(CardRowEdges())
-          .onChange(of: bounds.size) {
-            // Opening the inspector takes space from the strip. Keep the
-            // selected card visible in the remaining viewport.
-            if state.preview.isOpen {
-              state.navigator.scrollTarget = state.navigator.leadSelection
+            .task(id: state.navigator.scrollTarget) {
+              guard let id = state.navigator.scrollTarget else { return }
+              await Task.yield()
+              guard !Task.isCancelled, state.navigator.scrollTarget == id else { return }
+              proxy.scrollTo(id, anchor: state.preview.isOpen ? .center : nil)
+              state.navigator.scrollTarget = nil
             }
-          }
-          .task(id: state.navigator.scrollTarget) {
-            guard let id = state.navigator.scrollTarget else { return }
-            await Task.yield()
-            guard !Task.isCancelled, state.navigator.scrollTarget == id else { return }
-            proxy.scrollTo(id, anchor: state.preview.isOpen ? .center : nil)
-            state.navigator.scrollTarget = nil
-          }
         }
       }
       .onMouseMove { state.navigator.isKeyboardNavigating = false }
@@ -137,34 +140,7 @@ struct CardPanel: View {
   }
 }
 
-private struct CardRowEdges: ViewModifier {
-  private let inset: CGFloat = 14
-  private let fade: CGFloat = 6
-  private let ramp = Gradient(stops: [
-    .init(color: .clear, location: 0),
-    .init(color: .black.opacity(0.68), location: 0.5),
-    .init(color: .black, location: 1)
-  ])
-
-  func body(content: Content) -> some View {
-    // Reserve the fade inside the inset. Native scrolling keeps complete
-    // cards and their selection rings within the opaque part of the mask.
-    content
-      .contentMargins(.horizontal, fade, for: .scrollContent)
-      .mask {
-        HStack(spacing: 0) {
-          LinearGradient(gradient: ramp, startPoint: .leading, endPoint: .trailing)
-            .frame(width: fade)
-          Color.black
-          LinearGradient(gradient: ramp, startPoint: .trailing, endPoint: .leading)
-            .frame(width: fade)
-        }
-      }
-      .padding(.horizontal, inset - fade)
-  }
-}
-
-private struct CardFooter: View {
+struct CardFooter: View {
   @Environment(AppState.self) private var state
   @Default(.ignoreEvents) private var paused
   @Default(.batchEnabled) private var batchEnabled
@@ -218,7 +194,6 @@ private struct CardFooter: View {
     .foregroundStyle(.secondary)
     .font(.subheadline)
     .controlSize(.small)
-    .padding(.horizontal, 20)
     .padding(.top, 3)
     .frame(height: 29)
     .excludeFromWindowMovableByBackground()

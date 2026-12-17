@@ -1,24 +1,34 @@
-import Defaults
 import KeyboardShortcuts
 import LaunchAtLogin
 import SwiftUI
 
 /// The recorder and switches edit a draft only. The app commits the store
-/// before any shortcut, placement or login preference takes effect.
+/// before any shortcut, layout, placement or login preference takes effect.
 struct SetupChoices {
   var shortcut = KeyboardShortcuts.Name.popup.shortcut
-  var placement = Defaults[.placement]
+  var layout: PanelLayout = .horizontal
+  private var horizontalPosition: PanelPosition = .center
+  private var verticalPosition: PanelPosition = .center
+
+  var position: PanelPosition {
+    get { layout == .horizontal ? horizontalPosition : verticalPosition }
+    set {
+      if layout == .horizontal { horizontalPosition = newValue } else { verticalPosition = newValue }
+    }
+  }
+
   var encrypt = false
   var launchAtLogin = LaunchAtLogin.isEnabled
 }
 
 struct SetupWizard: View {
-  private enum Step: Int {
-    case shortcut, position, privacy
+  private enum Step: Int, CaseIterable {
+    case shortcut, layout, position, privacy
 
     var title: LocalizedStringKey {
       switch self {
       case .shortcut: "Welcome to Vellune"
+      case .layout: "Choose a layout"
       case .position: "Where should Vellune appear?"
       case .privacy: "Privacy and startup"
       }
@@ -27,6 +37,7 @@ struct SetupWizard: View {
     var detail: LocalizedStringKey {
       switch self {
       case .shortcut: "Choose a shortcut to open your clipboard history."
+      case .layout: "Browse large cards side by side or scroll through a compact list."
       case .position: "Slide in from an edge or fade in at the center."
       case .privacy: "Vellune starts recording new copies when you finish."
       }
@@ -90,8 +101,8 @@ struct SetupWizard: View {
         .resizable()
         .scaledToFit()
         .frame(width: 112)
-    case .position:
-      PlacementPreview(placement: choices.placement)
+    case .layout, .position:
+      PlacementPreview(layout: choices.layout, position: step == .layout ? .center : choices.position)
     case .privacy:
       Image(systemName: choices.encrypt ? "lock.shield.fill" : "shield.lefthalf.filled")
         .resizable()
@@ -121,16 +132,16 @@ struct SetupWizard: View {
           .buttonStyle(.link)
           .padding(.top, 10)
       }
+    case .layout:
+      PanelLayoutPicker(layout: $choices.layout)
+        .labelsHidden()
+        .controlSize(.extraLarge)
+        .accessibilityIdentifier("setup-layout")
     case .position:
-      Picker("Position", selection: $choices.placement) {
-        ForEach([PanelPlacement.top, .center, .bottom], id: \.self) { position in
-          Text(position.title).tag(position)
-        }
-      }
-      .labelsHidden()
-      .pickerStyle(.segmented)
-      .controlSize(.extraLarge)
-      .accessibilityIdentifier("setup-position")
+      PanelPositionPicker(layout: choices.layout, position: $choices.position)
+        .labelsHidden()
+        .controlSize(.extraLarge)
+        .accessibilityIdentifier("setup-position")
     case .privacy:
       VStack(spacing: 12) {
         Toggle(isOn: $choices.encrypt) {
@@ -166,7 +177,7 @@ struct SetupWizard: View {
           .accessibilityIdentifier("setup-defaults")
       } else {
         Button {
-          move(to: step == .privacy ? .position : .shortcut)
+          advance(by: -1)
         } label: {
           navigationLabel("Back")
         }
@@ -179,11 +190,7 @@ struct SetupWizard: View {
         ProgressView().controlSize(.small)
       }
       Button {
-        switch step {
-        case .shortcut: move(to: .position)
-        case .position: move(to: .privacy)
-        case .privacy: finish(choices)
-        }
+        if step == .privacy { finish(choices) } else { advance(by: 1) }
       } label: {
         navigationLabel(step == .privacy ? "Finish" : "Next", minWidth: 56)
       }
@@ -194,14 +201,14 @@ struct SetupWizard: View {
     .buttonBorderShape(.capsule)
     .overlay {
       HStack(spacing: 6) {
-        ForEach(0..<3) { index in
+        ForEach(Step.allCases, id: \.self) { page in
           Circle()
-            .fill(index == step.rawValue ? Color.accentColor : Color.secondary.opacity(0.25))
+            .fill(page == step ? Color.accentColor : Color.secondary.opacity(0.25))
             .frame(width: 7, height: 7)
         }
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Step \(step.rawValue + 1) of 3")
+      .accessibilityLabel("Step \(step.rawValue + 1) of \(Step.allCases.count)")
     }
   }
 
@@ -211,7 +218,8 @@ struct SetupWizard: View {
       .padding(.vertical, 6)
   }
 
-  private func move(to destination: Step) {
+  private func advance(by offset: Int) {
+    guard let destination = Step(rawValue: step.rawValue + offset) else { return }
     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
       step = destination
     }
@@ -254,14 +262,17 @@ struct SetupWizard: View {
 }
 
 private struct PlacementPreview: View {
-  let placement: PanelPlacement
+  let layout: PanelLayout
+  let position: PanelPosition
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var alignment: Alignment {
-    switch placement {
+    switch position {
     case .top: .top
     case .center: .center
     case .bottom: .bottom
+    case .left: .leading
+    case .right: .trailing
     }
   }
 
@@ -270,17 +281,22 @@ private struct PlacementPreview: View {
       .fill(LinearGradient(colors: [.mint, .teal, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
       .frame(width: 178, height: 106)
       .overlay(alignment: alignment) {
-        HStack(spacing: 3) {
+        let vertical = layout == .vertical
+        let stack = vertical ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 3))
+        stack {
           ForEach(0..<4) { _ in
             RoundedRectangle(cornerRadius: 4)
               .fill(Color.primary.opacity(0.34))
           }
         }
         .padding(5)
-        .frame(width: placement == .center ? 116 : 158, height: 34)
+        .frame(width: vertical ? 60 : (position == .center ? 116 : 158),
+               height: vertical ? (position == .center ? 78 : 88) : 34)
         .glassEffect(.regular, in: .rect(cornerRadius: 9))
         .padding(9)
       }
-      .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: placement)
+      .environment(\.layoutDirection, .leftToRight)
+      .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: layout)
+      .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: position)
   }
 }

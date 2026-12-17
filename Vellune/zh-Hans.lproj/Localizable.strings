@@ -60,7 +60,12 @@
 "Delete" = "删除";
 "Panel" = "面板";
 "Privacy" = "隐私";
+"Layout" = "布局";
+"Horizontal" = "横向";
+"Vertical" = "纵向";
 "Center" = "中央";
+"Left" = "左侧";
+"Right" = "右侧";
 "Bottom" = "底部";
 "Top" = "顶部";
 "Cards" = "卡片";
@@ -206,8 +211,10 @@
 "Welcome to Vellune" = "欢迎使用 Vellune";
 "Choose a shortcut to open your clipboard history." = "设置一个快捷键，在任意应用中打开剪贴板历史。";
 "Restore default shortcut" = "恢复默认快捷键";
+"Choose a layout" = "选择布局";
+"Browse large cards side by side or scroll through a compact list." = "横向并排浏览大卡片，或纵向滚动查看紧凑列表。";
 "Where should Vellune appear?" = "你希望面板在哪里显示？";
-"Slide in from an edge or fade in at the center." = "从屏幕顶部或底部滑入，或在中央淡入。";
+"Slide in from an edge or fade in at the center." = "从屏幕边缘滑入，或在中央淡入。";
 "Privacy and startup" = "隐私与启动";
 "Vellune starts recording new copies when you finish." = "完成设置后，Vellune 才会开始记录新复制的内容。";
 "Encrypt clipboard history" = "加密剪贴板历史";
@@ -216,7 +223,7 @@
 "Back" = "上一步";
 "Finish" = "完成";
 "Use Defaults" = "使用默认设置";
-"Step %lld of 3" = "第 %lld 步，共 3 步";
+"Step %lld of %lld" = "第 %lld 步，共 %lld 步";
 "Could not set up history." = "无法设置剪贴板历史。";
 "Recording is still off. Check your login Keychain and available disk space, then try again." = "记录功能尚未开启。请检查登录钥匙串和可用磁盘空间，然后重试。";
 "Check Login Items in System Settings" = "请在系统设置中检查登录项";

@@ -38,7 +38,9 @@ extension SharedStateTests {
       defer { cleanUp() }
       #expect(Defaults[.showApplicationIcons])
       #expect(!Defaults[.previewCards])
+      #expect(Defaults[.panelLayout] == .horizontal)
       #expect(Defaults[.placement] == .center)
+      #expect(Defaults[.verticalPlacement] == .center)
       #expect(Defaults[.glassEnabled])
       #expect(!Defaults[.hideFromCapture])
       #expect(!Defaults[.unlockWithTouchID])
@@ -50,6 +52,60 @@ extension SharedStateTests {
       #expect(Defaults[.clipboardExpiry] == 0)
       #expect(Defaults[.historyExpiry] == 0)
       #expect(!Storage.shared.isProtected)
+    }
+
+    @Test func layoutDraftRetainsPositionsWithoutChangingPreferences() {
+      defer { cleanUp() }
+      let original = PanelPlacement.current
+      var choices = SetupChoices()
+      #expect(choices.layout == .horizontal)
+      #expect(choices.position == .center)
+      choices.position = .bottom
+      choices.layout = .vertical
+      #expect(choices.position == .center)
+      choices.position = .left
+      choices.layout = .horizontal
+      #expect(choices.position == .bottom)
+      choices.layout = .vertical
+      #expect(choices.position == .left)
+      #expect(PanelPlacement.current == original)
+    }
+
+    @Test func panelLayoutHasIndependentPositionsAndSizes() {
+      let layout = Defaults[.panelLayout]
+      let horizontal = Defaults[.placement]
+      let vertical = Defaults[.verticalPlacement]
+      let centerSize = Defaults[.centerSize]
+      let sideSize = Defaults[.verticalSize]
+      defer {
+        Defaults[.panelLayout] = layout
+        Defaults[.placement] = horizontal
+        Defaults[.verticalPlacement] = vertical
+        Defaults[.centerSize] = centerSize
+        Defaults[.verticalSize] = sideSize
+        cleanUp()
+      }
+
+      Defaults[.panelLayout] = .horizontal
+      Defaults[.placement] = .center
+      let customCenter = CGSize(width: 975, height: 317)
+      Defaults[PanelPlacement.current.sizePreference] = customCenter
+      Defaults[.placement] = .top
+      Defaults[.panelLayout] = .vertical
+      Defaults[.verticalPlacement] = .right
+      let customSide = CGSize(width: 388, height: 608)
+      Defaults[PanelPlacement.current.sizePreference] = customSide
+      Defaults[.verticalPlacement] = .center
+      #expect(Defaults[PanelPlacement.current.sizePreference] == Defaults[.verticalCenterSize])
+      Defaults[.verticalPlacement] = .left
+      #expect(Defaults[PanelPlacement.current.sizePreference] == customSide)
+      Defaults[.panelLayout] = .horizontal
+      #expect(PanelPlacement.current.position == .top)
+      #expect(Defaults[PanelPlacement.current.sizePreference] == Defaults[.horizontalSize])
+      Defaults[.placement] = .center
+      #expect(Defaults[PanelPlacement.current.sizePreference] == customCenter)
+      Defaults[.panelLayout] = .vertical
+      #expect(PanelPlacement.current.position == .left)
     }
 
     @Test func releasingAfterOneShortcutAllowsSearchEvenWithCapsLock() {
