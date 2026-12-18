@@ -278,8 +278,7 @@ extension Clipboard {
     guard !items.isEmpty else { return nil }
     var values: [String] = []
     for item in items {
-      let kind = item.kind
-      guard kind != .image, kind != .file else { return nil }
+      guard item.supportsTyping else { return nil }
       guard let value = item.item.text ?? item.item.rtf?.string ?? item.item.html?.string else { return nil }
       values.append(value)
     }

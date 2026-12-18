@@ -239,7 +239,7 @@
 "Graphite" = "石墨色";
 "Vertical preview side" = "纵向详情位置";
 "Show details on hover" = "悬停显示详情";
-"Hover over a card for half a second to see details. If space is limited, the preview moves to a side that fits." = "将指针停在卡片上半秒即可查看详情。空间不足时，浮窗会自动换到能放下的一侧。";
+"Hover preview help" = "将指针停在卡片上半秒即可查看详情。空间不足时，浮窗会自动换到能放下的一侧。";
 "Record shortcut" = "录制快捷键";
 "Clear shortcut" = "清除快捷键";
 "Press shortcut" = "请按快捷键";
@@ -251,7 +251,7 @@
 "Open Settings…" = "打开设置…";
 "Allowed" = "已授权";
 "Needed for direct paste and Type Text." = "直接粘贴和模拟输入需要此权限。";
-"Type Text help" = "把所选文字直接输入到刚才使用的应用。之后按 ⌘V，仍会粘贴你之前复制的内容。切换应用或按下修饰键会停止输入。";
+"Type Text help" = "右键点按一条文字记录，选择「模拟输入」，即可将它输入到刚才使用的应用。之后按 ⌘V，粘贴的仍是先前复制的内容。切换应用或按下修饰键可停止输入。";
 "Allow Vellune to send keystrokes" = "允许 Vellune 发送按键";
 "Accessibility instructions" = "在「系统设置」的「隐私与安全性 → 辅助功能」中开启 Vellune，然后回到目标应用重试。";
 "Text copied" = "文字已复制";

@@ -90,6 +90,22 @@ extension SharedStateTests {
       #expect(copies.count == 1)
     }
 
+    @Test("Upgrading preserves a pause or a single skip only once",
+          arguments: [RecordingMode.active, .paused, .skipNext])
+    func upgradeRecordingMode(_ mode: RecordingMode) throws {
+      let name = "Vellune.Tests." + UUID().uuidString
+      let defaults = try #require(UserDefaults(suiteName: name))
+      defer { defaults.removePersistentDomain(forName: name) }
+      defaults.set(mode.isPaused, forKey: "ignoreEvents")
+      defaults.set(mode == .skipNext, forKey: "ignoreOnlyNextEvent")
+      RecordingMode.migrate(in: defaults, domain: name)
+      #expect(defaults.string(forKey: "recordingMode") == mode.rawValue)
+      defaults.set(!mode.isPaused, forKey: "ignoreEvents")
+      defaults.set(false, forKey: "ignoreOnlyNextEvent")
+      RecordingMode.migrate(in: defaults, domain: name)
+      #expect(defaults.string(forKey: "recordingMode") == mode.rawValue)
+    }
+
     @Test("Manual pause rejects copies until resumed")
     func manualPause() async throws {
       clipboard.setPaused(true)

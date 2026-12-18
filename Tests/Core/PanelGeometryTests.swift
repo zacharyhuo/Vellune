@@ -178,9 +178,10 @@ func panelFitsDisplay(_ layout: PanelLayout) {
 @Test func horizontalPreviewStaysOutsideThePanelWheneverPossible() {
   let wide = CGRect(x: 0, y: 40, width: 2048, height: 1100)
   let narrow = CGRect(x: 400, y: -900, width: 1280, height: 850)
+  let compact = CGRect(x: 0, y: 32, width: 1280, height: 640)
   for position in PanelLayout.horizontal.positions {
     let layout = PanelPlacement(layout: .horizontal, position: position)
-    for screen in [wide, narrow] {
+    for screen in [wide, narrow, compact] {
       let panel = layout.frame(in: screen, preferred: layout.defaultSize)
       let frame = layout.previewFrame(beside: panel, in: screen, preferLeft: true)
       #expect(screen.contains(frame))
@@ -188,6 +189,27 @@ func panelFitsDisplay(_ layout: PanelLayout) {
       if screen == wide { #expect(frame.minX > panel.maxX) }
     }
   }
+}
+
+@Test func previewFitsAroundBothDefaultPanelsOnACompactDisplay() {
+  let screen = CGRect(x: 0, y: 31, width: 1024, height: 674)
+  for layout in PanelLayout.allCases {
+    let placement = PanelPlacement(layout: layout, position: .center)
+    let panel = placement.frame(in: screen, preferred: placement.defaultSize)
+    let frame = placement.previewFrame(beside: panel, in: screen, preferLeft: true)
+    #expect(screen.contains(frame))
+    #expect(!frame.intersects(panel))
+    if layout == .vertical { #expect(frame.maxX < panel.minX) }
+  }
+}
+
+@Test func horizontalPreviewFlipsToTheLeftAtTheRightEdge() {
+  let screen = CGRect(x: -1440, y: 0, width: 1440, height: 900)
+  let panel = CGRect(x: -950, y: 120, width: 912, height: 346)
+  let frame = PanelPlacement(layout: .horizontal, position: .center)
+    .previewFrame(beside: panel, in: screen, preferLeft: false)
+  #expect(screen.contains(frame))
+  #expect(frame.maxX < panel.minX)
 }
 
 @Test func previewIsBoundedEvenWhenHistoryFillsTheDisplay() {

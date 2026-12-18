@@ -61,7 +61,7 @@ struct AppearanceSettingsPane: View {
         .pickerStyle(.segmented)
         .accessibilityIdentifier("preview-side")
       } footer: {
-        Text("Hover over a card for half a second to see details. If space is limited, the preview moves to a side that fits.")
+        Text("Hover preview help")
       }
     }
   }

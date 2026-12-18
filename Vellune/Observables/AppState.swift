@@ -48,6 +48,7 @@ final class AppState: Sendable {
   }
 
   func requestClear(_ scope: ClearScope) {
+    preview.reset()
     if Defaults[.suppressClearAlert] {
       clear(scope)
     } else {

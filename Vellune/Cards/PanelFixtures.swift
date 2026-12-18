@@ -32,6 +32,7 @@ enum PanelFixtures {
     placement.save()
     Defaults[.glassEnabled] = !CommandLine.arguments.contains("solid-cards")
     Defaults[.batchEnabled] = CommandLine.arguments.contains("batch-cards")
+    Defaults[.typingEnabled] = CommandLine.arguments.contains("typing-cards")
     if CommandLine.arguments.contains("no-footer") { Defaults[.showFooter] = false }
     if CommandLine.arguments.contains("compact-cards") {
       Defaults[placement.sizePreference] = placement.minimumSize

@@ -17,8 +17,14 @@ nonisolated enum AppLanguage: String, Defaults.Serializable {
     return bundle
   }
 
+  static var current: Self { Defaults[.appLanguage] }
+
+  func localized(_ key: String, table: String? = nil) -> String {
+    bundle.localizedString(forKey: key, value: nil, table: table)
+  }
+
   static func text(_ key: String, table: String? = nil) -> String {
-    Defaults[.appLanguage].bundle.localizedString(forKey: key, value: nil, table: table)
+    current.localized(key, table: table)
   }
 }
 

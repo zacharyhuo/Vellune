@@ -35,13 +35,20 @@ struct PreviewItemView: View {
   let item: HistoryItemDecorator
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      Divider()
-      ViewThatFits(in: .vertical) {
-        metadata.fixedSize(horizontal: false, vertical: true)
-        ScrollView { metadata }
+    GeometryReader { bounds in
+      let compact = bounds.size.height < 180
+      let layout = compact ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+      layout {
+        content
+          .frame(maxWidth: compact ? bounds.size.width / 3 : .infinity,
+                 maxHeight: .infinity, alignment: .topLeading)
+        Divider()
+        ViewThatFits(in: .vertical) {
+          metadata.fixedSize(horizontal: false, vertical: true)
+          ScrollView { metadata }
+        }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
   }
 

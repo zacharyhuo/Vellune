@@ -77,8 +77,9 @@ nonisolated struct PanelPlacement: Equatable, Sendable {
     let below = panel.minY - screen.minY - gap
     let width = min(400, screen.width)
     let height = min(384, screen.height)
-    let minWidth = min(288, width)
-    let minHeight = min(200, height)
+    let minWidth = min(264, width)
+    let verticalSpace = max(above, below)
+    let fitsVertically = verticalSpace >= 128
 
     func bounded(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
       CGRect(x: max(screen.minX, min(x, screen.maxX - width)),
@@ -86,16 +87,19 @@ nonisolated struct PanelPlacement: Equatable, Sendable {
              width: width, height: height)
     }
 
-    // A wide horizontal strip often leaves more room above or below.
-    if max(left, right) < minWidth, layout == .horizontal || max(above, below) >= minHeight {
-      let h = min(height, max(minHeight, above, below))
-      return bounded(x: panel.maxX - width, y: above >= below ? panel.maxY + gap : panel.minY - gap - h,
-                     width: width, height: h)
+    // On a short display the inspector can place the preview beside its metadata.
+    if max(left, right) < minWidth, layout == .horizontal || fitsVertically {
+      let h = min(height, fitsVertically ? verticalSpace : 200)
+      let y = above >= below ? panel.maxY + gap : panel.minY - gap - h
+      return bounded(x: panel.maxX - width, y: y, width: width, height: h)
     }
 
-    let useLeft = max(left, right) < minWidth
-      ? left > right
-      : (layout == .vertical && preferLeft ? left >= minWidth : right < minWidth)
+    let useLeft: Bool
+    if min(left, right) >= minWidth {
+      useLeft = layout == .vertical && preferLeft
+    } else {
+      useLeft = left > right
+    }
     let w = min(width, max(minWidth, useLeft ? left : right))
     return bounded(x: useLeft ? panel.minX - gap - w : panel.maxX + gap, y: panel.midY - height / 2,
                    width: w, height: height)

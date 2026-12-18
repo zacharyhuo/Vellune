@@ -104,7 +104,7 @@ struct HistoryCard: View {
     Button("Paste as plain text") {
       state.history.select(item, flags: HistoryItemAction.pasteWithoutFormatting.modifierFlags)
     }
-    if typingEnabled, item.kind != .image, item.kind != .file {
+    if typingEnabled, item.supportsTyping {
       Button("Type text") { state.typeSelection([item]) }
     }
     if batchEnabled {

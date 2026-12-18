@@ -138,7 +138,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     } catch {
       let alert = NSAlert()
       alert.messageText = AppLanguage.text("Vellune could not open your history.")
-      alert.informativeText = AppLanguage.text("Recording is paused. Check your login Keychain and storage access, then retry.")
+      alert.informativeText = AppLanguage.text(
+        "Recording is paused. Check your login Keychain and storage access, then retry."
+      )
       alert.addButton(withTitle: AppLanguage.text("Retry"))
       alert.addButton(withTitle: AppLanguage.text("Quit"))
       if alert.runModal() == .alertFirstButtonReturn {

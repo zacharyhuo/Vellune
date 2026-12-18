@@ -6,9 +6,9 @@ These screenshots show sample clipboard entries during UI tests on macOS 27. The
 
 ## First launch · 首次设置
 
-Use **Next** and **Back** to review the four steps. Pick a layout before choosing the position. The preview follows both choices. Each layout keeps its draft position when you go back. **Use Defaults** opens the centered horizontal panel.
+Choose a language and record the shortcut on the first page. Clear it to see **Restore default shortcut**. The last page offers optional Accessibility access for direct paste and Type Text. Use **Next** and **Back** to review the four steps. Pick a layout before choosing the position. The preview follows both choices. Each layout keeps its draft position when you go back. **Use Defaults** opens the centered horizontal panel.
 
-用「下一步」和「上一步」查看或修改四步设置。先选布局，再选展示位置。预览会随选择变化。返回切换布局时，向导会分别保留两个位置草稿。「使用默认设置」会打开居中的横向面板。
+在首页选择语言、录制快捷键。清除快捷键后可点「恢复默认快捷键」。最后一步可为直接粘贴和模拟输入授予辅助功能权限。用「下一步」和「上一步」查看或修改四步设置。先选布局，再选展示位置。预览会随选择变化。返回切换布局时，向导会分别保留两个位置草稿。「使用默认设置」会打开居中的横向面板。
 
 | Step | 步骤 |
 | --- | --- |
@@ -75,9 +75,9 @@ In **Panel → Manage tabs → Add tab**, name your group and choose the apps yo
 
 ## Preview and actions · 预览与操作
 
-Use **⌃Space** to view the selected item. Edit an alias without changing what gets copied, or drag pinned cards to reorder them. The number shortcuts follow the filtered results. With the default settings, **⌘1** copies the item marked 1.
+Hover over an item for 0.5 seconds or press **⌃Space**. The details window opens beside the history and moves to another side if space is tight. Set the preferred side for the vertical list in **Appearance**. Move into the window to pin, edit, delete or copy recognized text from an image. Edit an alias without changing what gets copied, or drag pinned cards to reorder them. The number shortcuts follow the filtered results. With the default settings, **⌘1** copies the item marked 1.
 
-按 **⌃空格** 查看选中项。可以编辑别名并保留复制原文，也可以拖动固定卡片来调整顺序。筛选后数字快捷键会重新分配，默认按 **⌘1** 复制标有 1 的项目。
+悬停半秒或按 **⌃空格**，详情会在独立浮窗中打开，空间不足时自动换边。纵向列表可在「外观」中选择浮窗靠左或靠右。移入浮窗后可固定、编辑、删除，或复制图片中的文字。可以编辑别名并保留复制原文，也可以拖动固定卡片来调整顺序。筛选后数字快捷键会重新分配，默认按 **⌘1** 复制标有 1 的项目。
 
 ![Preview beside the history](../Artwork/Panels/preview.png)
 
@@ -85,9 +85,9 @@ Use **⌃Space** to view the selected item. Edit an alias without changing what 
 
 ## Settings · 设置
 
-Click the gear or press **⌘,**. Select a section in the left sidebar with the mouse or arrow keys. The detail pane on the right scrolls independently. Change the global shortcut and panel actions under **Shortcuts**.
+Click the gear or press **⌘,**. Select a section in the left sidebar with the mouse or arrow keys. The detail pane on the right scrolls independently. Change languages under **General**. Pick an accent color under **Appearance**, or click the last swatch to choose your own. Change the global shortcut and panel actions under **Shortcuts**.
 
-点击齿轮或按 **⌘,**。用鼠标或方向键在左侧切换分类，右侧设置内容独立滚动。在「快捷键」中修改全局唤起键和面板内操作。
+点击齿轮或按 **⌘,**。用鼠标或方向键在左侧切换分类，右侧设置内容独立滚动。在「通用」中切换语言，在「外观」中选择预设主题色，或点最后一个色点自定义颜色。在「快捷键」中修改全局唤起键和面板内操作。
 
 ![General settings and sidebar](../Artwork/Panels/settings-general.png)
 

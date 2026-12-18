@@ -8,6 +8,7 @@ struct ShortcutRecorder: View {
   let command: PanelCommand
   @Binding var shortcut: KeyboardShortcuts.Shortcut?
   let identifier: String
+  var language: AppLanguage = .current
   @State private var monitor: Any?
   @State private var previouslyEnabled = true
   @State private var error: String?
@@ -33,7 +34,7 @@ struct ShortcutRecorder: View {
         }
         .contentShape(Capsule())
       }
-      .accessibilityLabel(Text(verbatim: command.title))
+      .accessibilityLabel(Text(LocalizedStringKey(command.titleKey)))
       .accessibilityValue(Text(verbatim: shortcut?.description ?? ""))
       .accessibilityIdentifier(identifier)
 
@@ -79,16 +80,17 @@ struct ShortcutRecorder: View {
         default: break
         }
       }
-      let functionKey = event.specialKey.map { (0xF704...0xF726).contains($0.rawValue) } ?? false
+      let functionKeys = NSEvent.SpecialKey.f1.rawValue...NSEvent.SpecialKey.f35.rawValue
+      let functionKey = event.specialKey.map { functionKeys.contains($0.rawValue) } ?? false
       guard functionKey || !candidate.modifiers.isDisjoint(with: [.command, .control, .option]) else {
         NSSound.beep()
         return nil
       }
       stop()
-      if case .disallow(let reason) = PanelShortcuts.shared.validate(candidate, for: command) {
+      if case .disallow(let reason) = PanelShortcuts.shared.validate(candidate, for: command, language: language) {
         error = reason
       } else if candidate != shortcut, conflicts(candidate, in: NSApp.mainMenu) {
-        error = AppLanguage.text("This shortcut is already used by a menu command.")
+        error = language.localized("This shortcut is already used by a menu command.")
       } else if candidate.isTakenBySystem {
         systemConflict = candidate
       } else {

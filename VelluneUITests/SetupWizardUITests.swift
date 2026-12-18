@@ -1,18 +1,19 @@
 import AppKit
 import XCTest
 
-/// Both flows require a disposable Mac. A local test run must never set up
-/// a developer's account or enable recording on their system pasteboard.
-@MainActor
-final class SetupWizardUITests: XCTestCase {
-  private func disposableDirectory(_ relativePath: String) throws -> URL {
+// Tests involving first launch or system permissions need a fresh account.
+extension XCTestCase {
+  func disposableDirectory(_ relativePath: String) throws -> URL {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let directory = root.appending(path: relativePath)
     let marker = directory.appending(path: ".disposable-runner")
     try XCTSkipUnless(FileManager.default.fileExists(atPath: marker.path), "Requires a disposable CI account")
     return directory
   }
+}
 
+@MainActor
+final class SetupWizardUITests: XCTestCase {
   private func isOn(_ toggle: XCUIElement) -> Bool {
     XCTAssertTrue(toggle.waitForExistence(timeout: 4), toggle.debugDescription)
     let value = toggle.value
@@ -68,7 +69,7 @@ final class SetupWizardUITests: XCTestCase {
     window.setupControl("back").click()
     window.setupControl("defaults").click()
     XCTAssertTrue(window.waitForNonExistence(timeout: 8), app.debugDescription)
-    let panel = app.dialogs.firstMatch
+    let panel = app.historyPanel
     XCTAssertTrue(panel.waitForExistence(timeout: 5))
     XCTAssertEqual(panel.frame.height, 346, accuracy: 2)
     XCTAssertTrue(panel.buttons["card-search-button"].waitForExistence(timeout: 3))
@@ -91,7 +92,7 @@ final class SetupWizardUITests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication(url: url)
     let window = app.windows["vellune-setup"].firstMatch
-    let panel = app.dialogs.firstMatch
+    let panel = app.historyPanel
     let pasteboard = NSPasteboard.general
     let originalAppearance = XCUIDevice.shared.appearance
     pasteboard.clearContents()

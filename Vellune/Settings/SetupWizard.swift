@@ -88,6 +88,15 @@ struct SetupWizard: View {
       .id(step)
       .transition(.opacity)
       .frame(maxHeight: .infinity)
+      .overlay(alignment: .bottom) {
+        if step == .shortcut, choices.shortcut != KeyboardShortcuts.Name.popup.initialShortcut {
+          Button("Restore default shortcut") { choices.shortcut = KeyboardShortcuts.Name.popup.initialShortcut }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            .accessibilityIdentifier("setup-restore")
+            .padding(.bottom, 12)
+        }
+      }
 
       navigation
     }
@@ -99,21 +108,24 @@ struct SetupWizard: View {
     }
     .overlay(alignment: .topTrailing) {
       if step == .shortcut {
-        LanguagePicker(selection: $choices.language)
-          .labelsHidden()
-          .fixedSize()
-          .padding(.top, 14)
-          .padding(.trailing, 16)
-          .accessibilityIdentifier("setup-language")
+        HStack(spacing: 5) {
+          Image(systemName: "globe").foregroundStyle(.secondary).accessibilityHidden(true)
+          LanguagePicker(selection: $choices.language)
+            .labelsHidden()
+            .accessibilityIdentifier("setup-language")
+        }
+        .fixedSize()
+        .padding(.top, 14)
+        .padding(.trailing, 16)
       }
     }
-    .environment(\.locale, choices.language.locale)
     .disabled(saving)
     .alert("Could not set up history.", isPresented: $failed) {
       Button("Close", role: .cancel) {}
     } message: {
       Text("Recording is still off. Check your login Keychain and available disk space, then try again.")
     }
+    .environment(\.locale, choices.language.locale)
   }
 
   @ViewBuilder private var illustration: some View {
@@ -142,19 +154,11 @@ struct SetupWizard: View {
       HStack(spacing: 12) {
         Label("Show or hide Vellune", systemImage: "keyboard")
         Spacer(minLength: 0)
-        ShortcutRecorder(command: .popup, shortcut: $choices.shortcut, identifier: "setup-shortcut")
+        ShortcutRecorder(command: .popup, shortcut: $choices.shortcut,
+                         identifier: "setup-shortcut", language: choices.language)
       }
       .padding(16)
       .background(.regularMaterial, in: .rect(cornerRadius: 18))
-      ZStack {
-        if choices.shortcut != KeyboardShortcuts.Name.popup.initialShortcut {
-          Button("Restore default shortcut") { choices.shortcut = KeyboardShortcuts.Name.popup.initialShortcut }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.capsule)
-            .accessibilityIdentifier("setup-restore")
-        }
-      }
-      .frame(height: 42, alignment: .bottom)
     case .layout:
       PanelLayoutPicker(layout: $choices.layout)
         .labelsHidden()

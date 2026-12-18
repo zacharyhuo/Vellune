@@ -125,12 +125,15 @@ struct CardFooter: View {
           Text(Defaults[.pasteByDefault] ? "↩ Paste    ⌥↩ Copy" : "↩ Copy    ⌥↩ Paste")
         }
         if batchEnabled {
-          iconButton("Select multiple", symbol: "checklist") {
+          iconButton(Text("Select multiple"), symbol: "checklist") {
             state.navigator.isManualMultiSelect = true
           }
         }
         if typingEnabled {
-          iconButton("Type text", symbol: "keyboard") { state.typeSelection(state.navigator.selection) }
+          iconButton(panelCommandHelp("Type text", command: .typeText), symbol: "keyboard") {
+            state.typeSelection(state.navigator.selection)
+          }
+          .disabled(state.navigator.leadHistoryItem?.supportsTyping != true)
         }
       }
     }
@@ -142,13 +145,13 @@ struct CardFooter: View {
     .excludeFromWindowMovableByBackground()
   }
 
-  private func iconButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+  private func iconButton(_ title: Text, symbol: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Image(systemName: symbol).frame(width: 24, height: 23).font(.callout).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(Text(title))
-    .help(Text(title))
+    .accessibilityLabel(title)
+    .help(title)
     .disabled(state.navigator.selection.isEmpty)
   }
 }

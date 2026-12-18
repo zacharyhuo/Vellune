@@ -2,12 +2,17 @@ import AppKit
 import Carbon
 import XCTest
 
+extension XCUIApplication {
+  // The non-key preview can appear first in the accessibility hierarchy.
+  var historyPanel: XCUIElement { dialogs["io.github.zacharyhuo.Vellune"].firstMatch }
+}
+
 @MainActor
 final class CardPanelUITests: XCTestCase {
   private let app = XCUIApplication()
 
   private var cards: XCUIElementQuery { app.descendants(matching: .any).matching(identifier: "history-card") }
-  private var panel: XCUIElement { app.dialogs.firstMatch }
+  private var panel: XCUIElement { app.historyPanel }
 
   private func launch(_ position: String, extra: [String] = []) throws {
     continueAfterFailure = false
@@ -409,10 +414,10 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(close.waitForExistence(timeout: 4), panel.debugDescription)
     let link = cards.matching(NSPredicate(format: "label CONTAINS %@", "Safari")).firstMatch
     XCTAssertTrue(link.waitForExistence(timeout: 3), panel.debugDescription)
-    capture("preview")
     XCTAssertGreaterThanOrEqual(link.frame.minX, panel.frame.minX)
     let inspector = app.descendants(matching: .any)["vellune-preview"].firstMatch
     XCTAssertTrue(inspector.waitForExistence(timeout: 3))
+    capture("preview", element: inspector)
     XCTAssertFalse(inspector.frame.intersects(panel.frame), app.debugDescription)
     XCTAssertLessThanOrEqual(link.frame.maxX, panel.frame.maxX)
     XCTAssertTrue(link.isSelected, panel.debugDescription)
@@ -434,6 +439,21 @@ final class CardPanelUITests: XCTestCase {
     close.click()
     XCTAssertTrue(close.waitForNonExistence(timeout: 3))
     XCTAssertTrue(first.isSelected, panel.debugDescription)
+  }
+
+  func testPinAndDeleteFromPreviewAffectOnlyTheHoveredItem() throws {
+    try launch("center", extra: ["vertical-cards", "-AppleLanguages", "(en)"])
+    let item = cards.matching(NSPredicate(format: "label CONTAINS %@", "#248B81")).firstMatch
+    let first = cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
+    item.hover()
+    let pin = app.buttons["preview-pin"].firstMatch
+    XCTAssertTrue(pin.waitForExistence(timeout: 3))
+    pin.click()
+    XCTAssertTrue(item.label.contains("Pinned"), item.debugDescription)
+    app.buttons["preview-delete"].firstMatch.click()
+    XCTAssertTrue(item.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(first.exists)
+    XCTAssertFalse(pin.exists)
   }
 
   func testEditingAnImageChangesItsTitleAndKeepsTheBitmap() throws {
@@ -603,6 +623,29 @@ final class CardPanelUITests: XCTestCase {
     all.click()
     XCTAssertTrue(cards.matching(NSPredicate(format: "label CONTAINS %@", "tripod")).firstMatch
       .waitForExistence(timeout: 3))
+  }
+
+  func testTypingAndDirectPasteWithoutAccessibility() throws {
+    _ = try disposableDirectory(".build-products")
+    try launch("center", extra: ["typing-cards", "-AppleLanguages", "(en)"])
+    let pasteboard = NSPasteboard.general
+    let before = pasteboard.changeCount
+    let open = app.buttons["Open Settings…"].firstMatch
+    let cancel = app.buttons["Cancel"].firstMatch
+
+    app.typeKey(.return, modifierFlags: .control)
+    XCTAssertTrue(open.waitForExistence(timeout: 4), app.debugDescription)
+    cancel.click()
+    XCTAssertTrue(open.waitForNonExistence(timeout: 3))
+    XCTAssertEqual(pasteboard.changeCount, before)
+
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 4))
+    app.typeKey(.return, modifierFlags: .option)
+    XCTAssertTrue(open.waitForExistence(timeout: 4), app.debugDescription)
+    cancel.click()
+    XCTAssertTrue(open.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(try XCTUnwrap(pasteboard.string(forType: .string)).contains("tripod"))
   }
 
   func testCustomShortcutsOpenSearchPauseAndConfirmClear() throws {
@@ -840,6 +883,10 @@ final class CardPanelUITests: XCTestCase {
     app.typeKey("w", modifierFlags: .command)
     app.typeKey("c", modifierFlags: [.command, .shift])
     XCTAssertTrue(panel.descendants(matching: .any)["图片"].firstMatch.waitForExistence(timeout: 3))
+    panel.buttons["card-settings"].click()
+    selectPane("general")
+    quit.click()
+    XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
   }
 
   func testAppearanceAndRecordingControls() throws {

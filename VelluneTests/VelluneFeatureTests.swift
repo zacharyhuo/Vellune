@@ -1,6 +1,8 @@
 import AppKit
+import Carbon.HIToolbox
 import Defaults
 import SwiftData
+import SwiftUI
 import Testing
 @testable import Vellune
 
@@ -57,10 +59,30 @@ extension SharedStateTests {
       #expect(!Storage.shared.isProtected)
     }
 
+    @Test func customAccentSurvivesSwitchingToAPreset() throws {
+      let original = Defaults[.accent]
+      let color = Defaults[.customAccent]
+      defer {
+        Defaults[.accent] = original
+        Defaults[.customAccent] = color
+      }
+      Defaults[.customAccent] = Color(.sRGB, red: 0.2, green: 0.4, blue: 0.6)
+      Defaults[.accent] = .blue
+      #expect(Defaults[.accent].preset?.color == Color.blue)
+      Defaults[.accent] = .custom
+      let restored = try #require(NSColor(Defaults[.customAccent]).usingColorSpace(.sRGB))
+      #expect(abs(restored.redComponent - 0.2) < 0.001)
+      #expect(abs(restored.greenComponent - 0.4) < 0.001)
+      #expect(abs(restored.blueComponent - 0.6) < 0.001)
+    }
+
     @Test func layoutDraftRetainsPositionsWithoutChangingPreferences() {
       defer { cleanUp() }
       let original = PanelPlacement.current
+      let language = Defaults[.appLanguage]
       var choices = SetupChoices()
+      choices.language = .simplifiedChinese
+      #expect(Defaults[.appLanguage] == language)
       #expect(choices.layout == .horizontal)
       #expect(choices.position == .center)
       choices.position = .bottom
@@ -219,6 +241,8 @@ extension SharedStateTests {
       let search = try #require(shortcuts.bindings[.search])
       #expect(shortcuts.validate(search, for: .search) == .allow)
       #expect(shortcuts.validate(search, for: .clearHistory) != .allow)
+      #expect(shortcuts.validate(.init(.one, modifiers: [.command]), for: .popup, language: .simplifiedChinese)
+              == .disallow(reason: "此快捷键已用于选择带编号的记录。"))
       #expect(shortcuts.validate(.init(.one, modifiers: [.command]), for: .pauseRecording) != .allow)
       #expect(shortcuts.validate(.init(.nine, modifiers: [.option]), for: .settings) != .allow)
       #expect(shortcuts.validate(.init(.escape), for: .clearHistoryAll) != .allow)
@@ -307,6 +331,24 @@ extension SharedStateTests {
       #expect(history.items.contains(pin))
       #expect(history.items.contains(fresh))
       #expect(try Storage.shared.context.fetchCount(FetchDescriptor<HistoryItem>()) == 2)
+    }
+
+    @Test func returnShortcutsKeepPasteAndTypingSeparate() throws {
+      func keyDown(_ modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers,
+                                      timestamp: 0, windowNumber: 0, context: nil,
+                                      characters: "\r", charactersIgnoringModifiers: "\r",
+                                      isARepeat: false, keyCode: UInt16(kVK_Return)))
+      }
+
+      let shortcuts = PanelShortcuts()
+      let paste = try keyDown(.option)
+      let type = try keyDown(.control)
+      #expect(shortcuts.command(for: paste) == nil)
+      #expect(KeyChord(paste) == .selectCurrentItem)
+      #expect(HistoryItemAction.resolve(paste.modifierFlags)?.paste == true)
+      #expect(shortcuts.command(for: type) == .typeText)
+      #expect(HistoryItemAction.resolve(type.modifierFlags)?.paste == nil)
     }
 
     @Test func pasteWaitsForInvocationKeysAndCancelsOnFocusChange() {

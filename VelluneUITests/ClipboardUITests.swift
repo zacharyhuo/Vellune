@@ -189,15 +189,13 @@ final class ClipboardUITests: XCTestCase {
     assertExists(imageItem)
     hover(imageItem)
 
-    app.typeKey(.space, modifierFlags: .control)
     let copyTextButton = app.buttons["copy-extracted-text"].firstMatch
     XCTAssertTrue(copyTextButton.waitForExistence(timeout: 3), "Side panel has no copy extracted text button")
-    expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: copyTextButton)
-    waitForExpectations(timeout: 15)
+    XCTAssertTrue(copyTextButton.isEnabled)
     let before = pasteboard.changeCount
     copyTextButton.click()
+    assertPasteboardStringEquals("Lighthouse", timeout: 15)
     XCTAssertNotEqual(pasteboard.changeCount, before, app.debugDescription)
-    XCTAssertEqual(pasteboard.string(forType: .string), "Lighthouse", app.debugDescription)
     // A lazy strip can preserve the current image's position when OCR inserts a card to its left.
     app.typeKey(.leftArrow, modifierFlags: .command)
     XCTAssertTrue(items["Lighthouse"].waitForExistence(timeout: 4), app.debugDescription)
@@ -382,11 +380,11 @@ final class ClipboardUITests: XCTestCase {
     popUpWithMouse()
     pin(copy1)
     pin(copy2)
-    app.dialogs.firstMatch.descendants(matching: .any)["Pinned"].firstMatch.click()
+    app.historyPanel.descendants(matching: .any)["Pinned"].firstMatch.click()
     assertExists(items[copy2])
     drag(items[copy2], before: items[copy1])
     XCTAssertEqual(itemTitles, [copy2, copy1])
-    app.dialogs.firstMatch.descendants(matching: .any)["All"].firstMatch.click()
+    app.historyPanel.descendants(matching: .any)["All"].firstMatch.click()
     XCTAssertEqual(itemTitles, [copy2, copy1])
   }
 
@@ -548,7 +546,7 @@ final class ClipboardUITests: XCTestCase {
 
   // The live suite opens a centered panel with room above it.
   private func closePopupByClickingOutside() {
-    let popup = app.dialogs.firstMatch
+    let popup = app.historyPanel
     XCTAssertTrue(popup.exists)
     popup.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
       .withOffset(CGVector(dx: 0, dy: -40))
@@ -583,13 +581,13 @@ final class ClipboardUITests: XCTestCase {
   }
 
   private func waitUntilPoppedUp() {
-    if !app.dialogs.firstMatch.waitForExistence(timeout: 3) {
+    if !app.historyPanel.waitForExistence(timeout: 3) {
       XCTFail("Vellune did not pop up. \(app.debugDescription)")
     }
   }
 
   private func assertPopupDismissed() {
-    if !app.dialogs.firstMatch.waitForNonExistence(timeout: 3) {
+    if !app.historyPanel.waitForNonExistence(timeout: 3) {
       XCTFail("Vellune did not dismiss. \(app.debugDescription)")
     }
   }
@@ -754,16 +752,14 @@ final class ClipboardUITests: XCTestCase {
     waitForExpectations(timeout: 3)
   }
 
-  private func assertPasteboardStringEquals(_ expected: String?, forType: NSPasteboard.PasteboardType = .string) {
-      let predicate = NSPredicate { (object, _) -> Bool in
-        guard let copy = object as? String else {
-          return false
-        }
-        return self.pasteboard.string(forType: forType) == copy
-      }
-      expectation(for: predicate, evaluatedWith: expected)
-      waitForExpectations(timeout: 3)
+  private func assertPasteboardStringEquals(_ expected: String, forType: NSPasteboard.PasteboardType = .string,
+                                            timeout: TimeInterval = 3) {
+    let predicate = NSPredicate { _, _ in
+      self.pasteboard.string(forType: forType) == expected
     }
+    expectation(for: predicate, evaluatedWith: pasteboard)
+    waitForExpectations(timeout: timeout)
+  }
 
   private func assertSearchFieldValue(_ string: String) {
     XCTAssertEqual(app.textFields["card-search-field"].firstMatch.value as? String, string)

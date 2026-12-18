@@ -239,7 +239,7 @@
 "Graphite" = "Graphite";
 "Vertical preview side" = "Vertical preview side";
 "Show details on hover" = "Show details on hover";
-"Hover over a card for half a second to see details. If space is limited, the preview moves to a side that fits." = "Hover over a card for half a second to see details. If space is limited, the preview moves to a side that fits.";
+"Hover preview help" = "Hover over a card for half a second to see details. If space is limited, the preview moves to a side that fits.";
 "Record shortcut" = "Record shortcut";
 "Clear shortcut" = "Clear shortcut";
 "Press shortcut" = "Press shortcut";
@@ -251,7 +251,7 @@
 "Open Settings…" = "Open Settings…";
 "Allowed" = "Allowed";
 "Needed for direct paste and Type Text." = "Needed for direct paste and Type Text.";
-"Type Text help" = "Types the selected text into the app you were using. Press ⌘V afterward to paste what you copied earlier. Switching apps or pressing a modifier key stops typing.";
+"Type Text help" = "Right-click a text item and choose Type Text to type it into the app you were using. Press ⌘V afterward to paste what you copied earlier. Switch apps or press a modifier key to stop typing.";
 "Allow Vellune to send keystrokes" = "Allow Vellune to send keystrokes";
 "Accessibility instructions" = "In System Settings, go to Privacy & Security → Accessibility and turn on Vellune. Then return to the destination app and try again.";
 "Text copied" = "Text copied";

@@ -47,7 +47,7 @@ struct ShortcutSettingsPane: View {
         }
       ), identifier: "shortcut-" + command.id)
     } label: {
-      Text(verbatim: command.title)
+      Text(LocalizedStringKey(command.titleKey))
     }
   }
 }

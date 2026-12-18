@@ -1,11 +1,24 @@
 import AppKit
-import SwiftUI
 import Defaults
+import SwiftUI
 
 nonisolated enum RecordingMode: String, Defaults.Serializable {
   case active, paused, skipNext
 
   var isPaused: Bool { self != .active }
+
+  // Migrate only saved preferences. An old one-copy skip also set the pause flag.
+  static func migrate(in defaults: UserDefaults, domain: String) {
+    guard defaults.object(forKey: "recordingMode") == nil else { return }
+    let saved = defaults.persistentDomain(forName: domain)
+    let mode: Self
+    if saved?["ignoreOnlyNextEvent"] as? Bool == true {
+      mode = .skipNext
+    } else {
+      mode = saved?["ignoreEvents"] as? Bool == true ? .paused : .active
+    }
+    defaults.set(mode.rawValue, forKey: "recordingMode")
+  }
 }
 
 nonisolated struct StorageType: Sendable {
@@ -31,12 +44,7 @@ nonisolated extension Defaults.Keys {
     #endif
     let defaults = UserDefaults.standard
     LaunchPreferences.protect(defaults)
-    // Preserve an existing pause once, without accepting the old scripting switches.
-    if defaults.object(forKey: "recordingMode") == nil {
-      let saved = Bundle.main.bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) }
-      let mode: RecordingMode = saved?["ignoreEvents"] as? Bool == true ? .paused : .active
-      defaults.set(mode.rawValue, forKey: "recordingMode")
-    }
+    if let domain = Bundle.main.bundleIdentifier { RecordingMode.migrate(in: defaults, domain: domain) }
     return defaults
   }()
 

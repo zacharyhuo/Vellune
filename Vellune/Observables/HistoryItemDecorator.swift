@@ -39,6 +39,13 @@ final class HistoryItemDecorator: Identifiable, Hashable {
     return ClipKind.classify(hasFiles: file, hasImage: image, text: title)
   }
 
+  var supportsTyping: Bool {
+    switch kind {
+    case .file, .image: false
+    case .text, .link, .color: true
+    }
+  }
+
   var hasImage: Bool { kind == .image }
   var hasFileURLs: Bool { !item.fileURLs.isEmpty }
   var hasPlainText: Bool { item.text != nil }

@@ -109,13 +109,10 @@ struct PanelSettingsPane: View {
       }
 
       Section {
-        Toggle("Enable Type Text", isOn: Binding(
-          get: { typingEnabled },
-          set: { enabled in
-            typingEnabled = enabled
-            if enabled { Accessibility.request() }
-          }
-        ))
+        Toggle(isOn: $typingEnabled) {
+          panelCommandHelp("Enable Type Text", command: .typeText)
+        }
+        .onChange(of: typingEnabled) { if typingEnabled { Accessibility.request() } }
         .accessibilityIdentifier("enable-type-text")
         AccessibilityRow()
           .accessibilityIdentifier("typing-accessibility")

@@ -4,15 +4,15 @@
 
 Vellune runs in the macOS App Sandbox. It starts with a local SwiftData history, a limit of 200 unpinned items and both expiration timers off. It uses its own bundle identifier, `io.github.zacharyhuo.Vellune`. It does not import another clipboard manager’s preferences or history.
 
-On a new installation Vellune waits for **Finish** or **Use Defaults** before it starts recording. Anything on the clipboard at that point stays out of history. If you select encryption, Vellune creates and verifies an empty Keychain store before accepting the first copy. A setup error leaves recording off. Closing setup discards the draft.
+On a new installation Vellune waits for **Finish** or **Use Defaults** before it starts recording. Anything on the clipboard at that point stays out of history. If you select encryption, Vellune creates and verifies an empty Keychain store before accepting the first copy. A setup error leaves recording off. Closing setup discards the draft. macOS retains permissions granted in System Settings.
 
 ## Capture
 
 The app watches the change counter of the general pasteboard. It checks the frontmost app, plus any app identifiers declared on the pasteboard. In **Settings → Ignore → Applications**, an excluded source takes precedence. In allowlist mode, the foreground source must be known and every supplied identifier must be on the list.
 
-Vellune discards pending changes when an excluded application loses focus. An ignored type or a match against an item's plain text excludes the whole copy, including any alternate representations in other items. Vellune checks for another pasteboard write before accepting the copy. Markers for concealed, transient and automatically generated content are always ignored.
+Vellune discards pending changes when an excluded application loses focus. A built-in exclusion marker or a match against an item's plain text excludes the whole copy, including any alternate representations in other items. Vellune checks for another pasteboard write before accepting the copy. Markers for concealed, transient and automatically generated content are always ignored.
 
-macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Check the app shown on a card before using **Ignore copies from this app**. The action adds a normal exclusion, or removes that app from an enabled allowlist. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Use the ignore-type controls when a producer supplies a dedicated type. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
+macOS does not provide clipboard managers with a trusted, complete identity for the writer of every item. An app may write in the background, publish later or omit the source. Check the app shown on a card before using **Ignore copies from this app**. The action adds a normal exclusion, or removes that app from an enabled allowlist. Exclusions reduce exposure. They cannot guarantee that a secret will never be captured. Pause recording before handling sensitive data, or use the menu bar’s one-copy skip. Adding an exclusion does not delete existing history.
 
 Release builds ignore temporary launch argument overrides for privacy, source filtering and clearing. They respect saved preferences and the system locale. This precaution cannot protect against software able to modify the account’s stored preferences or control the operating system.
 
@@ -49,7 +49,7 @@ History expiration uses each item's last copy time and skips pins. It also appli
 
 ## Permissions and networking
 
-- Ordinary search and copy work without Accessibility. Pasting a shortcut into another app and **Type Text** require permission to post events. Vellune does not install a global keystroke recorder. Type Text targets the previous app and stops on an app switch, modifier press or Secure Input. It checks the app identity, not the current text field. Verify the receiving window before using it. It handles up to 4,096 grapheme clusters and rejects unsupported control characters or oversized clusters.
+- Ordinary search and copy work without Accessibility. Direct paste and **Type Text** require permission to post keyboard events. You can grant it during setup or in **Settings → Panel**. After granting access, select the destination again and repeat the action. Vellune does not install a global keystroke recorder. Type Text targets the previous app and stops on an app switch, modifier press or Secure Input. It checks the app identity. Focus can still move between fields inside the same app. Verify the receiving window before using it. It handles up to 4,096 grapheme clusters and rejects unsupported control characters or oversized clusters.
 - A batch writes one pasteboard change. A receiving app may read only the first item of a mixed selection. Typing and pasting are explicit exports. The receiving application controls how the content is handled.
 - A Shortcuts request to get an item hands data to that shortcut. Exported files and values may survive beyond the original entry. Review the actions in a shortcut before running it.
 - Link previews use the URL text. HTML preview extracts text locally without loading a web page. Vision performs image recognition locally. No accounts, analytics SDKs or tracking pixels are used.

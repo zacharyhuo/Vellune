@@ -46,22 +46,22 @@ enum PanelCommand: CaseIterable, Identifiable {
     }
   }
 
-  var title: String {
+  var titleKey: String {
     switch self {
-    case .popup: AppLanguage.text("Show or hide Vellune")
-    case .search: AppLanguage.text("Search history")
-    case .clearSearch: AppLanguage.text("search_clear_accessibility_label")
-    case .previousTab: AppLanguage.text("Previous tab")
-    case .nextTab: AppLanguage.text("Next tab")
-    case .pin: AppLanguage.text("Pin or unpin")
-    case .delete: AppLanguage.text("Delete selection")
-    case .togglePreview: AppLanguage.text("Toggle preview")
-    case .typeText: AppLanguage.text("Type text")
-    case .pauseRecording: AppLanguage.text("Pause or resume recording")
-    case .clearHistory: AppLanguage.text("Clear unpinned history")
-    case .clearHistoryAll: AppLanguage.text("Clear history including pins")
-    case .settings: AppLanguage.text("preferences")
-    case .quit: AppLanguage.text("quit")
+    case .popup: "Show or hide Vellune"
+    case .search: "Search history"
+    case .clearSearch: "search_clear_accessibility_label"
+    case .previousTab: "Previous tab"
+    case .nextTab: "Next tab"
+    case .pin: "Pin or unpin"
+    case .delete: "Delete selection"
+    case .togglePreview: "Toggle preview"
+    case .typeText: "Type text"
+    case .pauseRecording: "Pause or resume recording"
+    case .clearHistory: "Clear unpinned history"
+    case .clearHistoryAll: "Clear history including pins"
+    case .settings: "preferences"
+    case .quit: "quit"
     }
   }
 }
@@ -95,22 +95,24 @@ final class PanelShortcuts {
     return commands[shortcut]
   }
 
-  func validate(_ shortcut: KeyboardShortcuts.Shortcut, for command: PanelCommand) -> KeyboardShortcuts.ValidationResult {
+  func validate(_ shortcut: KeyboardShortcuts.Shortcut, for command: PanelCommand,
+                language: AppLanguage = .current) -> KeyboardShortcuts.ValidationResult {
     if let other = commands[shortcut], other != command {
-      return .disallow(reason: String(format: AppLanguage.text("Already assigned to %@."), other.title))
+      let format = language.localized("Already assigned to %@.")
+      return .disallow(reason: String(format: format, language.localized(other.titleKey)))
     }
 
     if HistoryItemAction.shortcut(for: shortcut.modifiers) != nil {
       let numbered: Set<KeyboardShortcuts.Key> = [.one, .two, .three, .four, .five, .six, .seven, .eight, .nine]
       if let key = shortcut.key, numbered.contains(key) {
-        return .disallow(reason: AppLanguage.text("This shortcut selects a numbered item."))
+        return .disallow(reason: language.localized("This shortcut selects a numbered item."))
       }
       if let key = Sauce.shared.key(for: shortcut.carbonKeyCode), History.shared.usesPin(key) {
-        return .disallow(reason: AppLanguage.text("This shortcut selects a pinned item."))
+        return .disallow(reason: language.localized("This shortcut selects a pinned item."))
       }
     }
     if shortcut.key == .escape || (shortcut.key == .return && !shortcut.modifiers.contains(.control)) {
-      return .disallow(reason: AppLanguage.text("This key is reserved for selection or dismissal."))
+      return .disallow(reason: language.localized("This key is reserved for selection or dismissal."))
     }
     return .allow
   }
