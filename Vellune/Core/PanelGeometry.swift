@@ -71,13 +71,14 @@ nonisolated struct PanelPlacement: Equatable, Sendable {
   /// are physical sides in AppKit coordinates, independent of reading direction.
   func previewFrame(beside panel: CGRect, in screen: CGRect, preferLeft: Bool) -> CGRect {
     let gap: CGFloat = 8
-    let left = panel.minX - screen.minX - gap
-    let right = screen.maxX - panel.maxX - gap
+    // A narrow margin can use part of the gap before the window changes sides.
+    let left = panel.minX - screen.minX
+    let right = screen.maxX - panel.maxX
     let above = screen.maxY - panel.maxY - gap
     let below = panel.minY - screen.minY - gap
     let width = min(400, screen.width)
     let height = min(384, screen.height)
-    let minWidth = min(264, width)
+    let minWidth = min(280, width)
     let verticalSpace = max(above, below)
     let fitsVertically = verticalSpace >= 128
 
@@ -100,7 +101,7 @@ nonisolated struct PanelPlacement: Equatable, Sendable {
     } else {
       useLeft = left > right
     }
-    let w = min(width, max(minWidth, useLeft ? left : right))
+    let w = min(width, max(minWidth, (useLeft ? left : right) - gap))
     return bounded(x: useLeft ? panel.minX - gap - w : panel.maxX + gap, y: panel.midY - height / 2,
                    width: w, height: height)
   }

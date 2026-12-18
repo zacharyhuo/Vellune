@@ -22,6 +22,7 @@ struct AppearanceSettingsPane: View {
         Defaults.Toggle(key: .showRecentCopyInMenuBar) {
           Text("ShowRecentCopyInMenuBar", tableName: "AppearanceSettings")
         }
+        .accessibilityIdentifier("show-recent-copy")
         .disabled(!showInStatusBar || requireUnlock || hideFromCapture || Storage.shared.isProtected)
       }
 

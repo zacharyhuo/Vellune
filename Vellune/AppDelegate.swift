@@ -23,6 +23,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     statusItem.button?.imagePosition = .imageOnly
     statusItem.button?.target = self
     statusItem.button?.setAccessibilityIdentifier("vellune-status")
+    // Menu bar managers use AXTitle as an identity. Never put live copy text in that key.
+    statusItem.button?.setAccessibilityTitle("Vellune")
     return statusItem
   }()
 

@@ -940,6 +940,11 @@ final class CardPanelUITests: XCTestCase {
     let toggle = window.descendants(matching: .any)["show-menu-icon"].firstMatch
     XCTAssertTrue(toggle.waitForExistence(timeout: 4), window.debugDescription)
     capture("settings-appearance", element: window)
+    let originalWidth = status.frame.width
+    XCTAssertEqual(status.title, "Vellune")
+    window.descendants(matching: .any)["show-recent-copy"].firstMatch.click()
+    XCTAssertGreaterThan(status.frame.width, originalWidth)
+    XCTAssertEqual(status.title, "Vellune")
     toggle.click()
     XCTAssertTrue(status.waitForNonExistence(timeout: 4), app.debugDescription)
     app.typeKey("w", modifierFlags: .command)
