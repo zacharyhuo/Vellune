@@ -4,12 +4,12 @@ import SwiftUI
 extension ClipCategory {
   var title: String {
     switch self {
-    case .all: String(localized: "All")
-    case .text: String(localized: "Text")
-    case .links: String(localized: "Links")
-    case .images: String(localized: "Images")
-    case .files: String(localized: "Files")
-    case .pinned: String(localized: "Pinned")
+    case .all: AppLanguage.text("All")
+    case .text: AppLanguage.text("Text")
+    case .links: AppLanguage.text("Links")
+    case .images: AppLanguage.text("Images")
+    case .files: AppLanguage.text("Files")
+    case .pinned: AppLanguage.text("Pinned")
     case .applications(let tab): tab.name
     }
   }

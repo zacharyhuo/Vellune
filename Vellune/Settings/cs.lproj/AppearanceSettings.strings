@@ -2,9 +2,6 @@
 "PinTo" = "Připnout:";
 "PinToTop" = "Nahoru";
 "PinToBottom" = "Dolů";
-"OpenPreviewAutomatically" = "Automaticky otevřít náhled";
-"PreviewDelay" = "Zpoždení náhledu:";
-"PreviewDelayTooltip" = "Zpoždění v milisekundách před zobrazením popup okna.\nVýchozí: 1500.";
 "HighlightMatches" = "Zvýraznit shody:";
 "HighlightMatchColor" = "Barva";
 "HighlightMatchBold" = "Tučně";

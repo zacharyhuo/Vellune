@@ -1,5 +1,3 @@
-"TurnOffDescription" = "Īslaicīgi ignorēt visas jaunās kopijas.\nIespējams, ka to izmantosiet programmatiski un atspējosiet lietojumprogrammu, kopējot sensitīvus datus.";
-"CopyDataComment" = "tad kopēt datus";
 "TurnOffViaMenuIconDescription" = "Varat arī noklikšķināt uz izvēlnes ikonas, nospiežot ⌥.\nLai ignorētu tikai nākamo kopiju, noklikšķiniet ar ⌥ ⇧.";
 "ClearHistoryOnQuit" = "Notīrīt vēsturi, izejot no programmas";
 "Title" = "Papildu";

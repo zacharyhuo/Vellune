@@ -2,9 +2,6 @@
 "PinTo" = "Zakači na:";
 "PinToTop" = "Vrh";
 "PinToBottom" = "Dno";
-"OpenPreviewAutomatically" = "Automatski otvori pregled";
-"PreviewDelay" = "Kašnjenje pregleda:";
-"PreviewDelayTooltip" = "Kašnjenje u milisekundama dok se ne prikaže skočni prozor za pregled.\nZadano: 1500.";
 "HighlightMatches" = "Istaknite utakmice:";
 "HighlightMatchColor" = "Boja";
 "HighlightMatchBold" = "Podebljano";

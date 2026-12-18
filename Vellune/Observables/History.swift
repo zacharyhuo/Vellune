@@ -344,7 +344,7 @@ final class History { // swiftlint:disable:this type_body_length
     guard let item, let action = HistoryItemAction.resolve(modifierFlags) else { return }
     AppState.shared.popup.close(immediate: true)
     Clipboard.shared.copy(item.item, removeFormatting: action.plain)
-    if action.paste { Clipboard.shared.paste() }
+    if action.paste { UserTyping.shared.paste() }
 
     Task {
       searchQuery = ""

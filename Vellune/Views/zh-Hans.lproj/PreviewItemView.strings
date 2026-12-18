@@ -2,9 +2,6 @@
 "FirstCopyTime" = "首次复制时间：";
 "LastCopyTime" = "上次复制时间：";
 "NumberOfCopies" = "复制次数：";
-"PinKey" = "按 {pinKey} 固定。";
-"UnpinKey" = "按 {pinKey} 取消固定。";
-"DeleteKey" = "按 {deleteKey} 删除。";
 "Dimensions" = "尺寸：";
 "Size" = "文件大小：";
 "CopyExtractedText" = "复制提取的文本。";

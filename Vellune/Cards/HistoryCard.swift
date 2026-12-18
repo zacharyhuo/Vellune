@@ -31,7 +31,6 @@ struct HistoryCard: View {
   @State private var confirmingIgnore = false
   let item: HistoryItemDecorator
   let layout: PanelLayout
-  let edit: () -> Void
 
   private var ignorableSource: String? {
     guard let source = item.item.application, !source.isEmpty, source != Bundle.main.bundleIdentifier,
@@ -116,11 +115,7 @@ struct HistoryCard: View {
     }
     Divider()
     Button(item.isPinned ? "history_item_unpin_action" : "history_item_pin_action") { state.history.togglePin(item) }
-    Button("Show preview") {
-      state.navigator.select(item: item)
-      if !state.preview.isOpen { state.preview.togglePreview() }
-    }
-    Button("Edit…", action: edit)
+    Button("Edit…") { state.edit(item) }
     if item.isPinned && state.history.canReorderPins,
        let index = state.history.pinnedItems.firstIndex(of: item) {
       Button("Move pin earlier") { state.history.movePin(from: IndexSet(integer: index), to: index - 1) }

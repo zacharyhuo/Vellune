@@ -10,7 +10,7 @@ struct PanelActions: View {
   @Environment(AppState.self) private var state
   @Environment(ModifierFlags.self) private var modifiers
   @Default(.suppressClearAlert) private var suppressClearAlert
-  @Default(.ignoreEvents) private var paused
+  @Default(.recordingMode) private var recordingMode
 
   var body: some View {
     let all = modifiers.flags.contains(.shift)
@@ -45,11 +45,11 @@ struct PanelActions: View {
         state.openPreferences()
       }
       .contextMenu { Button("about") { state.openAbout() } }
-      action(paused ? "Resume recording" : "Pause recording",
-             symbol: paused ? "play.fill" : "pause.fill", command: .pauseRecording) {
-        Clipboard.shared.setPaused(!paused)
+      action(recordingMode.isPaused ? "Resume recording" : "Pause recording",
+             symbol: recordingMode.isPaused ? "play.fill" : "pause.fill", command: .pauseRecording) {
+        Clipboard.shared.setPaused(!recordingMode.isPaused)
       }
-      .foregroundStyle(paused ? Color.orange : Color.primary)
+      .foregroundStyle(recordingMode.isPaused ? Color.orange : Color.primary)
       action("quit", symbol: "power", command: .quit) { state.quit() }
     }
     .font(.system(size: 14, weight: .medium))

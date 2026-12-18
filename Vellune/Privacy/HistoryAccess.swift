@@ -36,7 +36,7 @@ final class HistoryAccess {
       request.invalidate()
       if context === request { context = nil }
     }
-    let reason = String(localized: "Unlock your Vellune history")
+    let reason = AppLanguage.text("Unlock your Vellune history")
     do {
       let allowed = try await evaluate(request, reason)
       return context === request && allowed

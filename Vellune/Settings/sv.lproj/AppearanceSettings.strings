@@ -2,9 +2,6 @@
 "PinTo" = "";
 "PinToTop" = "";
 "PinToBottom" = "";
-"OpenPreviewAutomatically" = "Öppna förhandsvisning automatiskt";
-"PreviewDelay" = "";
-"PreviewDelayTooltip" = "";
 "HighlightMatches" = "";
 "HighlightMatchColor" = "";
 "HighlightMatchBold" = "";

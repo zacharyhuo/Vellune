@@ -27,7 +27,7 @@ enum Notifier {
       let showText = Defaults[.notificationPreviews] && HistoryAccess.permitsExternalPreview
       if settings.alertSetting == .enabled {
         let content = UNMutableNotificationContent()
-        content.body = showText ? body : String(localized: "Clipboard updated")
+        content.body = showText ? body : AppLanguage.text("Clipboard updated")
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         try? await center.add(request)
       }

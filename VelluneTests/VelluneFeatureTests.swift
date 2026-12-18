@@ -37,7 +37,10 @@ extension SharedStateTests {
     @Test func defaultsAreLocalAndOptional() {
       defer { cleanUp() }
       #expect(Defaults[.showApplicationIcons])
-      #expect(!Defaults[.previewCards])
+      #expect(Defaults[.previewCards])
+      #expect(!Defaults[.previewOnLeft])
+      #expect(Defaults[.appLanguage] == .system)
+      #expect(Defaults[.accent] == .vellune)
       #expect(Defaults[.panelLayout] == .horizontal)
       #expect(Defaults[.placement] == .center)
       #expect(Defaults[.verticalPlacement] == .center)
@@ -304,6 +307,25 @@ extension SharedStateTests {
       #expect(history.items.contains(pin))
       #expect(history.items.contains(fresh))
       #expect(try Storage.shared.context.fetchCount(FetchDescriptor<HistoryItem>()) == 2)
+    }
+
+    @Test func pasteWaitsForInvocationKeysAndCancelsOnFocusChange() {
+      #expect(UserTyping.readiness(target: 42, frontmost: 42, flags: .option) == .wait)
+      #expect(UserTyping.readiness(target: 42, frontmost: 42, flags: [.command, .shift]) == .wait)
+      #expect(UserTyping.readiness(target: 42, frontmost: 42, flags: .capsLock) == .ready)
+      #expect(UserTyping.readiness(target: 42, frontmost: 7, flags: .option) == .cancel)
+      #expect(UserTyping.readiness(target: 42, frontmost: nil, flags: []) == .cancel)
+    }
+
+    @Test func pasteKeyPairDoesNotCarryOptionOrTouchTheClipboard() throws {
+      let original = NSPasteboard.general.changeCount
+      let events = try #require(UserTyping.pasteEvents())
+      #expect(events.map(\.type) == [.keyDown, .keyUp])
+      for event in events {
+        #expect(event.flags.contains(.maskCommand))
+        #expect(!event.flags.contains(.maskAlternate))
+      }
+      #expect(NSPasteboard.general.changeCount == original)
     }
 
     @Test func unicodeKeyEventsRoundTripWithoutPostingOrUsingThePasteboard() throws {

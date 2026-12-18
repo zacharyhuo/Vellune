@@ -1,19 +1,10 @@
 import Defaults
 import SwiftUI
 
-struct IgnoreRegexpsSettingsView: View {
-  @Default(.ignoreRegexp) private var expressions
-
-  var body: some View {
-    IgnoreRuleList(rules: $expressions, regularExpressions: true)
-  }
-}
-
 /// Keep the last saved exclusion active while editing. Invalid or duplicate
 /// expressions cannot silently replace a working privacy rule.
-struct IgnoreRuleList: View {
-  @Binding var rules: [String]
-  let regularExpressions: Bool
+struct IgnoreRegexpsSettingsView: View {
+  @Default(.ignoreRegexp) private var rules
   @State private var selection: String?
   @State private var editing = false
   @State private var original: String?
@@ -21,7 +12,7 @@ struct IgnoreRuleList: View {
   @FocusState private var focused: Bool
 
   private var invalid: Bool {
-    regularExpressions && !draft.isEmpty && (try? NSRegularExpression(pattern: draft)) == nil
+    !draft.isEmpty && (try? NSRegularExpression(pattern: draft)) == nil
   }
 
   private var duplicate: Bool { original != draft && rules.contains(draft) }
@@ -49,18 +40,9 @@ struct IgnoreRuleList: View {
         .labelStyle(.iconOnly)
         .fixedSize()
         Spacer()
-        if !regularExpressions {
-          Button {
-            selection = nil
-            Defaults.reset(.ignoredPasteboardTypes)
-          } label: {
-            Text("IgnoredPasteboardTypesReset", tableName: "IgnoreSettings")
-          }
-        }
       }
 
-      Text(regularExpressions ? "IgnoredRegexpsDescription" : "IgnoredPasteboardTypesDescription",
-           tableName: "IgnoreSettings")
+      Text("IgnoredRegexpsDescription", tableName: "IgnoreSettings")
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.secondary)
         .controlSize(.small)
@@ -68,8 +50,8 @@ struct IgnoreRuleList: View {
     .padding()
     .sheet(isPresented: $editing) {
       VStack(alignment: .leading, spacing: 12) {
-        Text(regularExpressions ? "Regular expression" : "Pasteboard type").font(.headline)
-        TextField(regularExpressions ? "Pattern" : "Type identifier", text: $draft)
+        Text("Regular expression").font(.headline)
+        TextField("Pattern", text: $draft)
           .font(.system(.body, design: .monospaced))
           .disableAutocorrection(true)
           .focused($focused)

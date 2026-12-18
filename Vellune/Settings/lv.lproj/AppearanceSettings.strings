@@ -2,9 +2,6 @@
 "PinTo" = "Piespraust pie:";
 "PinToTop" = "Augšas";
 "PinToBottom" = "Apakšas";
-"OpenPreviewAutomatically" = "Automātiski atvērt priekšskatījumu";
-"PreviewDelay" = "Priekšskatījuma aizkave:";
-"PreviewDelayTooltip" = "Aizkave milisekundēs, līdz tiek parādīts priekšskatījuma uznirstošais logs.\nNoklusējums: 1500.";
 "HighlightMatches" = "Iezīmēt atbilstības:";
 "HighlightMatchColor" = "Ar krāsu";
 "HighlightMatchBold" = "Treknrakstā";

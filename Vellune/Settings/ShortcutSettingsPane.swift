@@ -39,12 +39,13 @@ struct ShortcutSettingsPane: View {
 
   private func recorder(_ command: PanelCommand) -> some View {
     LabeledContent {
-      KeyboardShortcuts.Recorder(for: command.name) { _ in
-        PanelShortcuts.shared.reload()
-      }
-      .shortcutValidation { PanelShortcuts.shared.validate($0, for: command) }
-      .accessibilityLabel(Text(verbatim: command.title))
-      .accessibilityIdentifier("shortcut-" + command.id)
+      ShortcutRecorder(command: command, shortcut: Binding(
+        get: { PanelShortcuts.shared.bindings[command] },
+        set: { shortcut in
+          command.name.shortcut = shortcut
+          PanelShortcuts.shared.reload()
+        }
+      ), identifier: "shortcut-" + command.id)
     } label: {
       Text(verbatim: command.title)
     }

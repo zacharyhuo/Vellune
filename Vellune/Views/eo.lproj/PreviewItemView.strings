@@ -2,9 +2,6 @@
 "FirstCopyTime" = "Unue kopiita:";
 "LastCopyTime" = "Laste kopiita:";
 "NumberOfCopies" = "Nombro de kopioj:";
-"PinKey" = "Premu {pinKey} por fiksi.";
-"DeleteKey" = "Premu {deleteKey} por forigi.";
-"UnpinKey" = "Premu {pinKey} por malfiksi.";
 "Dimensions" = "Dimensioj:";
 "Size" = "Grandeco:";
 "CopyExtractedText" = "Kopii eltiritan tekston.";

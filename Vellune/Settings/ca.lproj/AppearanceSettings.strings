@@ -2,9 +2,6 @@
 "PinTo" = "";
 "PinToTop" = "";
 "PinToBottom" = "";
-"OpenPreviewAutomatically" = "Obre la previsualització automàticament";
-"PreviewDelay" = "";
-"PreviewDelayTooltip" = "";
 "HighlightMatches" = "";
 "HighlightMatchColor" = "";
 "HighlightMatchBold" = "";

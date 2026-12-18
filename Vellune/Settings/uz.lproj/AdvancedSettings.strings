@@ -1,6 +1,4 @@
 "Title" = "Qo'shimchalar";
-"TurnOffDescription" = "Vaqtinchalik barcha yangi nusxalarni e'tiborsiz qoldiring.\nEhtimol, siz undan dasturiy tarzda foydalanasiz va maxfiy ma'lumotlarni nusxalashda ilovani o'chirib qo'yishingiz mumkin.";
-"CopyDataComment" = "ma'lumotlarni nusxalash";
 "TurnOffViaMenuIconDescription" = "⌥ tugmasini bosgan holda menyu belgisini ham bosishingiz mumkin.\nFaqat keyingi nusxaga e’tibor bermaslik uchun ⌥⇧ tugmasini bosing.";
 "ClearHistoryOnQuit" = "Dastur yopilganda tarixni tozalash";
 "ClearHistoryOnQuitTooltip" = "Ilovani yopishdan oldin barcha qo'shilmagan yozuvlarni avtomatik ravishda o'chirish.";

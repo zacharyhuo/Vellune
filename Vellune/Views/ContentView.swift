@@ -24,11 +24,13 @@ struct ContentView: View {
         .background {
           // The system can choose a solid material. Keep the cards
           // visually distinct even with Reduce Transparency enabled.
-          LinearGradient(colors: [Color.accentColor.opacity(0.10), Color.primary.opacity(0.065)],
+          LinearGradient(colors: [.clear, Color.primary.opacity(0.065)],
                          startPoint: .top, endPoint: .bottom)
+          .background(.tint.opacity(0.08))
           .allowsHitTesting(false)
         }
     }
+    .modifier(AppAppearance())
     .environment(appState)
     .environment(modifierFlags)
     .environment(\.scenePhase, scenePhase)

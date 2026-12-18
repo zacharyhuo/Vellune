@@ -2,9 +2,6 @@
 "PinTo" = "Fixează la:";
 "PinToTop" = "Sus";
 "PinToBottom" = "Jos";
-"OpenPreviewAutomatically" = "Deschide automat previzualizarea";
-"PreviewDelay" = "Temporizare previzualizare:";
-"PreviewDelayTooltip" = "Întârzierea în milisecunde până la afișarea ferestrei popup de previzualizare.\nImplicit: 1500.";
 "HighlightMatches" = "Evidențiere potriviri:";
 "HighlightMatchColor" = "Culoare";
 "HighlightMatchBold" = "Aldin (bold)";

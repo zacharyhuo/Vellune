@@ -32,6 +32,7 @@ struct SettingsView: View {
         .navigationTitle(page.title)
     }
     .navigationSplitViewStyle(.balanced)
+    .modifier(AppAppearance())
     .frame(minWidth: 680, idealWidth: 816, minHeight: 468, idealHeight: 586)
   }
 
@@ -55,14 +56,14 @@ struct SettingsView: View {
 
     var title: String {
       switch self {
-      case .general: String(localized: "Title", table: "GeneralSettings")
-      case .panel: String(localized: "Panel")
-      case .appearance: String(localized: "Title", table: "AppearanceSettings")
-      case .shortcuts: String(localized: "Shortcuts")
-      case .storage: String(localized: "Title", table: "StorageSettings")
-      case .ignore: String(localized: "Title", table: "IgnoreSettings")
-      case .privacy: String(localized: "Privacy")
-      case .advanced: String(localized: "Title", table: "AdvancedSettings")
+      case .general: AppLanguage.text("Title", table: "GeneralSettings")
+      case .panel: AppLanguage.text("Panel")
+      case .appearance: AppLanguage.text("Title", table: "AppearanceSettings")
+      case .shortcuts: AppLanguage.text("Shortcuts")
+      case .storage: AppLanguage.text("Title", table: "StorageSettings")
+      case .ignore: AppLanguage.text("Title", table: "IgnoreSettings")
+      case .privacy: AppLanguage.text("Privacy")
+      case .advanced: AppLanguage.text("Title", table: "AdvancedSettings")
       }
     }
 

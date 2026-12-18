@@ -2,9 +2,6 @@
 "PinTo" = "";
 "PinToTop" = "";
 "PinToBottom" = "";
-"OpenPreviewAutomatically" = "முன்னோட்டத்தை தானாகத் திற";
-"PreviewDelay" = "";
-"PreviewDelayTooltip" = "";
 "HighlightMatches" = "";
 "HighlightMatchColor" = "";
 "HighlightMatchBold" = "";

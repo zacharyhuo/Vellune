@@ -1,9 +1,6 @@
 "Title" = "忽略";
 "ApplicationsTab" = "应用";
-"IgnoredAppsDescription" = "点按加号或选择正在运行的应用。已有历史记录会保留。macOS 有时无法确定复制来源，建议配合剪贴板类型规则使用。";
+"IgnoredAppsDescription" = "点按加号或选择正在运行的应用。已有记录会保留。macOS 有时无法确定复制来源，复制敏感内容前可暂停记录。";
 "IgnoredAllAppsExceptListed" = "仅记录列表中应用的复制内容";
-"PasteboardTypesTab" = "剪贴板类型";
-"IgnoredPasteboardTypesDescription" = "匹配这些剪贴板类型的内容不会记录。你可以添加自定义类型，也可以移除预设规则。";
-"IgnoredPasteboardTypesReset" = "重置";
 "RegexpTab" = "正则表达式";
 "IgnoredRegexpsDescription" = "当任意项目的纯文本匹配其中一条正则表达式时，跳过整次复制。";

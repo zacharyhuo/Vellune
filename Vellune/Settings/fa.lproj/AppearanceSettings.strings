@@ -2,9 +2,6 @@
 "PinTo" = "";
 "PinToTop" = "";
 "PinToBottom" = "";
-"OpenPreviewAutomatically" = "باز کردن خودکار پیش‌نمایش";
-"PreviewDelay" = "";
-"PreviewDelayTooltip" = "";
 "HighlightMatches" = "";
 "HighlightMatchColor" = "";
 "HighlightMatchBold" = "";

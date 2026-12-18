@@ -2,9 +2,6 @@
 "PinTo" = "Закріпити:";
 "PinToTop" = "Зверху";
 "PinToBottom" = "Знизу";
-"OpenPreviewAutomatically" = "Автоматично відкривати попередній перегляд";
-"PreviewDelay" = "Затримка попереднього перегляду:";
-"PreviewDelayTooltip" = "Затримка в мілісекундах до появи спливаючого вікна попереднього перегляду.\nЗа замовчуванням: 1500.";
 "HighlightMatches" = "Виділіть збіги:";
 "HighlightMatchColor" = "Колір";
 "HighlightMatchBold" = "Жирний";

@@ -1,11 +1,8 @@
 "Title" = "Tashqi ko'rinish";
 "ShowMenuIcon" = "Menyu belgisini ko'rsatish";
 "HighlightMatchUnderline" = "Tagchiziq";
-"PreviewDelayTooltip" = "Oldindan ko'rish qalqib chiquvchi oyna paydo bo'lguncha millisekundlarda kechiktiring.\nStandart: 1500.";
 "PinTo" = "Mahkamlangan:";
 "PinToBottom" = "Pastda";
-"OpenPreviewAutomatically" = "Oldindan ko'rishni avtomatik ochish";
-"PreviewDelay" = "Ko‘rish kechikishi:";
 "HighlightMatches" = "Ko'rsatish turi:";
 "HighlightMatchColor" = "Ran";
 "HighlightMatchBold" = "Qalin";

@@ -158,3 +158,45 @@ func panelFitsDisplay(_ layout: PanelLayout) {
   let overflow = TabStripGeometry(labels: short, viewport: 503, center: 251)
   #expect(overflow.offset(for: 11, in: 503) == 1)
 }
+
+@Test func verticalPreviewUsesThePreferredSideUnlessTheScreenEnds() {
+  let screen = CGRect(x: -1710, y: 35, width: 1710, height: 980)
+  let panel = CGRect(x: -1080, y: 140, width: 460, height: 660)
+  let vertical = PanelPlacement(layout: .vertical, position: .center)
+  let left = vertical.previewFrame(beside: panel, in: screen, preferLeft: true)
+  let right = vertical.previewFrame(beside: panel, in: screen, preferLeft: false)
+  #expect(left.maxX < panel.minX)
+  #expect(right.minX > panel.maxX)
+  #expect(screen.contains(left))
+  #expect(screen.contains(right))
+  let docked = panel.offsetBy(dx: -620, dy: 0)
+  let flipped = vertical.previewFrame(beside: docked, in: screen, preferLeft: true)
+  #expect(flipped.minX > docked.maxX)
+  #expect(screen.contains(flipped))
+}
+
+@Test func horizontalPreviewStaysOutsideThePanelWheneverPossible() {
+  let wide = CGRect(x: 0, y: 40, width: 2048, height: 1100)
+  let narrow = CGRect(x: 400, y: -900, width: 1280, height: 850)
+  for position in PanelLayout.horizontal.positions {
+    let layout = PanelPlacement(layout: .horizontal, position: position)
+    for screen in [wide, narrow] {
+      let panel = layout.frame(in: screen, preferred: layout.defaultSize)
+      let frame = layout.previewFrame(beside: panel, in: screen, preferLeft: true)
+      #expect(screen.contains(frame))
+      #expect(!panel.intersects(frame))
+      if screen == wide { #expect(frame.minX > panel.maxX) }
+    }
+  }
+}
+
+@Test func previewIsBoundedEvenWhenHistoryFillsTheDisplay() {
+  let screen = CGRect(x: -490, y: -800, width: 490, height: 320)
+  for layout in PanelLayout.allCases {
+    let frame = PanelPlacement(layout: layout, position: .center)
+      .previewFrame(beside: screen, in: screen, preferLeft: false)
+    #expect(screen.contains(frame))
+    #expect(frame.width >= 280)
+    #expect(frame.height >= 200)
+  }
+}

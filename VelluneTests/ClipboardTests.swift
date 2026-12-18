@@ -14,7 +14,6 @@ extension SharedStateTests {
                                            attributes: [.foregroundColor: NSColor.red])
 
     let dynamicType = NSPasteboard.PasteboardType(rawValue: "dyn.ah62d4qmxhk4d425try1g44pdsm11g55gsu1e82xnqzv")
-    let customType = NSPasteboard.PasteboardType(rawValue: "org.maccy.ConfidentialType")
     let fileURLType = NSPasteboard.PasteboardType.fileURL
     let htmlType = NSPasteboard.PasteboardType.html
     let rtfType = NSPasteboard.PasteboardType.rtf
@@ -24,25 +23,22 @@ extension SharedStateTests {
     let unknownType = NSPasteboard.PasteboardType(rawValue: "com.apple.AnnotationKit.AnnotationItem")
 
     let savedEnabledTypes = Defaults[.enabledPasteboardTypes]
-    let savedIgnoreEvents = Defaults[.ignoreEvents]
+    let savedRecordingMode = Defaults[.recordingMode]
     let savedIgnoreAllAppsExceptListed = Defaults[.ignoreAllAppsExceptListed]
     let savedIgnoredApps = Defaults[.ignoredApps]
-    let savedIgnoredPasteboardTypes = Defaults[.ignoredPasteboardTypes]
 
     init() throws {
       image = try #require(NSImage(named: "NSInfo"))
       Defaults[.ignoreAllAppsExceptListed] = false
-      Defaults[.ignoreEvents] = false
+      Defaults[.recordingMode] = .active
       clipboard.clearHooks()
     }
 
     deinit {
       Defaults[.enabledPasteboardTypes] = savedEnabledTypes
-      Defaults[.ignoreEvents] = savedIgnoreEvents
-      Defaults[.ignoreOnlyNextEvent] = false
+      Defaults[.recordingMode] = savedRecordingMode
       Defaults[.ignoreAllAppsExceptListed] = savedIgnoreAllAppsExceptListed
       Defaults[.ignoredApps] = savedIgnoredApps
-      Defaults[.ignoredPasteboardTypes] = savedIgnoredPasteboardTypes
     }
 
     @Test("Changes listener and add hooks")
@@ -94,48 +90,31 @@ extension SharedStateTests {
       #expect(copies.count == 1)
     }
 
-    @Test("Ignore events is enabled")
-    func ignoreEventsIsEnabled() async throws {
-      Defaults[.ignoreEvents] = true
-
+    @Test("Manual pause rejects copies until resumed")
+    func manualPause() async throws {
+      clipboard.setPaused(true)
       let copies = try await waitForCopies(expectingCopy: false, after: {
         pasteboard.declareTypes([.string], owner: nil)
         pasteboard.setString("foo", forType: .string)
       })
       #expect(copies.isEmpty)
+      #expect(Defaults[.recordingMode] == .paused)
     }
 
-    @Test("Ignore only next event is enabled")
-    func ignoreOnlyNextEventIsEnabled() async throws {
-      Defaults[.ignoreEvents] = true
-      Defaults[.ignoreOnlyNextEvent] = true
-
-      let copies = try await waitForCopies(expectingCopy: false, after: {
-        pasteboard.declareTypes([.string], owner: nil)
-        pasteboard.setString("foo", forType: .string)
-      })
-      #expect(copies.isEmpty)
-
-      #expect(!Defaults[.ignoreEvents])
-      #expect(!Defaults[.ignoreOnlyNextEvent])
-    }
-
-    @Test("The one-copy defaults command also works on its own")
-    func oneShotIgnoreCommand() {
-      let changes = Clipboard.shared
+    @Test("The menu bar can pause for exactly one copy")
+    func skipOneCopy() {
       var count = 0
-      changes.onNewCopy { _ in count += 1 }
-      defer { changes.clearHooks() }
-      Defaults[.ignoreEvents] = false
-      Defaults[.ignoreOnlyNextEvent] = true
+      clipboard.onNewCopy { _ in count += 1 }
+      defer { clipboard.clearHooks() }
+      clipboard.setPaused(true, skipOne: true)
       pasteboard.clearContents()
       pasteboard.setString("skip this fixture", forType: .string)
-      changes.checkForChangesInPasteboard()
-      #expect(!Defaults[.ignoreOnlyNextEvent])
+      clipboard.checkForChangesInPasteboard()
+      #expect(Defaults[.recordingMode] == .active)
       #expect(count == 0)
       pasteboard.clearContents()
       pasteboard.setString("keep this fixture", forType: .string)
-      changes.checkForChangesInPasteboard()
+      clipboard.checkForChangesInPasteboard()
       #expect(count == 1)
     }
 
@@ -146,8 +125,7 @@ extension SharedStateTests {
       pasteboard.setString("paused test fixture", forType: .string)
       clipboard.setPaused(false)
       #expect(clipboard.changeCount == pasteboard.changeCount)
-      #expect(!Defaults[.ignoreOnlyNextEvent])
-      #expect(!Defaults[.ignoreEvents])
+      #expect(Defaults[.recordingMode] == .active)
     }
 
     @Test("Ignore application")
@@ -247,13 +225,12 @@ extension SharedStateTests {
       #expect(copies.isEmpty)
     }
 
-    @Test("Ignore custom types")
-    func ignoreCustomTypes() async throws {
-      Defaults[.ignoredPasteboardTypes] = [customType.rawValue]
-
+    @Test("Known private pasteboard markers always protect the entire copy",
+          arguments: ["com.agilebits.onepassword", "net.antelle.keeweb", "de.petermaurer.TransientPasteboardType"])
+    func privateTypes(_ marker: String) async throws {
       let copies = try await waitForCopies(expectingCopy: false, after: {
-        pasteboard.declareTypes([.string, customType], owner: nil)
-        pasteboard.setString("bar", forType: .string)
+        pasteboard.declareTypes([.string, NSPasteboard.PasteboardType(marker)], owner: nil)
+        pasteboard.setString("private", forType: .string)
       })
       #expect(copies.isEmpty)
     }

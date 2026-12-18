@@ -2,9 +2,6 @@
 "PinTo" = "固定卡片位置";
 "PinToTop" = "最前";
 "PinToBottom" = "最后";
-"OpenPreviewAutomatically" = "自动打开预览";
-"PreviewDelay" = "预览延迟（毫秒）";
-"PreviewDelayTooltip" = "自动打开预览前的等待时间，默认为 1500 毫秒。";
 "HighlightMatches" = "高亮匹配";
 "HighlightMatchColor" = "颜色";
 "HighlightMatchBold" = "粗体";

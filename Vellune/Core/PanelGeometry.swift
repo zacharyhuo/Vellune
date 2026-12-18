@@ -67,6 +67,40 @@ nonisolated struct PanelPlacement: Equatable, Sendable {
     return CGRect(x: x, y: y, width: width, height: height)
   }
 
+  /// Position a child window without changing the history viewport. Left/right
+  /// are physical sides in AppKit coordinates, independent of reading direction.
+  func previewFrame(beside panel: CGRect, in screen: CGRect, preferLeft: Bool) -> CGRect {
+    let gap: CGFloat = 8
+    let left = panel.minX - screen.minX - gap
+    let right = screen.maxX - panel.maxX - gap
+    let above = screen.maxY - panel.maxY - gap
+    let below = panel.minY - screen.minY - gap
+    let width = min(400, screen.width)
+    let height = min(384, screen.height)
+    let minWidth = min(288, width)
+    let minHeight = min(200, height)
+
+    func bounded(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
+      CGRect(x: max(screen.minX, min(x, screen.maxX - width)),
+             y: max(screen.minY, min(y, screen.maxY - height)),
+             width: width, height: height)
+    }
+
+    // A wide horizontal strip often leaves more room above or below.
+    if max(left, right) < minWidth, layout == .horizontal || max(above, below) >= minHeight {
+      let h = min(height, max(minHeight, above, below))
+      return bounded(x: panel.maxX - width, y: above >= below ? panel.maxY + gap : panel.minY - gap - h,
+                     width: width, height: h)
+    }
+
+    let useLeft = max(left, right) < minWidth
+      ? left > right
+      : (layout == .vertical && preferLeft ? left >= minWidth : right < minWidth)
+    let w = min(width, max(minWidth, useLeft ? left : right))
+    return bounded(x: useLeft ? panel.minX - gap - w : panel.maxX + gap, y: panel.midY - height / 2,
+                   width: w, height: height)
+  }
+
   /// SwiftUI moves the clipped surface, never the window or its layout.
   func hiddenOffset(for size: CGSize) -> CGSize {
     switch position {

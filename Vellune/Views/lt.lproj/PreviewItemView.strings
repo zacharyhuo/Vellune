@@ -1,10 +1,7 @@
 "FirstCopyTime" = "Pirmojo kopijavimo laikas:";
 "LastCopyTime" = "Paskutinio kopijavimo laikas:";
-"DeleteKey" = "Paspauskite {deleteKey}, kad ištrintumėte.";
 "Application" = "Programa:";
 "NumberOfCopies" = "Kopijų skaičius:";
-"PinKey" = "Paspauskite {pinKey}, kad prisegtumėte.";
-"UnpinKey" = "Paspauskite {pinKey}, kad neprisegtumėte.";
 "Dimensions" = "Matmenys:";
 "Size" = "Dydis:";
 "CopyExtractedText" = "Kopijuoti išgautą tekstą.";

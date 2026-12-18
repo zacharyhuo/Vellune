@@ -2,9 +2,6 @@
 "PinTo" = "Fest til:";
 "PinToTop" = "Øverst";
 "PinToBottom" = "Nederst";
-"OpenPreviewAutomatically" = "Åpne forhåndsvisning automatisk";
-"PreviewDelay" = "Forsinkelse for forhåndsvisning:";
-"PreviewDelayTooltip" = "Utsett i millisekunder til en forhåndsvisningspopup vises.\nStandard: 1500.";
 "HighlightMatches" = "Fremhev kamper:";
 "HighlightMatchColor" = "Farge";
 "HighlightMatchBold" = "Fet";

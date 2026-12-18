@@ -2,9 +2,6 @@
 "PinTo" = "Przypnij do:";
 "PinToTop" = "Góry";
 "PinToBottom" = "Dołu";
-"OpenPreviewAutomatically" = "Otwieraj podgląd automatycznie";
-"PreviewDelay" = "Opóźnienie podglądu:";
-"PreviewDelayTooltip" = "Opóźnienie w milisekundach zanim pojawi się okienko podglądu.\nDomyślnie: 1500.";
 "HighlightMatches" = "Podkreśl dopasowania:";
 "HighlightMatchColor" = "Kolor";
 "HighlightMatchBold" = "Pogrubione";

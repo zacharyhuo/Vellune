@@ -2,9 +2,6 @@
 "PinTo" = "";
 "PinToTop" = "";
 "PinToBottom" = "";
-"OpenPreviewAutomatically" = "पूर्वावलोकन अपने-आप खोलें";
-"PreviewDelay" = "";
-"PreviewDelayTooltip" = "";
 "HighlightMatches" = "";
 "HighlightMatchColor" = "";
 "HighlightMatchBold" = "";

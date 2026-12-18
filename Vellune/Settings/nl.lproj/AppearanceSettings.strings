@@ -2,9 +2,6 @@
 "PinTo" = "Maak vast:";
 "PinToTop" = "Boven";
 "PinToBottom" = "Onder";
-"OpenPreviewAutomatically" = "Voorbeeld automatisch openen";
-"PreviewDelay" = "Vertraging:";
-"PreviewDelayTooltip" = "Vertraging in milliseconden totdat een voorbeeldpop-up wordt weergegeven.\nStandaard: 1500.";
 "HighlightMatches" = "Markeer overeenkomsten:";
 "HighlightMatchColor" = "Kleur";
 "HighlightMatchBold" = "Vetgedrukt";

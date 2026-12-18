@@ -7,17 +7,16 @@ struct HorizontalPanel: View {
   @FocusState.Binding var searchFocused: Bool
   @Binding var query: String
   let width: CGFloat
-  let edit: (HistoryItemDecorator) -> Void
 
   var body: some View {
     VStack(spacing: 0) {
       CardHeader(searchFocused: $searchFocused, query: $query, width: width)
-      HistoryViewport(width: width, edit: edit) { size in
+      HistoryViewport { size in
         ScrollView(.horizontal) {
           let width = min(max(size.height * 1.07, 220), 340)
           LazyHStack(spacing: 12) {
             ForEach(state.history.items) { item in
-              HistoryCard(item: item, layout: .horizontal) { edit(item) }
+              HistoryCard(item: item, layout: .horizontal)
                 .frame(width: width, height: max(110, size.height - 10))
                 .modifier(PinReordering(item: item, axis: .horizontal, length: width))
                 .id(item.id)

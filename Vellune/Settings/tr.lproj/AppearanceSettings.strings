@@ -2,9 +2,6 @@
 "PinTo" = "Şuraya iğnele:";
 "PinToTop" = "Üst";
 "PinToBottom" = "Alt";
-"OpenPreviewAutomatically" = "Önizlemeyi otomatik olarak aç";
-"PreviewDelay" = "Önizleme gecikmesi:";
-"PreviewDelayTooltip" = "Önizleme açılır penceresi gösterilene kadar milisaniye cinsinden gecikme.\nSaptanmış: 1500.";
 "HighlightMatches" = "Maçları vurgula:";
 "HighlightMatchColor" = "Renk";
 "HighlightMatchBold" = "Kalın";

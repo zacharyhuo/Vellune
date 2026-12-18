@@ -2,9 +2,6 @@
 "PinTo" = "Prikvači:";
 "PinToTop" = "Gore";
 "PinToBottom" = "Dolje";
-"OpenPreviewAutomatically" = "Automatski otvori pregled";
-"PreviewDelay" = "Odgoda pregleda:";
-"PreviewDelayTooltip" = "Odgoda u milisekundama dok se ne prikaže skočni prozor za pregled.\nStandardno: 1500.";
 "HighlightMatches" = "Označite podudaranja:";
 "HighlightMatchColor" = "Boja";
 "HighlightMatchBold" = "Podebljano";

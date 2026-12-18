@@ -27,7 +27,7 @@ extension AppState {
       guard Defaults[.typingEnabled] else { return false }
       typeSelection(navigator.selection)
     case .pauseRecording:
-      Clipboard.shared.setPaused(!Defaults[.ignoreEvents])
+      Clipboard.shared.setPaused(!Defaults[.recordingMode].isPaused)
     case .clearHistory, .clearHistoryAll:
       requestClear(command == .clearHistory ? .unpinned : .all)
     case .settings:

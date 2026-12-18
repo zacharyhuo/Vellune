@@ -12,13 +12,13 @@ enum HighlightMatch: String, CaseIterable, Identifiable, CustomStringConvertible
   var description: String {
     switch self {
     case .bold:
-      return NSLocalizedString("HighlightMatchBold", tableName: "AppearanceSettings", comment: "")
+      return AppLanguage.text("HighlightMatchBold", table: "AppearanceSettings")
     case .color:
-      return NSLocalizedString("HighlightMatchColor", tableName: "AppearanceSettings", comment: "")
+      return AppLanguage.text("HighlightMatchColor", table: "AppearanceSettings")
     case .italic:
-      return NSLocalizedString("HighlightMatchItalic", tableName: "AppearanceSettings", comment: "")
+      return AppLanguage.text("HighlightMatchItalic", table: "AppearanceSettings")
     case .underline:
-      return NSLocalizedString("HighlightMatchUnderline", tableName: "AppearanceSettings", comment: "")
+      return AppLanguage.text("HighlightMatchUnderline", table: "AppearanceSettings")
     }
   }
 }

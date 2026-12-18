@@ -22,6 +22,7 @@ struct Select: AppIntent, CustomIntentMigratedAppIntent {
       let history = AppState.shared.history
       let item = try history.itemForIntent(number: number)
       let title = item.title
+      if AppState.shared.popup.isClosed() { UserTyping.shared.noteDestination() }
       history.select(item, flags: .currentModifierFlags)
       return title
     }

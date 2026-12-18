@@ -2,9 +2,6 @@
 "PinTo" = "Blocca su:";
 "PinToTop" = "Parte superiore";
 "PinToBottom" = "Parte inferiore";
-"OpenPreviewAutomatically" = "Apri automaticamente l'anteprima";
-"PreviewDelay" = "Anteprima ritardo:";
-"PreviewDelayTooltip" = "Ritardo in millisecondi prima che venga visualizzato un popup di anteprima.\nDefault: 1500.";
 "HighlightMatches" = "Evidenzia le partite:";
 "HighlightMatchColor" = "Colore";
 "HighlightMatchBold" = "Grassetto";

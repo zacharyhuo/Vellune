@@ -1,3 +1,4 @@
+import Defaults
 import KeyboardShortcuts
 import LaunchAtLogin
 import SwiftUI
@@ -5,6 +6,12 @@ import SwiftUI
 /// The recorder and switches edit a draft only. The app commits the store
 /// before any shortcut, layout, placement or login preference takes effect.
 struct SetupChoices {
+  var language: AppLanguage
+
+  init(language: AppLanguage = Defaults[.appLanguage]) {
+    self.language = language
+  }
+
   var shortcut = KeyboardShortcuts.Name.popup.shortcut
   var layout: PanelLayout = .horizontal
   private var horizontalPosition: PanelPosition = .center
@@ -90,6 +97,17 @@ struct SetupWizard: View {
       RadialGradient(colors: [Color.accentColor.opacity(0.14), .clear],
                      center: UnitPoint(x: 0.5, y: 0.12), startRadius: 0, endRadius: 280)
     }
+    .overlay(alignment: .topTrailing) {
+      if step == .shortcut {
+        LanguagePicker(selection: $choices.language)
+          .labelsHidden()
+          .fixedSize()
+          .padding(.top, 14)
+          .padding(.trailing, 16)
+          .accessibilityIdentifier("setup-language")
+      }
+    }
+    .environment(\.locale, choices.language.locale)
     .disabled(saving)
     .alert("Could not set up history.", isPresented: $failed) {
       Button("Close", role: .cancel) {}
@@ -104,14 +122,14 @@ struct SetupWizard: View {
       Image(nsImage: NSApp.applicationIconImage)
         .resizable()
         .scaledToFit()
-        .frame(width: 112)
+        .frame(width: 96, height: 96)
     case .layout, .position:
       PlacementPreview(layout: choices.layout, position: step == .layout ? .center : choices.position)
     case .privacy:
       Image(systemName: choices.encrypt ? "lock.shield.fill" : "shield.lefthalf.filled")
         .resizable()
         .scaledToFit()
-        .frame(height: 72)
+        .frame(height: 54)
         .fontWeight(.medium)
         .foregroundStyle(Color.accentColor.gradient)
         .contentTransition(.symbolEffect(.replace))
@@ -124,18 +142,19 @@ struct SetupWizard: View {
       HStack(spacing: 12) {
         Label("Show or hide Vellune", systemImage: "keyboard")
         Spacer(minLength: 0)
-        KeyboardShortcuts.Recorder(shortcut: $choices.shortcut)
-          .shortcutValidation { PanelShortcuts.shared.validate($0, for: .popup) }
-          .accessibilityLabel(Text("Show or hide Vellune"))
-          .accessibilityIdentifier("setup-shortcut")
+        ShortcutRecorder(command: .popup, shortcut: $choices.shortcut, identifier: "setup-shortcut")
       }
       .padding(16)
       .background(.regularMaterial, in: .rect(cornerRadius: 18))
-      if choices.shortcut != KeyboardShortcuts.Name.popup.initialShortcut {
-        Button("Restore default shortcut") { choices.shortcut = KeyboardShortcuts.Name.popup.initialShortcut }
-          .buttonStyle(.link)
-          .padding(.top, 10)
+      ZStack {
+        if choices.shortcut != KeyboardShortcuts.Name.popup.initialShortcut {
+          Button("Restore default shortcut") { choices.shortcut = KeyboardShortcuts.Name.popup.initialShortcut }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            .accessibilityIdentifier("setup-restore")
+        }
       }
+      .frame(height: 42, alignment: .bottom)
     case .layout:
       PanelLayoutPicker(layout: $choices.layout)
         .labelsHidden()
@@ -147,7 +166,7 @@ struct SetupWizard: View {
         .controlSize(.extraLarge)
         .accessibilityIdentifier("setup-position")
     case .privacy:
-      VStack(spacing: 12) {
+      VStack(spacing: 9) {
         Toggle(isOn: $choices.encrypt) {
           VStack(alignment: .leading, spacing: 2) {
             Text("Encrypt clipboard history")
@@ -164,6 +183,9 @@ struct SetupWizard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityIdentifier("setup-login")
+        Divider()
+        AccessibilityRow()
+          .accessibilityIdentifier("setup-accessibility")
       }
       .multilineTextAlignment(.leading)
       .toggleStyle(.switch)
@@ -175,7 +197,7 @@ struct SetupWizard: View {
   private var navigation: some View {
     HStack {
       if step == .shortcut {
-        Button("Use Defaults") { finish(SetupChoices()) }
+        Button("Use Defaults") { finish(SetupChoices(language: choices.language)) }
           .buttonStyle(.borderless)
           .foregroundStyle(.secondary)
           .accessibilityIdentifier("setup-defaults")
@@ -246,7 +268,7 @@ struct SetupWizard: View {
     let bounds = NSRect(x: 0, y: 0, width: 480, height: 424)
     let window = NSWindow(contentRect: bounds,
                           styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-    window.title = String(localized: "Set up Vellune")
+    window.title = AppLanguage.text("Set up Vellune")
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
     window.isMovableByWindowBackground = true

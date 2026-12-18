@@ -9,7 +9,7 @@ import Testing
   defer { preferences.removeVolatileDomain(forName: domain) }
   let overrides: [String: Any] = [
     "unlockWithTouchID": false, "hideFromCapture": false, "ignoredApps": [],
-    "ignoreAllAppsExceptListed": false, "ignoreRegexp": [], "ignoredPasteboardTypes": [],
+    "ignoreAllAppsExceptListed": false, "ignoreRegexp": [], "recordingMode": "active",
     "notificationPreviews": true, "showRecentCopyInMenuBar": true, "typingEnabled": true,
     "historyExpiry": 1, "clipboardExpiry": 1, "historySize": 1, "clearOnQuit": true,
     "KeyboardShortcuts_clearHistory": "fake", "KeyboardShortcuts_pauseRecording": "fake", "panelTabs": [],

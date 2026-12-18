@@ -14,13 +14,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private var reopenAfterLaunch = false
   private var setupWindow: NSWindow?
 
-  @objc
   private lazy var statusItem: NSStatusItem = {
-    let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    statusItem.behavior = .removalAllowed
+    let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    statusItem.autosaveName = "Vellune"
+    statusItem.button?.identifier = .init("vellune-status")
     statusItem.button?.action = #selector(performStatusItemClick)
-    statusItem.button?.image = Defaults[.menuIcon].image
-    statusItem.button?.imagePosition = .imageLeft
+    statusItem.button?.image = NSImage(named: "VelluneMenu")
+    statusItem.button?.imagePosition = .imageOnly
     statusItem.button?.target = self
     statusItem.button?.setAccessibilityIdentifier("vellune-status")
     return statusItem
@@ -30,18 +30,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private func updateStatusItemState() {
     let disabled = isStatusItemDisabled
     statusItem.button?.appearsDisabled = disabled
-    var accessibilityLabel = NSLocalizedString("status_item_accessibility_label", comment: "")
+    var accessibilityLabel = AppLanguage.text("status_item_accessibility_label")
     if disabled {
-      accessibilityLabel += " — \(NSLocalizedString("status_item_disabled_accessibility_suffix", comment: ""))"
+      accessibilityLabel += " — \(AppLanguage.text("status_item_disabled_accessibility_suffix"))"
     }
     statusItem.button?.setAccessibilityLabel(accessibilityLabel)
   }
 
   private var isStatusItemDisabled: Bool {
-    Defaults[.ignoreEvents] || Defaults[.enabledPasteboardTypes].isEmpty
+    Defaults[.recordingMode].isPaused || Defaults[.enabledPasteboardTypes].isEmpty
   }
-
-  private var statusItemVisibilityObserver: NSKeyValueObservation?
 
   func applicationWillFinishLaunching(_ notification: Notification) { // swiftlint:disable:this function_body_length
     #if DEBUG
@@ -64,21 +62,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       }
     }
 
-    statusItemVisibilityObserver = observe(\.statusItem.isVisible, options: .new) { _, change in
-      if let newValue = change.newValue, Defaults[.showInStatusBar] != newValue {
-        Defaults[.showInStatusBar] = newValue
-      }
-    }
-
+    // A menu bar manager may temporarily hide or move the item. Only a
+    // preference change should disable it across launches.
     Task {
       for await value in Defaults.updates(.showInStatusBar) {
         statusItem.isVisible = value
-      }
-    }
-
-    Task {
-      for await value in Defaults.updates(.menuIcon, initial: false) {
-        statusItem.button?.image = value.image
       }
     }
 
@@ -96,7 +84,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     updateStatusItemState()
     Task {
-      for await _ in Defaults.updates(.ignoreEvents) { updateStatusItemState() }
+      for await _ in Defaults.updates(.appLanguage, initial: false) { updateStatusItemState() }
+    }
+    Task {
+      for await _ in Defaults.updates(.recordingMode) { updateStatusItemState() }
     }
     Task {
       for await _ in Defaults.updates(.enabledPasteboardTypes) { updateStatusItemState() }
@@ -146,10 +137,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       SoftwareUpdater.shared.checkForUpdates(automatic: true)
     } catch {
       let alert = NSAlert()
-      alert.messageText = String(localized: "Vellune could not open your history.")
-      alert.informativeText = String(localized: "Recording is paused. Check your login Keychain and storage access, then retry.")
-      alert.addButton(withTitle: String(localized: "Retry"))
-      alert.addButton(withTitle: String(localized: "Quit"))
+      alert.messageText = AppLanguage.text("Vellune could not open your history.")
+      alert.informativeText = AppLanguage.text("Recording is paused. Check your login Keychain and storage access, then retry.")
+      alert.addButton(withTitle: AppLanguage.text("Retry"))
+      alert.addButton(withTitle: AppLanguage.text("Quit"))
       if alert.runModal() == .alertFirstButtonReturn {
         Task { await loadHistory() }
       } else {
@@ -175,6 +166,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   private func finishSetup(_ choices: SetupChoices) async throws {
     try await Storage.shared.finishSetup(protected: choices.encrypt)
+    Defaults[.appLanguage] = choices.language
     choices.placement.save()
     KeyboardShortcuts.Name.popup.shortcut = choices.shortcut
     PanelShortcuts.shared.reload()
@@ -183,10 +175,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       LaunchAtLogin.isEnabled = choices.launchAtLogin
       if LaunchAtLogin.isEnabled != choices.launchAtLogin {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Check Login Items in System Settings")
-        alert.informativeText = String(localized: "macOS needs your attention to change whether Vellune opens at login.")
-        alert.addButton(withTitle: String(localized: "Open Login Items"))
-        alert.addButton(withTitle: String(localized: "Close"))
+        alert.messageText = AppLanguage.text("Check Login Items in System Settings")
+        alert.informativeText = AppLanguage.text("macOS needs your attention to change whether Vellune opens at login.")
+        alert.addButton(withTitle: AppLanguage.text("Open Login Items"))
+        alert.addButton(withTitle: AppLanguage.text("Close"))
         if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
       }
     }
@@ -224,10 +216,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         sender.reply(toApplicationShouldTerminate: true)
       } else {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Some changes could not be saved.")
-        alert.informativeText = String(localized: "Quitting now will discard changes since the last successful save.")
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        alert.addButton(withTitle: String(localized: "Quit Anyway"))
+        alert.messageText = AppLanguage.text("Some changes could not be saved.")
+        alert.informativeText = AppLanguage.text("Quitting now will discard changes since the last successful save.")
+        alert.addButton(withTitle: AppLanguage.text("Cancel"))
+        alert.addButton(withTitle: AppLanguage.text("Quit Anyway"))
         sender.reply(toApplicationShouldTerminate: alert.runModal() == .alertSecondButtonReturn)
       }
     }
@@ -242,7 +234,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       .intersection(.deviceIndependentFlagsMask)
 
     if modifierFlags.contains(.option) {
-      Clipboard.shared.setPaused(!Defaults[.ignoreEvents], skipOne: modifierFlags.contains(.shift))
+      Clipboard.shared.setPaused(!Defaults[.recordingMode].isPaused, skipOne: modifierFlags.contains(.shift))
 
       return
     }
@@ -251,7 +243,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func refreshMenuTitle() {
-    statusItem.button?.title = Defaults[.showRecentCopyInMenuBar] ? AppState.shared.menuIconText : ""
+    let title = Defaults[.showRecentCopyInMenuBar] ? AppState.shared.menuIconText : ""
+    guard let button = statusItem.button, button.title != title else { return }
+    statusItem.length = title.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
+    button.imagePosition = title.isEmpty ? .imageOnly : .imageLeft
+    button.title = title
   }
 
   private func synchronizeMenuIconText() {

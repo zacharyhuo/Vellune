@@ -18,7 +18,14 @@ final class AppState: Sendable {
   enum ClearScope { case unpinned, all }
   var pendingClear: ClearScope?
 
-  var isEditingItem: Bool = false
+  var editingItem: HistoryItemDecorator?
+  var isEditingItem: Bool { editingItem != nil }
+
+  func edit(_ item: HistoryItemDecorator) {
+    preview.reset()
+    editingItem = item
+  }
+
   var suppressPopupAutoClose: Bool {
     return navigator.isDragAndDropInProgress || isEditingItem
   }
@@ -76,7 +83,7 @@ final class AppState: Sendable {
     }
     navigator.isManualMultiSelect = false
     popup.close(immediate: true)
-    if action.paste { Clipboard.shared.paste() }
+    if action.paste { UserTyping.shared.paste() }
   }
 
   @MainActor

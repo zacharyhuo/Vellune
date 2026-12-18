@@ -2,9 +2,6 @@
 "PinTo" = "고정 위치:";
 "PinToTop" = "상단";
 "PinToBottom" = "하단";
-"OpenPreviewAutomatically" = "미리보기를 자동으로 열기";
-"PreviewDelay" = "미리보기 지연:";
-"PreviewDelayTooltip" = "미리보기 팝업이 표시될 때까지 밀리초 단위로 지연됩니다.\n기본값: 1500.";
 "HighlightMatches" = "매칭된 항목 하이라이트:";
 "HighlightMatchColor" = "색상";
 "HighlightMatchBold" = "굵게";

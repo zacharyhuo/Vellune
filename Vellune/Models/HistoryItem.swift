@@ -78,7 +78,7 @@ class HistoryItem {
           imageData: pasteboardImageData,
           fileURL: universalClipboardImageURL
         ) {
-          guard self.modelContext === Storage.shared.context, !self.isDeleted else { return }
+          guard self.modelContext === Storage.shared.context, !self.isDeleted, self.title.isEmpty else { return }
           self.title = recognizedText.removingScalarsUnsafeForTitleLayout()
           Storage.shared.commitChanges()
         }
@@ -208,6 +208,13 @@ class HistoryItem {
     return contents
       .filter { types.contains(NSPasteboard.PasteboardType($0.type)) }
       .compactMap { $0.value }
+  }
+
+  // A saved image title may be an alias. It is never evidence of OCR output.
+  @MainActor
+  func extractImageText() async -> String? {
+    await Self.recognizeText(imageData: contentData(Self.imageTypes),
+                             fileURL: universalClipboardImage ? fileURLs.first : nil)
   }
 
   nonisolated private static let textRecognitionQueue = DispatchQueue(

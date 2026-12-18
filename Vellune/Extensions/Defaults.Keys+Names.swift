@@ -1,5 +1,12 @@
 import AppKit
+import SwiftUI
 import Defaults
+
+nonisolated enum RecordingMode: String, Defaults.Serializable {
+  case active, paused, skipNext
+
+  var isPaused: Bool { self != .active }
+}
 
 nonisolated struct StorageType: Sendable {
   static let files = StorageType(types: [.fileURL])
@@ -24,9 +31,18 @@ nonisolated extension Defaults.Keys {
     #endif
     let defaults = UserDefaults.standard
     LaunchPreferences.protect(defaults)
+    // Preserve an existing pause once, without accepting the old scripting switches.
+    if defaults.object(forKey: "recordingMode") == nil {
+      let saved = Bundle.main.bundleIdentifier.flatMap { defaults.persistentDomain(forName: $0) }
+      let mode: RecordingMode = saved?["ignoreEvents"] as? Bool == true ? .paused : .active
+      defaults.set(mode.rawValue, forKey: "recordingMode")
+    }
     return defaults
   }()
 
+  static let accent = Key<Accent>("accent", default: .vellune, suite: preferencesSuite)
+  static let customAccent = Key<Color>("customAccent", default: .teal, suite: preferencesSuite)
+  static let appLanguage = Key<AppLanguage>("appLanguage", default: .system, suite: preferencesSuite)
   static let notificationsEnabled = Key<Bool>("notificationsEnabled", default: false, suite: preferencesSuite)
   static let notificationPreviews = Key<Bool>("notificationPreviews", default: false, suite: preferencesSuite)
   static let automaticUpdates = Key<Bool>("automaticUpdates", default: false, suite: preferencesSuite)
@@ -35,7 +51,8 @@ nonisolated extension Defaults.Keys {
   static let placement = Key<PanelPosition>("placement", default: .center, suite: preferencesSuite)
   static let verticalPlacement = Key<PanelPosition>("verticalPlacement", default: .center, suite: preferencesSuite)
   static let panelTabs = Key<PanelTabs>("panelTabs", default: PanelTabs(), suite: preferencesSuite)
-  static let previewCards = Key<Bool>("previewCards", default: false, suite: preferencesSuite)
+  static let previewCards = Key<Bool>("previewCards", default: true, suite: preferencesSuite)
+  static let previewOnLeft = Key<Bool>("previewOnLeft", default: false, suite: preferencesSuite)
   static let glassEnabled = Key<Bool>("glassEnabled", default: true, suite: preferencesSuite)
   static let centerSize = panelSize("centerSize", .horizontal, .center)
   static let horizontalSize = panelSize("horizontalSize", .horizontal, .bottom)
@@ -61,28 +78,14 @@ nonisolated extension Defaults.Keys {
   )
   static let highlightMatch = Key<HighlightMatch>("highlightMatch", default: .bold, suite: preferencesSuite)
   static let ignoreAllAppsExceptListed = Key<Bool>("ignoreAllAppsExceptListed", default: false, suite: preferencesSuite)
-  static let ignoreEvents = Key<Bool>("ignoreEvents", default: false, suite: preferencesSuite)
-  static let ignoreOnlyNextEvent = Key<Bool>("ignoreOnlyNextEvent", default: false, suite: preferencesSuite)
+  static let recordingMode = Key<RecordingMode>("recordingMode", default: .active, suite: preferencesSuite)
   static let ignoreRegexp = Key<[String]>("ignoreRegexp", default: [], suite: preferencesSuite)
   static let ignoredApps = Key<[String]>("ignoredApps", default: [], suite: preferencesSuite)
-  static let ignoredPasteboardTypes = Key<Set<String>>(
-    "ignoredPasteboardTypes",
-    default: Set([
-      "Pasteboard generator type",
-      "com.agilebits.onepassword",
-      "com.typeit4me.clipping",
-      "de.petermaurer.TransientPasteboardType",
-      "net.antelle.keeweb"
-    ]),
-    suite: preferencesSuite
-  )
-  static let menuIcon = Key<MenuIcon>("menuIcon", default: .vellune, suite: preferencesSuite)
   static let migrations = Key<[String: Bool]>("migrations", default: [:], suite: preferencesSuite)
   static let pasteByDefault = Key<Bool>("pasteByDefault", default: false, suite: preferencesSuite)
   static let pinOrder = Key<PinOrder>("pinOrder", default: PinOrder(), suite: preferencesSuite)
   static let pinTo = Key<PinsPosition>("pinTo", default: .top, suite: preferencesSuite)
   static let popupScreen = Key<Int>("popupScreen", default: 0, suite: preferencesSuite)
-  static let previewDelay = Key<Int>("previewDelay", default: 1500, suite: preferencesSuite)
   static let removeFormattingByDefault = Key<Bool>("removeFormattingByDefault", default: false, suite: preferencesSuite)
   static let searchMode = Key<Search.Mode>("searchMode", default: .exact, suite: preferencesSuite)
   static let showFooter = Key<Bool>("showFooter", default: true, suite: preferencesSuite)

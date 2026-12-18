@@ -2,9 +2,6 @@
 "PinTo" = "Kitűzés:";
 "PinToTop" = "Fent";
 "PinToBottom" = "Lent";
-"OpenPreviewAutomatically" = "Előnézet automatikus megnyitása";
-"PreviewDelay" = "Előnézet késleltetése:";
-"PreviewDelayTooltip" = "A késleltetés milliszekundumokban mielőtt a felugró előnézet megjelenik.\nAlapértelmezett: 1500.";
 "HighlightMatches" = "Egyezések kiemelése:";
 "HighlightMatchColor" = "Szín";
 "HighlightMatchBold" = "Vastag";

@@ -28,24 +28,22 @@ final class NavigationManager {
       if let item = leadHistoryItem {
         announceForAccessibility {
           var parts = [item.hasImage ?
-                       NSLocalizedString("history_item_image_accessibility_generic", comment: "") :
+                       AppLanguage.text("history_item_image_accessibility_generic") :
                        item.title]
           if let application = item.application {
             parts.append(application)
           }
           if item.isPinned {
-            parts.append(NSLocalizedString("history_item_pinned_accessibility_value", comment: ""))
+            parts.append(AppLanguage.text("history_item_pinned_accessibility_value"))
           }
           return parts.joined(separator: ", ")
         }
       }
 
-      let preview = AppState.shared.preview
-      if leadHistoryItem != nil {
-        preview.resetAutoOpenSuppression()
-        preview.startAutoOpen()
-      } else {
-        preview.reset()
+      if leadHistoryItem == nil || isMultiSelectInProgress {
+        AppState.shared.preview.reset()
+      } else if isKeyboardNavigating {
+        AppState.shared.preview.keyboardSelectionChanged()
       }
     }
   }
@@ -70,7 +68,7 @@ final class NavigationManager {
     if !isKeyboardNavigating && !isMultiSelectInProgress && !isDragAndDropInProgress,
        let hoverSelection = hoverSelectionWhileKeyboardNavigating {
       hoverSelectionWhileKeyboardNavigating = nil
-      selectWithoutScrolling(id: hoverSelection)
+      AppState.shared.preview.enter(hoverSelection)
     }
   }
 

@@ -3,6 +3,7 @@ import LaunchAtLogin
 import SwiftUI
 
 struct GeneralSettingsPane: View {
+  @Default(.appLanguage) private var language
   @Default(.notificationsEnabled) private var notificationsEnabled
   @Default(.searchMode) private var searchMode
   @Default(.pasteByDefault) private var paste
@@ -16,6 +17,8 @@ struct GeneralSettingsPane: View {
   var body: some View {
     Form {
       Section {
+        LanguagePicker(selection: $language)
+          .accessibilityIdentifier("settings-language")
         LaunchAtLogin.Toggle {
           Text("LaunchAtLogin", tableName: "GeneralSettings")
         }
@@ -29,10 +32,11 @@ struct GeneralSettingsPane: View {
 
       Section {
         Toggle(isOn: $paste) { Text("PasteAutomatically", tableName: "GeneralSettings") }
+          .onChange(of: paste) { if paste { Accessibility.request() } }
         Toggle(isOn: $plainText) { Text("PasteWithoutFormatting", tableName: "GeneralSettings") }
       } footer: {
         Text(verbatim: String(
-          format: NSLocalizedString("Modifiers", tableName: "GeneralSettings", comment: ""),
+          format: AppLanguage.text("Modifiers", table: "GeneralSettings"),
           HistoryItemAction.copy.modifierFlags.description,
           HistoryItemAction.paste.modifierFlags.description,
           HistoryItemAction.pasteWithoutFormatting.modifierFlags.description
@@ -62,6 +66,11 @@ struct GeneralSettingsPane: View {
           Text("CheckNow", tableName: "GeneralSettings")
         }
         .disabled(updater.checking)
+      }
+
+      Section {
+        Button("Quit Vellune") { AppState.shared.quit() }
+          .accessibilityIdentifier("settings-quit")
       }
     }
   }

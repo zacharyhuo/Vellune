@@ -1,73 +1,105 @@
-import AppKit
+import Defaults
 import SwiftUI
 
-struct PreviewItemView: View {
-  private static let largeTextThreshold = 1_000
-
-  var item: HistoryItemDecorator
+struct InspectorView: View {
+  @Environment(AppState.self) private var state
+  @Environment(\.accessibilityReduceTransparency) private var reduced
+  @Default(.glassEnabled) private var glass
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      if item.hasImage {
-        ClipboardImage(item: item, maxPixelSize: 1536)
+    Group {
+      if let item = state.navigator.leadHistoryItem {
+        VStack(spacing: 10) {
+          ToolbarView(item: item)
+          PreviewItemView(item: item)
+        }
+        .id(item.id)
+      }
+    }
+    .padding(14)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background {
+      let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+      if glass && !reduced {
+        Color.clear.glassEffect(.regular, in: shape)
       } else {
-        if item.previewText.byteCount >= Self.largeTextThreshold {
-          LargeTextView(text: item.previewText.string)
-            .id("textpreview-\(item.id)")
-        } else {
-          ScrollView {
-            Text(item.previewText.string)
-              .font(.body)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          .frame(maxWidth: .infinity)
-        }
+        shape.fill(Color(nsColor: .windowBackgroundColor))
       }
+    }
+    .contentShape(Rectangle())
+    .onHover { state.preview.hoverPreview($0) }
+  }
+}
 
-      Spacer(minLength: 0)
+struct PreviewItemView: View {
+  let item: HistoryItemDecorator
 
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       Divider()
-        .padding(.bottom)
+      ViewThatFits(in: .vertical) {
+        metadata.fixedSize(horizontal: false, vertical: true)
+        ScrollView { metadata }
+      }
+    }
+  }
 
-      if let application = item.application {
-        HStack(spacing: 3) {
-          Text("Application", tableName: "PreviewItemView")
-          AppImageView(
-            appImage: item.applicationImage,
-            size: NSSize(width: 11, height: 11)
-          )
-          Text(application)
+  @ViewBuilder private var content: some View {
+    if item.hasImage {
+      ClipboardImage(item: item, maxPixelSize: 1536)
+    } else if item.previewText.byteCount >= 1_000 {
+      LargeTextView(text: item.previewText.string)
+    } else {
+      ScrollView {
+        Text(verbatim: item.previewText.string)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+  }
+
+  private var metadata: some View {
+    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
+      if (item.hasImage || item.hasFileURLs) && !item.title.isEmpty {
+        GridRow {
+          Text("Alias", tableName: "PinsSettings")
+          Text(verbatim: item.title)
         }
       }
-
-      if let details = item.imageDetails {
-        HStack(spacing: 3) {
-          Text("Dimensions", tableName: "PreviewItemView")
-          Text(verbatim: "\(details.width)×\(details.height)")
+      if let application = item.application {
+        GridRow {
+          Text("Application", tableName: "PreviewItemView")
+          HStack(spacing: 4) {
+            AppImageView(appImage: item.applicationImage, size: CGSize(width: 15, height: 15))
+            Text(verbatim: application)
+          }
         }
-        HStack(spacing: 3) {
+      }
+      if let details = item.imageDetails {
+        GridRow {
+          Text("Dimensions", tableName: "PreviewItemView")
+          Text(verbatim: "\(details.width) × \(details.height)")
+        }
+        GridRow {
           Text("Size", tableName: "PreviewItemView")
           Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(details.bytes), countStyle: .file))
         }
       }
-
-      HStack(spacing: 3) {
+      GridRow {
         Text("FirstCopyTime", tableName: "PreviewItemView")
-        Text(item.item.firstCopiedAt, style: .date)
-        Text(item.item.firstCopiedAt, style: .time)
+        Text(item.item.firstCopiedAt, format: .dateTime.year().month().day().hour().minute())
       }
-
-      HStack(spacing: 3) {
+      GridRow {
         Text("LastCopyTime", tableName: "PreviewItemView")
-        Text(item.item.lastCopiedAt, style: .date)
-        Text(item.item.lastCopiedAt, style: .time)
+        Text(item.item.lastCopiedAt, format: .dateTime.year().month().day().hour().minute())
       }
-
-      HStack(spacing: 3) {
+      GridRow {
         Text("NumberOfCopies", tableName: "PreviewItemView")
-        Text(String(item.item.numberOfCopies))
+        Text(item.item.numberOfCopies, format: .number)
       }
     }
-    .controlSize(.small)
+    .font(.callout)
+    .foregroundStyle(.secondary)
+    .lineLimit(1)
   }
 }

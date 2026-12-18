@@ -1,8 +1,6 @@
 "Title" = "Выгляд";
 "PinToTop" = "Верху";
 "PinToBottom" = "Нізу";
-"OpenPreviewAutomatically" = "Аўтаматычна адкрываць прадпрагляд";
-"PreviewDelay" = "Затрымка прадпрагляду:";
 "HighlightMatches" = "Вылучыць супадзенні:";
 "HighlightMatchBold" = "Тоўсты";
 "HighlightMatchItalic" = "Курсіў";
@@ -14,7 +12,6 @@
 "PinTo" = "Замацаваць да:";
 "HighlightMatchColor" = "Колер";
 "ShowSpecialSymbolsTooltip" = "Паказваць знакі новага радка, табуляцыі, пачатковыя і канчатковыя прабелы з дапамогай адмысловых знакаў.";
-"PreviewDelayTooltip" = "Затрымка ў мілісекундах да з'яўлення ўсплыўнога акна прадпрагляду.\nПадставова: 1500.";
 "ShowApplicationIcons" = "Паказаць значкі прыкладанняў";
 "ShowHexColorSwatch" = "Паказваць узор шаснаццатковага колеру";
 "ShowHexColorSwatchTooltip" = "Паказваць узор колеру побач з шаснаццатковымі кодамі колераў.";

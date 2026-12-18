@@ -2,9 +2,6 @@
 "PinTo" = "Pinned cards";
 "PinToTop" = "First";
 "PinToBottom" = "Last";
-"OpenPreviewAutomatically" = "Open Preview automatically";
-"PreviewDelay" = "Preview delay (ms)";
-"PreviewDelayTooltip" = "Delay in milliseconds until a preview popup is shown.\nDefault: 1500.";
 "HighlightMatches" = "Highlight matches";
 "HighlightMatchColor" = "Color";
 "HighlightMatchBold" = "Bold";

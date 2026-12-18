@@ -4,9 +4,6 @@
 "PinTo" = "Fiksi al:";
 "PinToTop" = "Supro";
 "PinToBottom" = "Malsupro";
-"OpenPreviewAutomatically" = "Malfermi antaŭrigardon aŭtomate";
-"PreviewDelay" = "Antaŭrigarda prokrasto:";
-"PreviewDelayTooltip" = "Prokrasto en milisekundoj ĝis la antaŭrigarda ŝprucfenestro montriĝas.\nDefaŭlto: 1500.";
 "HighlightMatches" = "";
 "HighlightMatchBold" = "Grasa";
 "HighlightMatchItalic" = "Kursiva";

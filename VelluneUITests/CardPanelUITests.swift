@@ -346,7 +346,7 @@ final class CardPanelUITests: XCTestCase {
       XCTAssertTrue(panel.descendants(matching: .any)[name].firstMatch.isHittable, panel.debugDescription)
     }
     app.typeKey(.space, modifierFlags: .control)
-    let close = panel.buttons["card-close-preview"].firstMatch
+    let close = app.buttons["card-close-preview"].firstMatch
     XCTAssertTrue(close.waitForExistence(timeout: 3))
     close.click()
     XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 3))
@@ -411,7 +411,10 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertTrue(link.waitForExistence(timeout: 3), panel.debugDescription)
     capture("preview")
     XCTAssertGreaterThanOrEqual(link.frame.minX, panel.frame.minX)
-    XCTAssertLessThanOrEqual(link.frame.maxX, close.frame.minX)
+    let inspector = app.descendants(matching: .any)["vellune-preview"].firstMatch
+    XCTAssertTrue(inspector.waitForExistence(timeout: 3))
+    XCTAssertFalse(inspector.frame.intersects(panel.frame), app.debugDescription)
+    XCTAssertLessThanOrEqual(link.frame.maxX, panel.frame.maxX)
     XCTAssertTrue(link.isSelected, panel.debugDescription)
   }
 
@@ -431,6 +434,30 @@ final class CardPanelUITests: XCTestCase {
     close.click()
     XCTAssertTrue(close.waitForNonExistence(timeout: 3))
     XCTAssertTrue(first.isSelected, panel.debugDescription)
+  }
+
+  func testEditingAnImageChangesItsTitleAndKeepsTheBitmap() throws {
+    try launch("center")
+    panel.descendants(matching: .any)["Images"].firstMatch.click()
+    let image = cards.firstMatch
+    image.hover()
+    let edit = app.buttons["edit-item"].firstMatch
+    XCTAssertTrue(edit.waitForExistence(timeout: 4))
+    XCTAssertTrue(app.buttons["copy-extracted-text"].firstMatch.isEnabled)
+    edit.click()
+    let title = app.textFields["card-alias"].firstMatch
+    XCTAssertTrue(title.waitForExistence(timeout: 4))
+    XCTAssertTrue(title.isEnabled)
+    title.click()
+    title.typeKey("a", modifierFlags: .command)
+    title.typeText("Sample image title")
+    app.buttons["save-item"].firstMatch.click()
+    XCTAssertTrue(title.waitForNonExistence(timeout: 3))
+    XCTAssertTrue(image.label.contains("Sample image title"))
+    app.typeKey(.return, modifierFlags: [])
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 4))
+    let data = try XCTUnwrap(NSPasteboard.general.data(forType: .tiff))
+    XCTAssertNotNil(NSImage(data: data))
   }
 
   func testEditFromInspectorKeepsOriginalPayloadAndRestoresShortcuts() throws {

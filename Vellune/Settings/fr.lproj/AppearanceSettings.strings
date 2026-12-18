@@ -2,9 +2,6 @@
 "PinTo" = "Épingler à :";
 "PinToTop" = "Haut";
 "PinToBottom" = "Bas";
-"OpenPreviewAutomatically" = "Ouvrir l’aperçu automatiquement";
-"PreviewDelay" = "Délai de prévisualisation :";
-"PreviewDelayTooltip" = "Délai en millisecondes jusqu’à ce qu’une fenêtre d’aperçu s'affiche.\nPar défaut : 1500.";
 "HighlightMatches" = "Format des termes trouvés :";
 "HighlightMatchColor" = "Couleur";
 "HighlightMatchBold" = "Gras";

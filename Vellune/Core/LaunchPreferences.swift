@@ -7,8 +7,8 @@ nonisolated enum LaunchPreferences {
   private static let protectedKeys: Set<String> = [
     "unlockWithTouchID", "hideFromCapture", "notificationPreviews", "notificationsEnabled",
     "showRecentCopyInMenuBar", "automaticUpdates", "typingEnabled", "batchEnabled",
-    "pasteByDefault", "ignoreEvents", "ignoreOnlyNextEvent", "ignoreAllAppsExceptListed",
-    "ignoredApps", "ignoreRegexp", "enabledPasteboardTypes", "ignoredPasteboardTypes",
+    "pasteByDefault", "recordingMode", "ignoreAllAppsExceptListed",
+    "ignoredApps", "ignoreRegexp", "enabledPasteboardTypes",
     "clipboardExpiry", "historyExpiry", "historySize", "clearOnQuit", "clearSystemClipboard",
     "suppressClearAlert", "migrations", "panelTabs"
   ]

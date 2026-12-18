@@ -52,7 +52,8 @@ extension SharedStateTests {
 
     @Test("Cards identify image content before rendering a preview")
     func image() async throws {
-      let image = try #require(NSImage(named: "StatusBarMenuImage"))
+      let image = try #require(NSImage(named: "VelluneMenu"))
+      #expect(image.isTemplate)
       let itemDecorator = HistoryItemDecorator(historyItem(image))
       #expect(itemDecorator.hasImage)
       #expect(itemDecorator.title == "")

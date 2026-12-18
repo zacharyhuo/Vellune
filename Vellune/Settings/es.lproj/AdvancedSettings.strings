@@ -1,6 +1,4 @@
 "Title" = "Avanzado";
-"TurnOffDescription" = "Ignorar temporalmente los nuevos elementos copiados.\nTambién se puede (des)activar la opción por consola para evitar la copia de datos sensibles.";
-"CopyDataComment" = "copiar datos";
 "TurnOffViaMenuIconDescription" = "También puede hacer clic en el icono de menú con ⌥ presionado.\nPara ignorar solo la siguiente copia, hacer clic con ⌥⇧.";
 "ClearHistoryOnQuit" = "Borrar el historial al salir";
 "ClearHistoryOnQuitTooltip" = "Elimina automáticamente todos los elementos no anclados antes de salir de la aplicación.";

@@ -2,9 +2,6 @@
 "PinTo" = "ピン留め場所:";
 "PinToTop" = "上段";
 "PinToBottom" = "下段";
-"OpenPreviewAutomatically" = "プレビューを自動的に開く";
-"PreviewDelay" = "プレビューの遅延：";
-"PreviewDelayTooltip" = "プレビュー ポップアップが表示されるまでのミリ秒単位の遅延。\nデフォルト：1500。";
 "HighlightMatches" = "一致を強調表示する:";
 "HighlightMatchColor" = "カラー";
 "HighlightMatchBold" = "太字";

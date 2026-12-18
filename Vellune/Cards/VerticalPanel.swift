@@ -6,16 +6,15 @@ struct VerticalPanel: View {
   @FocusState.Binding var searchFocused: Bool
   @Binding var query: String
   let width: CGFloat
-  let edit: (HistoryItemDecorator) -> Void
 
   var body: some View {
     VStack(spacing: 0) {
       VerticalHeader(searchFocused: $searchFocused, query: $query, width: width)
-      HistoryViewport(width: width, edit: edit) { _ in
+      HistoryViewport { _ in
         ScrollView(.vertical) {
           LazyVStack(spacing: 7) {
             ForEach(state.history.items) { item in
-              HistoryCard(item: item, layout: .vertical) { edit(item) }
+              HistoryCard(item: item, layout: .vertical)
                 .modifier(PinReordering(item: item, axis: .vertical, length: VerticalCardContent.height))
                 .id(item.id)
             }

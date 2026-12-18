@@ -25,7 +25,7 @@ struct CategoryPicker: NSViewRepresentable {
     picker.segmentDistribution = .fill
     picker.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     picker.font = Self.font
-    picker.setAccessibilityLabel(String(localized: "Category"))
+    picker.setAccessibilityLabel(AppLanguage.text("Category"))
     picker.setAccessibilityIdentifier("card-categories")
     return picker
   }

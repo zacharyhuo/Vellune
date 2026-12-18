@@ -28,7 +28,7 @@ final class HistoryItemDecorator: Identifiable, Hashable {
   }
 
   var sourceName: String {
-    application ?? item.application ?? String(localized: "Unknown app")
+    application ?? item.application ?? AppLanguage.text("Unknown app")
   }
 
   var kind: ClipKind {
@@ -74,24 +74,25 @@ final class HistoryItemDecorator: Identifiable, Hashable {
     if let size = imageDetails {
       parts.append(
         String(
-          format: NSLocalizedString("history_item_image_accessibility_label_no_app", comment: ""),
+          format: AppLanguage.text("history_item_image_accessibility_label_no_app"),
           size.width,
           size.height
         )
       )
     } else if hasImage {
-      parts.append(NSLocalizedString("history_item_image_accessibility_generic", comment: ""))
+      parts.append(AppLanguage.text("history_item_image_accessibility_generic"))
     } else {
       parts.append(title.shortened(to: 180))
     }
+    if hasImage && !title.isEmpty { parts.append(title.shortened(to: 180)) }
     parts.append(sourceName)
     if isPinned {
-      parts.append(NSLocalizedString("history_item_pinned_accessibility_value", comment: ""))
+      parts.append(AppLanguage.text("history_item_pinned_accessibility_value"))
     }
     if let index = multiSelectionIndex {
       parts.append(
         String(
-          format: NSLocalizedString("history_item_selected_accessibility_value", comment: ""),
+          format: AppLanguage.text("history_item_selected_accessibility_value"),
           index + 1,
           AppState.shared.navigator.selection.count
         )
@@ -121,9 +122,9 @@ final class HistoryItemDecorator: Identifiable, Hashable {
          let upperBound = AttributedString.Index(range.upperBound, within: attributedString) {
         switch Defaults[.highlightMatch] {
         case .bold:
-          attributedString[lowerBound..<upperBound].font = .bold(.body)()
+          attributedString[lowerBound..<upperBound].inlinePresentationIntent = .stronglyEmphasized
         case .italic:
-          attributedString[lowerBound..<upperBound].font = .italic(.body)()
+          attributedString[lowerBound..<upperBound].inlinePresentationIntent = .emphasized
         case .underline:
           attributedString[lowerBound..<upperBound].underlineStyle = .single
         case .color:

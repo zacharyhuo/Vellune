@@ -2,9 +2,6 @@
 "PinTo" = "Prisegti:";
 "PinToTop" = "Viršuje";
 "PinToBottom" = "Apačioje";
-"OpenPreviewAutomatically" = "Automatiškai atidaryti peržiūrą";
-"PreviewDelay" = "Peržiūros vėlavimas:";
-"PreviewDelayTooltip" = "Vėlavimas milisekundėmis, kol bus parodytas iškylantysis peržiūros langas.\nNumatytoji reikšmė: 1500.";
 "HighlightMatches" = "Paryškinti atitikimus:";
 "HighlightMatchColor" = "Spalva";
 "HighlightMatchBold" = "Paryškintu šriftu";

@@ -1,9 +1,6 @@
 "Title" = "Ignore";
 "ApplicationsTab" = "Applications";
-"IgnoredAppsDescription" = "Add an app with + or choose a running app. Existing entries stay in history. macOS can’t always identify the source. Use pasteboard types when available.";
+"IgnoredAppsDescription" = "Add an app with + or choose a running app. Existing entries stay in history. Pause recording before copying sensitive data if macOS can’t identify the source.";
 "IgnoredAllAppsExceptListed" = "Ignore all applications except listed";
-"PasteboardTypesTab" = "Pasteboard types";
-"IgnoredPasteboardTypesDescription" = "It's possible to ignore certain pasteboard item types from remembering.\nBy default, some known application-specific types are defined. You can remove them and add any custom types you want.";
-"IgnoredPasteboardTypesReset" = "Reset";
 "RegexpTab" = "Regular expressions";
 "IgnoredRegexpsDescription" = "Skip the whole copy when an item’s plain text matches any of these regular expressions.";

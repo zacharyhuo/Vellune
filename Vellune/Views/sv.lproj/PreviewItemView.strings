@@ -2,9 +2,6 @@
 "FirstCopyTime" = "";
 "LastCopyTime" = "";
 "NumberOfCopies" = "";
-"PinKey" = "";
-"UnpinKey" = "";
-"DeleteKey" = "";
 "Dimensions" = "Mått:";
 "Size" = "Storlek:";
 "CopyExtractedText" = "Kopiera extraherad text.";

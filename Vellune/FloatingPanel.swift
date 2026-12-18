@@ -135,25 +135,16 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
   }
 
   func windowWillStartLiveResize(_ notification: Notification) {
-    AppState.shared.preview.cancelAutoOpen()
+    AppState.shared.preview.reset()
   }
 
   func windowDidEndLiveResize(_ notification: Notification) {
-    AppState.shared.preview.startAutoOpen()
     Defaults[placement.sizePreference] = frame.size
     motion.offset = placement.hiddenOffset(for: frame.size)
   }
 
-  func windowDidBecomeKey(_ notification: Notification) {
-    AppState.shared.preview.enableAutoOpen()
-
-    if AppState.shared.navigator.leadHistoryItem != nil {
-      AppState.shared.preview.startAutoOpen()
-    }
-  }
-
-  func windowDidResignKey(_ notification: Notification) {
-    AppState.shared.preview.disableAutoOpen()
+  func windowDidMove(_ notification: Notification) {
+    AppState.shared.preview.reposition(beside: self)
   }
 
   // Close automatically when out of focus, e.g. outside click.
@@ -189,7 +180,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     isPresented = false
     ignoresMouseEvents = true
     let appState = AppState.shared
-    appState.preview.disableAutoOpen()
+    appState.preview.reset()
     if animated {
       hasShadow = false
       withAnimation(.easeIn(duration: 0.13)) { motion.shown = false }
@@ -210,9 +201,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     if let sheet = attachedSheet { endSheet(sheet, returnCode: .cancel) }
     super.close()
     let appState = AppState.shared
-    appState.preview.reset()
     appState.pendingClear = nil
-    appState.isEditingItem = false
+    appState.editingItem = nil
     appState.searchExpanded = false
     appState.navigator.draggedPins.removeAll()
     appState.navigator.isManualMultiSelect = false

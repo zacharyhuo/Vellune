@@ -54,7 +54,6 @@ struct ItemEditorView: View {
           TextField("", text: $editableTitle)
             .accessibilityLabel(Text("Alias", tableName: "PinsSettings"))
             .accessibilityIdentifier("card-alias")
-            .disabled(item.hasImage)
             .focused($focusedField, equals: .title)
             .onSubmit(saveChanges)
         }
@@ -85,12 +84,7 @@ struct ItemEditorView: View {
           if hasWarning {
             Label {
               if isContentTooLarge {
-                Text(NSLocalizedString(
-                  "ParagraphsTooLongToEdit",
-                  tableName: "PinsSettings",
-                  value: "Text contains paragraphs that are too long to edit.",
-                  comment: ""
-                ))
+                Text("ParagraphsTooLongToEdit", tableName: "PinsSettings")
               } else {
                 Text("RichTextEditWarning", tableName: "PinsSettings")
               }
@@ -106,12 +100,12 @@ struct ItemEditorView: View {
 
       HStack {
         Spacer()
-        Button(Self.cancelButtonTitle, role: .cancel) {
+        Button("Cancel", role: .cancel) {
           dismiss()
         }
         .keyboardShortcut(.cancelAction)
 
-        Button(Self.doneButtonTitle, action: saveChanges)
+        Button("Done", action: saveChanges)
           .accessibilityIdentifier("save-item")
           .keyboardShortcut(.return, modifiers: .command)
           .disabled(!hasChangesToApply)
@@ -122,34 +116,20 @@ struct ItemEditorView: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("EditItem", tableName: "PreviewItemView"))
     .onAppear { availablePins = appState.history.availablePins }
-    .defaultFocus($focusedField, item.hasImage ? .pin : .title)
+    .defaultFocus($focusedField, .title)
     .onExitCommand { dismiss() }
-  }
-
-  private static var cancelButtonTitle: String {
-    appKitString("Cancel")
-  }
-
-  private static var doneButtonTitle: String {
-    appKitString("Done")
-  }
-
-  private static func appKitString(_ key: String) -> String {
-    guard let bundle = Bundle(identifier: "com.apple.AppKit") else {
-      return key
-    }
-
-    return NSLocalizedString(key, bundle: bundle, value: key, comment: "")
   }
 
   @ViewBuilder
   private var contentEditor: some View {
     Group {
-      if isTextContent || isRichText {
+      if item.hasImage {
+        ClipboardImage(item: item, maxPixelSize: 1024)
+      } else if isTextContent || isRichText {
         LargeTextView(
           editorState: editableContent,
           isEditable: !isContentTooLarge,
-          accessibilityLabel: NSLocalizedString("Content", tableName: "PinsSettings", comment: ""),
+          accessibilityLabel: AppLanguage.text("Content", table: "PinsSettings"),
           onCancel: { dismiss() }
         )
           .disabled(isContentTooLarge)
@@ -183,14 +163,14 @@ struct ItemEditorView: View {
   }
 
   private var hasChangesToApply: Bool {
-    let titleChanged = !item.hasImage && editableTitle != item.item.title
+    let titleChanged = editableTitle != item.item.title
     let pinChanged = selectedPin != nil && selectedPin != item.item.pin
     let contentChanged = (isTextContent || isRichText) && editableContent.hasChanges
     return titleChanged || pinChanged || contentChanged
   }
 
   private func applyChanges() {
-    if !item.hasImage && editableTitle != item.item.title {
+    if editableTitle != item.item.title {
       item.item.title = editableTitle.removingScalarsUnsafeForTitleLayout()
     }
 

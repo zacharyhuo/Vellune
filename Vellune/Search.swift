@@ -14,13 +14,13 @@ struct Search {
     var description: String {
       switch self {
       case .exact:
-        return NSLocalizedString("Exact", tableName: "GeneralSettings", comment: "")
+        return AppLanguage.text("Exact", table: "GeneralSettings")
       case .fuzzy:
-        return NSLocalizedString("Fuzzy", tableName: "GeneralSettings", comment: "")
+        return AppLanguage.text("Fuzzy", table: "GeneralSettings")
       case .regexp:
-        return NSLocalizedString("Regex", tableName: "GeneralSettings", comment: "")
+        return AppLanguage.text("Regex", table: "GeneralSettings")
       case .mixed:
-        return NSLocalizedString("Mixed", tableName: "GeneralSettings", comment: "")
+        return AppLanguage.text("Mixed", table: "GeneralSettings")
       }
     }
   }

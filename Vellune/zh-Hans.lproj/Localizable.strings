@@ -50,7 +50,6 @@
 "↩ Paste    ⌥↩ Copy" = "↩ 粘贴    ⌥↩ 复制";
 "↩ Copy    ⌥↩ Paste" = "↩ 复制    ⌥↩ 粘贴";
 "Select multiple" = "多选";
-"Show preview" = "显示预览";
 "Paste as plain text" = "粘贴为纯文本";
 "Type text" = "模拟输入";
 "Select for batch" = "加入多选";
@@ -85,7 +84,6 @@
 "Nothing" = "无";
 "Batch paste" = "批量粘贴";
 "Use ⌘-click or ⇧ and the arrow keys. Text follows the selection order. Other formats depend on the receiving app." = "按住 ⌘ 点选，或按住 ⇧ 使用方向键。文本按选择顺序合并。其他格式需目标应用支持。";
-"Sends text as keystrokes without changing the clipboard. Requires Accessibility permission. Switching apps or pressing a modifier stops typing." = "通过模拟按键输入文本，系统剪贴板保持不变。需要“辅助功能”权限。切换应用或按下修饰键可停止输入。";
 "Require Touch ID or Mac password" = "使用触控 ID 或 Mac 密码解锁";
 "Hide windows from screen capture when supported" = "在支持的截屏和录屏工具中隐藏窗口";
 "Unlock is independent of storage. Modern screen recorders may ignore macOS window sharing restrictions. Close Vellune before sharing sensitive content." = "解锁与存储方式相互独立。部分录屏工具会忽略 macOS 的窗口共享限制。分享屏幕前，请先关闭含有敏感信息的面板。";
@@ -135,9 +133,7 @@
 "Remove rule" = "移除规则";
 "Edit rule" = "编辑规则";
 "Regular expression" = "正则表达式";
-"Pasteboard type" = "剪贴板类型";
 "Pattern" = "匹配表达式";
-"Type identifier" = "类型标识符";
 "Invalid regular expression" = "正则表达式无效";
 "This rule already exists" = "这条规则已经存在";
 "Save" = "存储";
@@ -201,10 +197,7 @@
 "This shortcut selects a pinned item." = "此快捷键已用于选择固定的记录。";
 "This key is reserved for selection or dismissal." = "此按键已用于选择或关闭面板。";
 "Menu bar" = "菜单栏";
-"Menu bar icon" = "菜单栏图标";
 "Space used" = "磁盘用量";
-"Scripting" = "脚本控制";
-"Skip the next copy" = "跳过下一次复制";
 
 /* First launch */
 "Set up Vellune" = "设置 Vellune";
@@ -229,3 +222,40 @@
 "Check Login Items in System Settings" = "请在系统设置中检查登录项";
 "macOS needs your attention to change whether Vellune opens at login." = "请在 macOS 系统设置中确认是否允许 Vellune 在登录时启动。";
 "Open Login Items" = "打开登录项";
+
+"Language" = "语言";
+"System Default" = "跟随系统";
+"Quit Vellune" = "退出 Vellune";
+"Accent color" = "主题色";
+"Custom color" = "自定义颜色";
+"Vellune teal" = "Vellune 青绿";
+"Blue" = "蓝色";
+"Purple" = "紫色";
+"Pink" = "粉色";
+"Red" = "红色";
+"Orange" = "橙色";
+"Yellow" = "黄色";
+"Green" = "绿色";
+"Graphite" = "石墨色";
+"Vertical preview side" = "纵向详情位置";
+"Show details on hover" = "悬停显示详情";
+"Hover over a card for half a second to see details. If space is limited, the preview moves to a side that fits." = "将指针停在卡片上半秒即可查看详情。空间不足时，浮窗会自动换到能放下的一侧。";
+"Record shortcut" = "录制快捷键";
+"Clear shortcut" = "清除快捷键";
+"Press shortcut" = "请按快捷键";
+"This shortcut is already used by macOS." = "macOS 已在使用此快捷键。";
+"This shortcut is already used by a menu command." = "菜单命令已在使用此快捷键。";
+"Use Anyway" = "仍然使用";
+"Accessibility" = "辅助功能";
+"Allow…" = "授权…";
+"Open Settings…" = "打开设置…";
+"Allowed" = "已授权";
+"Needed for direct paste and Type Text." = "直接粘贴和模拟输入需要此权限。";
+"Type Text help" = "把所选文字直接输入到刚才使用的应用。之后按 ⌘V，仍会粘贴你之前复制的内容。切换应用或按下修饰键会停止输入。";
+"Allow Vellune to send keystrokes" = "允许 Vellune 发送按键";
+"Accessibility instructions" = "在「系统设置」的「隐私与安全性 → 辅助功能」中开启 Vellune，然后回到目标应用重试。";
+"Text copied" = "文字已复制";
+"No text found" = "未识别到文字";
+"Extracting text…" = "正在识别文字…";
+"Could not copy text" = "未能复制文字";
+"Select a text field in another app, then reopen Vellune." = "请先在其他应用中选中输入框，然后重新唤起 Vellune。";

@@ -2,9 +2,6 @@
 "PinTo" = "Sematkan ke:";
 "PinToTop" = "Atas";
 "PinToBottom" = "Bawah";
-"OpenPreviewAutomatically" = "Buka pratinjau secara otomatis";
-"PreviewDelay" = "Jeda pratinjau:";
-"PreviewDelayTooltip" = "Jeda (dalam milidetik) sampai pop-up pratinjau ditampilkan.\nDefault: 1500.";
 "HighlightMatches" = "Sorot hasil pencarian:";
 "HighlightMatchColor" = "Warna";
 "HighlightMatchBold" = "Tebal";

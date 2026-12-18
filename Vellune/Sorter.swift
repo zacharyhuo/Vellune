@@ -14,11 +14,11 @@ struct Sorter {
     var description: String {
       switch self {
       case .lastCopiedAt:
-        return NSLocalizedString("LastCopiedAt", tableName: "StorageSettings", comment: "")
+        return AppLanguage.text("LastCopiedAt", table: "StorageSettings")
       case .firstCopiedAt:
-        return NSLocalizedString("FirstCopiedAt", tableName: "StorageSettings", comment: "")
+        return AppLanguage.text("FirstCopiedAt", table: "StorageSettings")
       case .numberOfCopies:
-        return NSLocalizedString("NumberOfCopies", tableName: "StorageSettings", comment: "")
+        return AppLanguage.text("NumberOfCopies", table: "StorageSettings")
       }
     }
   }

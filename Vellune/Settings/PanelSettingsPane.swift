@@ -48,6 +48,7 @@ struct PanelSettingsPane: View {
   @Default(.placement) private var horizontalPosition
   @Default(.verticalPlacement) private var verticalPosition
   @Default(.popupScreen) private var screen
+  @Default(.typingEnabled) private var typingEnabled
   @Default(.batchEnabled) private var batch
   @Default(.batchSeparator) private var separator
   @State private var screens = NSScreen.screens
@@ -108,9 +109,18 @@ struct PanelSettingsPane: View {
       }
 
       Section {
-        Defaults.Toggle(key: .typingEnabled) { Text("Enable Type Text") }
+        Toggle("Enable Type Text", isOn: Binding(
+          get: { typingEnabled },
+          set: { enabled in
+            typingEnabled = enabled
+            if enabled { Accessibility.request() }
+          }
+        ))
+        .accessibilityIdentifier("enable-type-text")
+        AccessibilityRow()
+          .accessibilityIdentifier("typing-accessibility")
       } footer: {
-        Text("Sends text as keystrokes without changing the clipboard. Requires Accessibility permission. Switching apps or pressing a modifier stops typing.")
+        Text("Type Text help")
       }
     }
     .sheet(isPresented: $managingTabs) { TabSettingsView() }

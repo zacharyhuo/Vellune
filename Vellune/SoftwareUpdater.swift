@@ -40,14 +40,14 @@ final class SoftwareUpdater {
         }
         Defaults[.lastUpdateCheck] = .now
         if automatic && !newer { return }
-        alert.messageText = newer ? String(localized: "A new version of Vellune is available.")
-                                  : String(localized: "No newer release is available.")
+        alert.messageText = newer ? AppLanguage.text("A new version of Vellune is available.")
+                                  : AppLanguage.text("No newer release is available.")
       } catch {
         if automatic { return }
-        alert.messageText = String(localized: "Could not check for updates.")
+        alert.messageText = AppLanguage.text("Could not check for updates.")
       }
-      alert.addButton(withTitle: String(localized: "View releases"))
-      alert.addButton(withTitle: String(localized: "Close"))
+      alert.addButton(withTitle: AppLanguage.text("View releases"))
+      alert.addButton(withTitle: AppLanguage.text("Close"))
       if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releases) }
     }
   }

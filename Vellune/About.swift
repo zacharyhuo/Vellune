@@ -2,8 +2,8 @@ import Cocoa
 
 extension AppState {
   func openAbout() {
-    let basedOn = String(localized: "Based on Maccy")
-    let notices = String(localized: "Third-party notices")
+    let basedOn = AppLanguage.text("Based on Maccy")
+    let notices = AppLanguage.text("Third-party notices")
     let credits = NSMutableAttributedString(
       string: "GitHub  ·  \(basedOn)\nMIT License  ·  \(notices)",
       attributes: [.foregroundColor: NSColor.labelColor]
