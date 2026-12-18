@@ -9,8 +9,8 @@ nonisolated enum RecordingMode: String, Defaults.Serializable {
 
   // Migrate only saved preferences. An old one-copy skip also set the pause flag.
   static func migrate(in defaults: UserDefaults, domain: String) {
-    guard defaults.object(forKey: "recordingMode") == nil else { return }
     let saved = defaults.persistentDomain(forName: domain)
+    guard saved?["recordingMode"] == nil else { return }
     let mode: Self
     if saved?["ignoreOnlyNextEvent"] as? Bool == true {
       mode = .skipNext

@@ -96,10 +96,12 @@ extension SharedStateTests {
       let name = "Vellune.Tests." + UUID().uuidString
       let defaults = try #require(UserDefaults(suiteName: name))
       defer { defaults.removePersistentDomain(forName: name) }
+      defaults.register(defaults: ["recordingMode": RecordingMode.active.rawValue])
       defaults.set(mode.isPaused, forKey: "ignoreEvents")
       defaults.set(mode == .skipNext, forKey: "ignoreOnlyNextEvent")
       RecordingMode.migrate(in: defaults, domain: name)
-      #expect(defaults.string(forKey: "recordingMode") == mode.rawValue)
+      let saved = defaults.persistentDomain(forName: name)
+      #expect(saved?["recordingMode"] as? String == mode.rawValue)
       defaults.set(!mode.isPaused, forKey: "ignoreEvents")
       defaults.set(false, forKey: "ignoreOnlyNextEvent")
       RecordingMode.migrate(in: defaults, domain: name)
