@@ -128,11 +128,21 @@ extension SharedStateTests {
         range(from: 8, to: 10, in: itemDecorator)
       ])
       var expectedTitle = AttributedString("foo bar baz")
-      expectedTitle[try #require(expectedTitle.range(of: "oo"))].font = .bold(.body)()
-      expectedTitle[try #require(expectedTitle.range(of: "baz"))].font = .bold(.body)()
+      expectedTitle[try #require(expectedTitle.range(of: "oo"))].inlinePresentationIntent = .stronglyEmphasized
+      expectedTitle[try #require(expectedTitle.range(of: "baz"))].inlinePresentationIntent = .stronglyEmphasized
       #expect(itemDecorator.attributedTitle == expectedTitle)
       itemDecorator.highlight("", [])
       #expect(itemDecorator.attributedTitle == nil)
+    }
+
+    @Test("Italic matches inherit the card font, including multi-scalar characters")
+    func italicHighlight() throws {
+      Defaults[.highlightMatch] = .italic
+      let item = HistoryItemDecorator(historyItem("月🌙色"))
+      item.highlight("🌙", [range(from: 1, to: 1, in: item)])
+      var expected = AttributedString("月🌙色")
+      expected[try #require(expected.range(of: "🌙"))].inlinePresentationIntent = .emphasized
+      #expect(item.attributedTitle == expected)
     }
 
     // swiftlint:disable:next identifier_name

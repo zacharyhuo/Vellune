@@ -384,11 +384,16 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertNotEqual(pause.label, initialLabel)
     pause.click()
     XCTAssertTrue(app.staticTexts["Paused"].waitForNonExistence(timeout: 3))
-    app.buttons["card-preview"].click()
+    XCTAssertFalse(app.buttons["card-preview"].exists)
+    let first = cards.firstMatch
+    let original = first.frame
+    first.hover()
     let close = app.buttons["card-close-preview"]
     XCTAssertTrue(close.waitForExistence(timeout: 3))
+    XCTAssertEqual(first.frame, original)
     close.click()
     XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    XCTAssertEqual(first.frame, original)
     app.descendants(matching: .any)["card-clear"].firstMatch.click()
     let confirm = app.buttons["confirmation-confirm"].firstMatch
     XCTAssertTrue(confirm.waitForExistence(timeout: 3))
@@ -473,15 +478,19 @@ final class CardPanelUITests: XCTestCase {
     XCTAssertFalse(cards.matching(NSPredicate(format: "label CONTAINS %@", "Discard this")).firstMatch.exists)
   }
 
-  func testAutomaticInspectorCanBeDismissedUntilSelectionChanges() throws {
-    try launch("center", extra: ["auto-inspector"])
-    let close = panel.buttons["card-close-preview"].firstMatch
-    XCTAssertTrue(close.waitForExistence(timeout: 4), panel.debugDescription)
+  func testPreviewWaitsForHoverAndCanBeDismissed() throws {
+    try launch("center")
+    let close = app.buttons["card-close-preview"].firstMatch
+    panel.buttons["card-search-button"].hover()
+    app.typeKey(.rightArrow, modifierFlags: [])
+    XCTAssertFalse(close.waitForExistence(timeout: 0.7), "Keyboard selection alone must not open a preview")
+    cards.firstMatch.hover()
+    XCTAssertTrue(close.waitForExistence(timeout: 3), app.debugDescription)
     close.click()
     XCTAssertTrue(close.waitForNonExistence(timeout: 3))
     XCTAssertFalse(close.waitForExistence(timeout: 0.7))
-    app.typeKey(.rightArrow, modifierFlags: [])
-    XCTAssertTrue(close.waitForExistence(timeout: 3), panel.debugDescription)
+    cards.element(boundBy: 1).hover()
+    XCTAssertTrue(close.waitForExistence(timeout: 3))
     app.typeKey(.escape, modifierFlags: [])
     XCTAssertTrue(panel.waitForNonExistence(timeout: 3))
   }
@@ -787,6 +796,43 @@ final class CardPanelUITests: XCTestCase {
     selectPane("advanced")
     XCTAssertTrue(window.descendants(matching: .any)["clear-on-quit"].firstMatch.waitForExistence(timeout: 3))
     capture("settings-advanced", element: window)
+  }
+
+  func testLanguageChangesSettingsAndHistoryWithoutRelaunching() throws {
+    try launch("center", extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+    let window = openSettings()
+    let language = window.descendants(matching: .any)["settings-language"].firstMatch
+    XCTAssertTrue(language.waitForExistence(timeout: 3), window.debugDescription)
+    language.click()
+    app.menuItems["简体中文"].firstMatch.click()
+    let quit = window.buttons["settings-quit"].firstMatch
+    XCTAssertTrue(quit.waitForExistence(timeout: 3))
+    XCTAssertEqual(quit.label, "退出 Vellune")
+    selectPane("panel")
+    XCTAssertTrue(window.buttons["重置尺寸"].firstMatch.waitForExistence(timeout: 3), window.debugDescription)
+    app.typeKey("w", modifierFlags: .command)
+    app.typeKey("c", modifierFlags: [.command, .shift])
+    XCTAssertTrue(panel.descendants(matching: .any)["图片"].firstMatch.waitForExistence(timeout: 3))
+  }
+
+  func testAppearanceAndRecordingControls() throws {
+    try launch("center", extra: ["-AppleLanguages", "(en)"])
+    let window = openSettings()
+    selectPane("appearance")
+    let blue = window.buttons["accent-blue"].firstMatch
+    XCTAssertTrue(blue.waitForExistence(timeout: 3))
+    blue.click()
+    XCTAssertTrue(blue.isSelected)
+    XCTAssertTrue(window.descendants(matching: .any)["accent-custom"].firstMatch.exists)
+    XCTAssertFalse(window.descendants(matching: .any)["Menu bar icon"].exists)
+    selectPane("ignore")
+    XCTAssertTrue(window.descendants(matching: .any)["ignore-running-app"].firstMatch.waitForExistence(timeout: 3))
+    XCTAssertFalse(window.descendants(matching: .any)["Pasteboard types"].exists)
+    selectPane("advanced")
+    XCTAssertTrue(window.descendants(matching: .any)["clear-on-quit"].firstMatch.waitForExistence(timeout: 3))
+    XCTAssertFalse(window.descendants(matching: .any)["Scripting"].exists)
+    selectPane("panel")
+    XCTAssertTrue(window.descendants(matching: .any)["typing-accessibility"].firstMatch.waitForExistence(timeout: 3))
   }
 
   func testSettingsEntryAndPrivacyOptions() throws {
