@@ -475,7 +475,16 @@ extension SharedStateTests {
       }
     }
 
-    @Test func encryptedSetupStartsInKeychainAndReopensWithoutALocalDatabase() async throws {
+    @Test func creatingAVaultNeverOverwritesAnExistingKey() throws {
+      let store = KeychainStore(id: UUID())
+      let original = Data(repeating: 1, count: 32)
+      try store.create(original)
+      defer { try? store.remove() }
+      #expect(throws: HistoryVault.Failure.alreadyExists) { try store.create(Data(repeating: 2, count: 32)) }
+      #expect(try store.read() == original)
+    }
+
+    @Test func encryptedSetupUsesOneKeyAndReopensWithoutALocalDatabase() async throws {
       let files = FileManager.default
       let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       defer { try? files.removeItem(at: root) }
@@ -485,16 +494,19 @@ extension SharedStateTests {
       try await storage.finishSetup(protected: true)
       let active = try StoreManifest.open(in: root).active
       let secrets = KeychainStore(id: active.id)
-      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      defer { try? secrets.remove() }
       #expect(active.protected && storage.isProtected && storage.canCapture)
       #expect(!files.fileExists(atPath: unused.path))
-      #expect(try secrets.accounts() == ["history-v1"])
+      let key = try #require(secrets.read())
+      #expect(key.count == 32)
       let entry = HistoryItem()
       entry.title = "First private copy"
       storage.context.insert(entry)
       storage.commitChanges()
       #expect(await storage.flush())
-      #expect(try files.contentsOfDirectory(atPath: active.directory(in: root).path).isEmpty)
+      #expect(try secrets.read() == key)
+      let names = try files.contentsOfDirectory(atPath: active.directory(in: root).path)
+      #expect(names.count == 2 && !names.contains("History.sqlite"))
 
       let reopened = Storage(root: root, temporary: false)
       try await reopened.prepare()
@@ -522,7 +534,7 @@ extension SharedStateTests {
       #expect(resumed.needsSetup && !resumed.canCapture)
       try await resumed.finishSetup(protected: true)
       let secrets = KeychainStore(id: try StoreManifest.open(in: root).active.id)
-      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      defer { try? secrets.remove() }
       let reopened = Storage(root: root, temporary: false)
       try await reopened.prepare()
       #expect(reopened.isProtected)
@@ -550,7 +562,7 @@ extension SharedStateTests {
       #expect(storage.canCapture && !storage.needsSetup)
     }
 
-    @Test func shortRecordsLiveInKeychainAndMissingIndexFailsClosed() async throws {
+    @Test func shortRecordsStayEncryptedAndMissingKeyFailsClosed() async throws {
       defer { cleanUp() }
       let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       defer { try? FileManager.default.removeItem(at: root) }
@@ -566,22 +578,26 @@ extension SharedStateTests {
       try await storage.changeProtection()
       let protected = try StoreManifest.open(in: root).active
       let secrets = KeychainStore(id: protected.id)
-      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
-      let accounts = try secrets.accounts()
-      #expect(accounts.count == 2)
-      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).isEmpty)
-      #expect(!accounts.contains { $0.contains(note) })
-      try secrets.remove("history-v1")
+      defer { try? secrets.remove() }
+      #expect(try secrets.read()?.count == 32)
+      let directory = protected.directory(in: root)
+      let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+      #expect(files.count == 2)
+      for file in files {
+        #expect(try Data(contentsOf: file).range(of: Data(note.utf8)) == nil)
+      }
+      try secrets.remove()
 
       let inaccessible = Storage(root: root, temporary: false)
       do {
         try await inaccessible.prepare()
-        Issue.record("A protected profile with no index must refuse to record")
+        Issue.record("A protected profile with no key must refuse to record")
       } catch HistoryVault.Failure.missing {
         #expect(!inaccessible.canCapture && !inaccessible.ready)
       }
       #expect(try StoreManifest.open(in: root).active == protected)
-      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).isEmpty)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).count == files.count)
+      #expect(try secrets.read() == nil)
     }
 
     @Test func privacyOptionsRedactTheMenuAndNotificationPreview() {
@@ -624,11 +640,11 @@ extension SharedStateTests {
       try await storage.changeProtection()
       let active = try StoreManifest.open(in: root).active
       let secrets = KeychainStore(id: active.id)
-      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      defer { try? secrets.remove() }
       let directory = active.directory(in: root)
       let objects = try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-      try #require(objects.count == 1)
-      let object = objects[0]
+      try #require(objects.count == 2)
+      let object = try #require(objects.first { UUID(uuidString: $0.lastPathComponent) != nil })
       let encrypted = try Data(contentsOf: object)
       try #require(!encrypted.isEmpty)
       #expect(encrypted.range(of: Data(data.prefix(128))) == nil)
@@ -645,7 +661,7 @@ extension SharedStateTests {
         #expect(!loading.ready && !loading.canCapture && !loading.busy)
       }
       #expect(try StoreManifest.open(in: root).active == active)
-      #expect(try secrets.accounts().count == 2)
+      #expect(try secrets.read()?.count == 32)
       try encrypted.write(to: object, options: .atomic)
       try await loading.prepare()
       #expect(loading.canCapture && loading.isProtected)
@@ -716,11 +732,11 @@ extension SharedStateTests {
       try await storage.changeProtection()
       let protected = try StoreManifest.open(in: root).active
       let secrets = KeychainStore(id: protected.id)
-      defer { for name in (try? secrets.accounts()) ?? [] { try? secrets.remove(name) } }
+      defer { try? secrets.remove() }
       #expect(!FileManager.default.fileExists(atPath: plain.path))
       #expect(storage.isProtected && !storage.cleanupPending)
-      #expect(try secrets.accounts().count == 2)
-      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).count == 1)
+      #expect(try secrets.read()?.count == 32)
+      #expect(try FileManager.default.contentsOfDirectory(atPath: protected.directory(in: root).path).count == 2)
 
       let reopened = Storage(root: root, temporary: false)
       try await reopened.prepare()
@@ -735,7 +751,7 @@ extension SharedStateTests {
       #expect(try disk.context.fetch(FetchDescriptor<HistoryItem>()).first?.title == "updated")
       try await disk.changeProtection()
       #expect(!disk.isProtected && !disk.cleanupPending)
-      #expect(try secrets.accounts().isEmpty)
+      #expect(try secrets.read() == nil)
       #expect(!FileManager.default.fileExists(atPath: protected.directory(in: root).path))
       #expect(try disk.context.fetch(FetchDescriptor<HistoryItem>()).first?.pin == "j")
     }

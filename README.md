@@ -72,7 +72,9 @@ Run `Scripts/package.sh` to build a preview from Terminal. It verifies the arm64
 
 **Where is my Maccy history?** Vellune uses its own bundle identifier and local storage. It leaves Maccy's database and settings alone. Quit Maccy or change one of the shortcuts if they conflict.
 
-**What does the lock protect?** The panel, protected settings entry points and Shortcuts actions request macOS authentication. For protection at rest, also enable Keychain storage. Small records live in the login Keychain. Large objects use a separate AES-256-GCM key per object, stored in Keychain. Other apps may still read the current system clipboard according to macOS permissions.
+**What does the lock protect?** The panel, protected settings entry points and Shortcuts actions request macOS authentication. For protection at rest, also enable Keychain storage. The login Keychain holds one key for the history. Vellune encrypts the index and every record locally with AES-256-GCM. Other apps may still read the current system clipboard according to macOS permissions.
+
+**Upgrading from the per-record Keychain preview?** The encrypted formats are incompatible. Keep the old build if you need its history. To start over, see [Reset an old preview](docs/privacy.md#reset-an-old-preview).
 
 **Will screen sharing always hide the panel?** Modern ScreenCaptureKit clients can ignore window sharing restrictions. Close the panel before sharing sensitive content. See [privacy and storage](docs/privacy.md) for details.
 

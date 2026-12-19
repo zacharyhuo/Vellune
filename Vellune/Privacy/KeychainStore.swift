@@ -1,75 +1,70 @@
 import Foundation
 import Security
 
-/// One nonsynchronizing service per store. On macOS the login Keychain
-/// applies its application access control to each generic password. No
-/// biometric constraint is attached to stored history.
-nonisolated struct KeychainStore: SecretStore {
+/// One nonsynchronizing generic password per protected store.
+nonisolated struct KeychainStore: VaultKeyStore {
   nonisolated struct Failure: Error {
     let status: OSStatus
+
+    var needsAccess: Bool {
+      status == errSecInteractionNotAllowed || status == errSecAuthFailed || status == errSecUserCanceled
+    }
   }
 
   let id: UUID
 
-  private var base: [String: Any] {
+  // The file-based login Keychain uses a process-wide UI switch. Serialize
+  // these synchronous calls and restore its prior state before leaving.
+  private static let lock = NSLock()
+
+  private func perform(allowingInteraction: Bool = false, _ operation: () -> OSStatus) throws -> OSStatus {
+    try Self.lock.withLock {
+      if allowingInteraction { return operation() }
+      var enabled: DarwinBoolean = false
+      let status = SecKeychainGetUserInteractionAllowed(&enabled)
+      guard status == errSecSuccess else { throw Failure(status: status) }
+      guard enabled.boolValue else { return operation() }
+      let disable = SecKeychainSetUserInteractionAllowed(false)
+      guard disable == errSecSuccess else { throw Failure(status: disable) }
+      defer { _ = SecKeychainSetUserInteractionAllowed(true) }
+      return operation()
+    }
+  }
+
+  private var query: [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "io.github.zacharyhuo.Vellune.history." + id.uuidString,
+      kSecAttrAccount as String: "history-key-v2",
       kSecAttrSynchronizable as String: false
     ]
   }
 
-  private func query(_ account: String) -> [String: Any] {
-    var query = base
-    query[kSecAttrAccount as String] = account
-    return query
-  }
-
-  func get(_ account: String) throws -> Data? {
-    var request = query(account)
+  func read(allowingInteraction: Bool = false) throws -> Data? {
+    var request = query
     request[kSecReturnData as String] = true
     request[kSecMatchLimit as String] = kSecMatchLimitOne
     var result: CFTypeRef?
-    let status = SecItemCopyMatching(request as CFDictionary, &result)
+    let status = try perform(allowingInteraction: allowingInteraction) {
+      SecItemCopyMatching(request as CFDictionary, &result)
+    }
     if status == errSecItemNotFound { return nil }
-    guard status == errSecSuccess, let bytes = result as? Data else { throw Failure(status: status) }
+    guard status == errSecSuccess else { throw Failure(status: status) }
+    guard let bytes = result as? Data else { throw Failure(status: errSecDecode) }
     return bytes
   }
 
-  func put(_ data: Data, for account: String) throws {
-    var attributes = query(account)
-    attributes[kSecValueData as String] = data
+  func create(_ key: Data) throws {
+    var attributes = query
+    attributes[kSecValueData as String] = key
     attributes[kSecAttrLabel as String] = "Vellune"
-    let status = SecItemAdd(attributes as CFDictionary, nil)
-    if status == errSecDuplicateItem {
-      let update = [kSecValueData as String: data]
-      let result = SecItemUpdate(query(account) as CFDictionary, update as CFDictionary)
-      guard result == errSecSuccess else { throw Failure(status: result) }
-    } else if status != errSecSuccess {
-      throw Failure(status: status)
-    }
+    let status = try perform { SecItemAdd(attributes as CFDictionary, nil) }
+    if status == errSecDuplicateItem { throw HistoryVault.Failure.alreadyExists }
+    guard status == errSecSuccess else { throw Failure(status: status) }
   }
 
-  func remove(_ account: String) throws {
-    let status = SecItemDelete(query(account) as CFDictionary)
+  func remove() throws {
+    let status = try perform { SecItemDelete(query as CFDictionary) }
     guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure(status: status) }
-  }
-
-  func accounts() throws -> [String] {
-    var request = base
-    request[kSecReturnAttributes as String] = true
-    request[kSecMatchLimit as String] = kSecMatchLimitAll
-    var result: CFTypeRef?
-    let status = SecItemCopyMatching(request as CFDictionary, &result)
-    if status == errSecItemNotFound { return [] }
-    guard status == errSecSuccess, let rows = result as? [[String: Any]] else {
-      throw Failure(status: status)
-    }
-    return try rows.map {
-      guard let name = $0[kSecAttrAccount as String] as? String else {
-        throw Failure(status: errSecDecode)
-      }
-      return name
-    }
   }
 }

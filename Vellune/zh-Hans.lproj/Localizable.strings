@@ -87,12 +87,12 @@
 "Require Touch ID or Mac password" = "使用触控 ID 或 Mac 密码解锁";
 "Hide windows from screen capture when supported" = "在支持的截屏和录屏工具中隐藏窗口";
 "Unlock is independent of storage. Modern screen recorders may ignore macOS window sharing restrictions. Close Vellune before sharing sensitive content." = "解锁与存储方式相互独立。部分录屏工具会忽略 macOS 的窗口共享限制。分享屏幕前，请先关闭含有敏感信息的面板。";
-"Store history in the login Keychain" = "将历史记录存入登录钥匙串";
+"Encrypt history with the login Keychain" = "使用登录钥匙串加密历史记录";
 "Moving history…" = "正在迁移历史记录…";
 "Retry" = "重试";
 "The previous store has not been removed." = "尚未移除旧存储。";
 "Some changes could not be saved." = "部分更改未能保存。";
-"Small records stay in Keychain. Larger records use local AES-GCM encryption with keys held in Keychain. No iCloud sync. Privacy options hide clipboard text in notifications and the menu bar." = "小记录直接存入钥匙串。较大的记录用 AES-GCM 加密后存放在本机，密钥保存在钥匙串中。不会同步到 iCloud。开启隐私保护后，通知和菜单栏会隐藏剪贴板文本。";
+"Vellune encrypts history on this Mac with AES-GCM. The login Keychain holds one key. It does not sync to iCloud. Privacy options hide clipboard text in notifications and the menu bar." = "Vellune 使用 AES-GCM 在本机加密历史记录。登录钥匙串只保存一把密钥，不会同步到 iCloud。开启隐私保护后，通知和菜单栏会隐藏剪贴板文本。";
 "Clear system clipboard" = "清除系统剪贴板";
 "Off" = "关闭";
 "After 15 seconds" = "15 秒后";
@@ -108,7 +108,7 @@
 "Automatic clearing" = "定时清除";
 "System clearing applies only to the last recorded copy while Vellune runs. History expiry uses each item’s last copy time and may remove existing items immediately." = "系统剪贴板仅在 Vellune 运行时清除，且只清除最后一次记录的内容。历史记录按最后复制时间计算，开启后可能立即清除已有的过期记录。";
 "Move history to an unencrypted local database?" = "将历史记录迁回未加密的本地数据库？";
-"Move history to Keychain?" = "将历史记录迁移到钥匙串？";
+"Encrypt history on this Mac?" = "要在本机加密历史记录吗？";
 "Move history" = "迁移历史记录";
 "Recording will pause during migration. The previous store is removed only after the new copy is verified. Existing backups are not erased." = "迁移期间暂停记录。新存储通过验证后才会移除旧存储。已有的备份将保留。";
 "Could not move history." = "无法迁移历史记录。";
@@ -118,6 +118,8 @@
 "No newer release is available." = "暂无新版本。";
 "Could not check for updates." = "无法检查更新。";
 "View releases" = "查看发布版本";
+"Unlock History…" = "解锁历史记录…";
+"Recording is paused. Unlock the history key in your login Keychain to continue." = "记录已暂停。请允许 Vellune 读取登录钥匙串中的历史记录密钥以继续。";
 "Vellune could not open your history." = "Vellune 无法打开历史记录。";
 "Recording is paused. Check your login Keychain and storage access, then retry." = "记录已暂停。请检查登录钥匙串和存储权限后重试。";
 "Quit" = "退出";

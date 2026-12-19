@@ -33,7 +33,7 @@ swiftc -O -whole-module-optimization -swift-version 6 -parse-as-library \
 /tmp/measure-vellune-vault
 ```
 
-The script uses 200 and 999 entries with one 1 MiB attachment per 20 records. For each data set it measures migration with verification, reopening, 300 edits and 300 redundant saves. Each edit must write exactly the changed object and index. An identical save must write nothing. The script checks the reopened contents and verifies cleanup. Compare the median and 95th percentile on the same machine. CI enforces correctness without fixed timing thresholds.
+The script uses 200 and 999 entries with one 1 MiB attachment per 20 records. For each data set it measures migration with verification, reopening, 300 edits and 300 redundant saves. Each edit must write exactly the changed object and index. An identical save must write nothing. Reopening must require one noninteractive key read for either history size. The script checks the reopened contents and verifies cleanup. Compare the median and 95th percentile on the same machine. CI enforces correctness without fixed timing thresholds.
 
 ## Hands-on acceptance
 
@@ -59,6 +59,7 @@ Use throwaway content, never a password or private file. In addition to the auto
 | History | Test exact, fuzzy, regular expression and mixed search. Use ⌘1 after filtering. Edit a card. Pin cards, reorder them in All and Pinned, cancel a drag, relaunch and confirm the order. Clear once with pins retained and again including pins. |
 | Ignored sources | Exclude TextEdit. Copy from it, then switch immediately to another app. Confirm no new record. Repeat in allowlist mode, with a concealed item and a regular expression. Pause and resume before the next poll. |
 | Storage migration | Use short text, a large image and a pin. Enable Keychain, relaunch with the same signature, verify all items. Switch back and verify again. Deny a test build access in a disposable account. The app must not start recording to a new plain store. |
+| Keychain at launch | With many test clips, rebuild with a different ad-hoc signature. Launch must not trigger a Keychain prompt. If access is required, choose **Unlock History…**. Cancel or deny and verify that no further prompt appears on its own. Retry, grant access, then edit and copy without further Keychain prompts. |
 | Unlock | With either storage mode, turn on Touch ID and test success, cancel and Mac password fallback. Reopen, lock the screen, unlock and try a Shortcuts action. Dismissal must not authorize the next access. |
 | Screen capture | Test the built-in screenshot tool and a ScreenCaptureKit recorder with fictional content. Record OS and capture tool versions. Treat visibility in clients that ignore AppKit restrictions as a known system limitation. |
 | Retention | Set the system timer to 15 seconds. Replace content just before expiry. The new copy survives the first deadline. Enter a custom delay, cancel it and check the previous value. Confirm that shortening history retention warns before immediately deleting old unpinned entries. Check again after sleep. |

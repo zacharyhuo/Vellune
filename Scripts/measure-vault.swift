@@ -1,23 +1,35 @@
 // Measure the encrypted store in isolation with synthetic records. Secret
-// writes go to memory, so this deliberately excludes login Keychain latency.
+// writes go to memory. Count actual encrypted file writes separately.
 import Dispatch
 import Foundation
 
-private final class MemoryStore: SecretStore, @unchecked Sendable {
+private final class MemoryStore: VaultKeyStore, @unchecked Sendable {
   private let lock = NSLock()
-  private var values: [String: Data] = [:]
+  private var key: Data?
   private var count = 0
+  private var lookups = 0
 
   var writes: Int { lock.withLock { count } }
-  func get(_ account: String) -> Data? { lock.withLock { values[account] } }
-  func put(_ bytes: Data, for account: String) {
-    lock.withLock {
-      count += 1
-      values[account] = bytes
+  var reads: Int { lock.withLock { lookups } }
+  func read(allowingInteraction: Bool) -> Data? {
+    precondition(!allowingInteraction, "Unexpected interactive key request")
+    return lock.withLock {
+      lookups += 1
+      return key
     }
   }
-  func remove(_ account: String) { _ = lock.withLock { values.removeValue(forKey: account) } }
-  func accounts() -> [String] { lock.withLock { Array(values.keys) } }
+  func create(_ bytes: Data) {
+    lock.withLock {
+      precondition(key == nil, "Unexpected Keychain write")
+      key = bytes
+    }
+  }
+  func writeFile(_ bytes: Data, to url: URL) throws {
+    try bytes.write(to: url, options: .atomic)
+    lock.withLock { count += 1 }
+  }
+  func remove() { lock.withLock { key = nil } }
+  var hasKey: Bool { lock.withLock { key != nil } }
 }
 
 @main
@@ -43,7 +55,7 @@ struct MeasureVault {
       let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
       defer { try? files.removeItem(at: root) }
       let store = MemoryStore()
-      let vault = HistoryVault(secrets: store, directory: root)
+      let vault = HistoryVault(keyStore: store, directory: root, writeFile: store.writeFile)
       var records = (0..<count).map(fixture)
       let start = DispatchTime.now()
       try await vault.initialize(with: records)
@@ -65,21 +77,22 @@ struct MeasureVault {
         repeated.append(elapsed(since: repeatSave))
         precondition(store.writes == writes + 2, "Identical save wrote to the store")
       }
+      let reads = store.reads
       let reopen = DispatchTime.now()
-      let restored = try await HistoryVault(secrets: store, directory: root).load()
+      let restored = try await HistoryVault(keyStore: store, directory: root).load()
       let loadTime = elapsed(since: reopen)
       precondition(restored == records)
       let objects = try files.contentsOfDirectory(atPath: root.path)
-      precondition(objects.count == ((count + 19) / 20) + 1)
-      precondition(store.accounts().count == count + 1)
+      precondition(objects.count == count + 1)
+      precondition(store.hasKey && store.reads - reads == 1)
       changes.sort()
       repeated.sort()
-      print("\(count) records, \(objects.count - 1) MiB of attachments, 300 edits, 300 repeated saves")
+      print("\(count) records, \((count + 19) / 20) MiB of attachments, 300 edits, 300 repeated saves, 1 key read")
       print(String(format: "Migration and verification %.2f ms, reopen %.2f ms", initialization, loadTime))
       print(String(format: "Edit p50 %.3f ms, p95 %.3f ms, identical save p50 %.3f ms",
                    changes[149], changes[284], repeated[149]))
       try await vault.destroy()
-      precondition(store.accounts().isEmpty && !files.fileExists(atPath: root.path))
+      precondition(!store.hasKey && !files.fileExists(atPath: root.path))
     }
   }
 }

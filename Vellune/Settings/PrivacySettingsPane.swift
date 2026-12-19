@@ -41,7 +41,7 @@ struct PrivacySettingsPane: View {
       }
 
       Section {
-        Toggle("Store history in the login Keychain", isOn: Binding(
+        Toggle("Encrypt history with the login Keychain", isOn: Binding(
           get: { storage.isProtected },
           set: { _ in confirming = true }
         ))
@@ -67,7 +67,7 @@ struct PrivacySettingsPane: View {
           }
         }
       } footer: {
-        Text("Small records stay in Keychain. Larger records use local AES-GCM encryption with keys held in Keychain. No iCloud sync. Privacy options hide clipboard text in notifications and the menu bar.")
+        Text("Vellune encrypts history on this Mac with AES-GCM. The login Keychain holds one key. It does not sync to iCloud. Privacy options hide clipboard text in notifications and the menu bar.")
       }
 
       Section {
@@ -80,7 +80,7 @@ struct PrivacySettingsPane: View {
       }
     }
     .disabled(authenticating || storage.busy)
-    .confirmationDialog(storage.isProtected ? "Move history to an unencrypted local database?" : "Move history to Keychain?",
+    .confirmationDialog(storage.isProtected ? "Move history to an unencrypted local database?" : "Encrypt history on this Mac?",
                         isPresented: $confirming, titleVisibility: .visible) {
       Button("Move history") { migrate() }
       Button("Cancel", role: .cancel) {}
