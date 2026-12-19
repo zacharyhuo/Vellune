@@ -63,10 +63,10 @@ final class Storage {
   }
 
   private func store(for location: StoreManifest.Location) -> HistoryVault {
-    HistoryVault(secrets: KeychainStore(id: location.id), directory: location.directory(in: root))
+    HistoryVault(keyStore: KeychainStore(id: location.id), directory: location.directory(in: root))
   }
 
-  func prepare() async throws {
+  func prepare(allowingKeychainInteraction: Bool = false) async throws {
     guard !temporary, !ready, !busy else { return }
     busy = true
     defer { busy = false }
@@ -85,7 +85,7 @@ final class Storage {
     }
     if state.active.protected {
       let source = store(for: state.active)
-      let records = try await source.load()
+      let records = try await source.load(allowingInteraction: allowingKeychainInteraction)
       container = try Self.makeContainer(disk: nil)
       try restore(records, into: context)
       vault = source
@@ -125,7 +125,7 @@ final class Storage {
   }
 
   /// Batches bursts of model edits. Only the in-memory model is read on
-  /// MainActor. Keychain calls, serialization and encryption run on the vault.
+  /// MainActor. File writes, serialization and encryption run on the vault.
   func commitChanges() {
     guard canCapture else { return }
     do {

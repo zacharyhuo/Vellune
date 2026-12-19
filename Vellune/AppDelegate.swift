@@ -108,9 +108,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     Task { await loadHistory() }
   }
 
-  private func loadHistory() async {
+  private func loadHistory(allowingKeychainInteraction: Bool = false) async {
     do {
-      try await Storage.shared.prepare()
+      try await Storage.shared.prepare(allowingKeychainInteraction: allowingKeychainInteraction)
       if Storage.shared.needsSetup {
         let window = SetupWizard.makeWindow { [weak self] choices in
           try await self?.finishSetup(choices)
@@ -140,13 +140,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     } catch {
       let alert = NSAlert()
       alert.messageText = AppLanguage.text("Vellune could not open your history.")
-      alert.informativeText = AppLanguage.text(
-        "Recording is paused. Check your login Keychain and storage access, then retry."
+      let needsAccess = (error as? KeychainStore.Failure)?.needsAccess == true
+      alert.informativeText = AppLanguage.text(needsAccess
+        ? "Recording is paused. Unlock the history key in your login Keychain to continue."
+        : "Recording is paused. Check your login Keychain and storage access, then retry."
       )
-      alert.addButton(withTitle: AppLanguage.text("Retry"))
+      alert.addButton(withTitle: AppLanguage.text(needsAccess ? "Unlock History…" : "Retry"))
       alert.addButton(withTitle: AppLanguage.text("Quit"))
       if alert.runModal() == .alertFirstButtonReturn {
-        Task { await loadHistory() }
+        Task { await loadHistory(allowingKeychainInteraction: needsAccess) }
       } else {
         NSApp.terminate(nil)
       }

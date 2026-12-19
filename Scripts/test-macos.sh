@@ -10,6 +10,8 @@ if [[ "${1:-all}" != test ]]; then
   xcodebuild "${common[@]}" -configuration Debug build-for-testing
 fi
 if [[ "${1:-all}" != build ]]; then
+  swiftc -typecheck Scripts/reset-legacy-history.swift
+  swift -DTEST_RESET Scripts/reset-legacy-history.swift
   xcodebuild "${common[@]}" -configuration Debug -parallel-testing-enabled NO \
     -only-testing:VelluneTests test-without-building
 fi

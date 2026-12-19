@@ -2,50 +2,87 @@ import Foundation
 import Testing
 @testable import VelluneCore
 
-private enum Fault: Error { case unavailable }
+private enum Fault: Error { case unavailable, interactionRequired }
 
-private final class TestStore: SecretStore, @unchecked Sendable {
+private final class TestStore: VaultKeyStore, @unchecked Sendable {
   private let lock = NSLock()
-  private var storage: [String: Data] = [:]
+  private var storedKey: Data?
   private var readFailure = false
-  private var failIndex = false
-  private var duplicateFirstObject = false
+  private var requirePermission = false
   private var writeCount = 0
+  private var readCount = 0
+  private var promptCount = 0
 
-  func failReads() { lock.withLock { readFailure = true } }
-  func failNextCommit() { lock.withLock { failIndex = true } }
-  func repeatFirstObject() { lock.withLock { duplicateFirstObject = true } }
+  func failReads(_ fail: Bool = true) { lock.withLock { readFailure = fail } }
+  func requireAccess() { lock.withLock { requirePermission = true } }
+  var prompts: Int { lock.withLock { promptCount } }
+  var reads: Int { lock.withLock { readCount } }
   var writes: Int { lock.withLock { writeCount } }
-  func get(_ account: String) throws -> Data? {
+  var hasKey: Bool { lock.withLock { storedKey != nil } }
+  func read(allowingInteraction: Bool) throws -> Data? {
     try lock.withLock {
+      readCount += 1
+      if allowingInteraction { promptCount += 1 }
       if readFailure { throw Fault.unavailable }
-      return storage[account]
+      if requirePermission && !allowingInteraction { throw Fault.interactionRequired }
+      return storedKey
     }
   }
 
-  func put(_ data: Data, for account: String) throws {
+  func create(_ key: Data) throws {
     try lock.withLock {
-      if failIndex && account == "history-v1" {
+      guard storedKey == nil else { throw HistoryVault.Failure.alreadyExists }
+      writeCount += 1
+      storedKey = key
+    }
+  }
+
+  func remove() {
+    lock.withLock {
+      writeCount += 1
+      storedKey = nil
+    }
+  }
+}
+
+// Inject a failed atomic replacement or a damaged object at the filesystem boundary.
+private final class FileWrites: @unchecked Sendable {
+  private let lock = NSLock()
+  private var failIndex = false
+  private var damageObject = false
+  private var count = 0
+  var writes: Int { lock.withLock { count } }
+  func failNextCommit() { lock.withLock { failIndex = true } }
+  func corruptNextObject() { lock.withLock { damageObject = true } }
+
+  func write(_ data: Data, to url: URL) throws {
+    try lock.withLock {
+      let isObject = UUID(uuidString: url.lastPathComponent) != nil
+      if !isObject && failIndex {
         failIndex = false
         throw Fault.unavailable
       }
-      writeCount += 1
-      if duplicateFirstObject, account != "history-v1", let first = storage.values.first {
-        storage[account] = first
-      } else {
-        storage[account] = data
+      var bytes = data
+      if isObject && damageObject {
+        damageObject = false
+        bytes[bytes.startIndex] ^= 1
       }
+      try bytes.write(to: url, options: .atomic)
+      count += 1
     }
   }
-
-  func remove(_ account: String) { _ = lock.withLock { storage.removeValue(forKey: account) } }
-  func accounts() -> [String] { lock.withLock { Array(storage.keys) } }
 }
 
 private struct Fixture {
   let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let store = TestStore()
-  var vault: HistoryVault { HistoryVault(secrets: store, directory: directory) }
+  let output = FileWrites()
+  var vault: HistoryVault {
+    HistoryVault(keyStore: store, directory: directory, writeFile: output.write)
+  }
+  func objects() throws -> [URL] {
+    try files().filter { UUID(uuidString: $0.lastPathComponent) != nil }
+  }
 
   func clean() { try? FileManager.default.removeItem(at: directory) }
   func files() throws -> [URL] {
@@ -64,24 +101,52 @@ private struct Fixture {
   }
 }
 
-@Test func smallHistoryLivesInKeychainOnly() async throws {
+@Test func reopeningAtCapacityReadsOneSecretAndEditsNeverAskAgain() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  var records = (0..<999).map { fixture.record("clip-\($0)", bytes: $0 == 0 ? 16_000 : 0) }
+  try await fixture.vault.initialize(with: records)
+  let vault = fixture.vault
+  let reads = fixture.store.reads
+  let writes = fixture.store.writes
+  let restored = try await vault.load()
+  #expect(restored == records)
+  #expect(fixture.store.prompts == 0)
+  #expect(fixture.store.reads - reads == 1)
+  #expect(fixture.store.hasKey)
+
+  records[1].pin = nil
+  records.removeLast()
+  try await vault.save(records)
+  try await vault.save(records)
+  #expect(fixture.store.reads - reads == 1)
+  #expect(fixture.store.writes == writes)
+  #expect(try await fixture.vault.load() == records)
+}
+
+@Test func smallRecordsAndIndexAreEncryptedOnDisk() async throws {
   let fixture = Fixture()
   defer { fixture.clean() }
   let records = [fixture.record("私人文字"), fixture.record("✈️")]
   try await fixture.vault.initialize(with: records)
-  #expect(try fixture.files().isEmpty)
-  #expect(fixture.store.accounts().count == 3)
+  #expect(try fixture.files().count == 3)
+  for file in try fixture.files() {
+    let bytes = try Data(contentsOf: file)
+    #expect(bytes.range(of: Data("私人文字".utf8)) == nil)
+    #expect(bytes.range(of: Data("public.utf8-plain-text".utf8)) == nil)
+  }
+  #expect(fixture.store.hasKey)
   let reopened = fixture.vault
   let restored = try await reopened.load()
   #expect(restored == records)
-  let oldWrites = fixture.store.writes
+  let oldWrites = fixture.output.writes
   try await reopened.save(records)
-  #expect(fixture.store.writes == oldWrites)
+  #expect(fixture.output.writes == oldWrites)
   var edited = records[0]
   edited.pin = nil
   try await reopened.save([records[1], edited])
-  #expect(fixture.store.writes == oldWrites + 2)
-  #expect(fixture.store.accounts().count == 3)
+  #expect(fixture.output.writes == oldWrites + 2)
+  #expect(fixture.store.hasKey)
   let reordered = try await fixture.vault.load()
   #expect(reordered == [records[1], edited])
 }
@@ -91,9 +156,8 @@ private struct Fixture {
   defer { fixture.clean() }
   let records = [fixture.record("First"), fixture.record("Second")]
   let vault = fixture.vault
-  // Both returned objects decode successfully, but the second is wrong.
-  fixture.store.repeatFirstObject()
-  await #expect(throws: HistoryVault.Failure.verificationFailed) {
+  fixture.output.corruptNextObject()
+  await #expect(throws: (any Error).self) {
     try await vault.initialize(with: records)
   }
   await #expect(throws: HistoryVault.Failure.notLoaded) {
@@ -107,7 +171,7 @@ private struct Fixture {
   let secret = "unique-private-existing-clipboard"
   let records = [fixture.record(secret, bytes: 256_000)]
   try await fixture.vault.initialize(with: records)
-  let file = try #require(fixture.files().first)
+  let file = try #require(fixture.objects().first)
   var bytes = try Data(contentsOf: file)
   #expect(bytes.range(of: Data(secret.utf8)) == nil)
   #expect(bytes.range(of: Data(repeating: 77, count: 64)) == nil)
@@ -117,7 +181,24 @@ private struct Fixture {
   let reopened = fixture.vault
   await #expect(throws: (any Error).self) { try await reopened.load() }
   await #expect(throws: HistoryVault.Failure.notLoaded) { try await reopened.save([]) }
-  #expect(fixture.store.accounts().count == 2)
+  #expect(fixture.store.hasKey)
+}
+
+@Test func damagedIndexStopsBeforeDeletingAnyObjects() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  let vault = fixture.vault
+  let records = [fixture.record("one"), fixture.record("two")]
+  try await vault.initialize(with: records)
+  let files = try fixture.files()
+  let index = try #require(files.first { UUID(uuidString: $0.lastPathComponent) == nil })
+  let bytes = try Data(contentsOf: index)
+  try Data(bytes.dropLast()).write(to: index, options: .atomic)
+  await #expect(throws: (any Error).self) { try await vault.load() }
+  await #expect(throws: HistoryVault.Failure.notLoaded) { try await vault.save([]) }
+  #expect(try Set(fixture.files()) == Set(files))
+  try bytes.write(to: index, options: .atomic)
+  #expect(try await vault.load() == records)
 }
 
 @Test func failedIndexSwapLeavesPriorHistoryIntact() async throws {
@@ -126,16 +207,41 @@ private struct Fixture {
   let vault = fixture.vault
   let original = [fixture.record("original", bytes: 10_000)]
   try await vault.initialize(with: original)
-  let oldIDs = Set(fixture.store.accounts())
-  let files = try fixture.files()
-  fixture.store.failNextCommit()
+  let keyWrites = fixture.store.writes
+  let files = try Set(fixture.files())
+  fixture.output.failNextCommit()
   await #expect(throws: Fault.unavailable) {
     try await vault.save([fixture.record("replacement", bytes: 40_000)])
   }
-  #expect(Set(fixture.store.accounts()) == oldIDs)
-  #expect(try fixture.files() == files)
+  #expect(fixture.store.writes == keyWrites)
+  #expect(try Set(fixture.files()) == files)
   let restored = try await fixture.vault.load()
   #expect(restored == original)
+}
+
+@Test func deniedKeyAccessStopsUntilAnExplicitRetry() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  let records = [fixture.record("private"), fixture.record("another")]
+  let vault = fixture.vault
+  try await vault.initialize(with: records)
+  let files = try Set(fixture.files())
+  let reads = fixture.store.reads
+  let writes = fixture.store.writes
+  fixture.store.requireAccess()
+  await #expect(throws: Fault.interactionRequired) { try await vault.load() }
+  #expect(fixture.store.reads == reads + 1)
+  #expect(fixture.store.prompts == 0)
+  fixture.store.failReads()
+  await #expect(throws: Fault.unavailable) { try await vault.load(allowingInteraction: true) }
+  #expect(fixture.store.prompts == 1)
+  #expect(fixture.store.reads == reads + 2)
+  await #expect(throws: HistoryVault.Failure.notLoaded) { try await vault.save([]) }
+  #expect(fixture.store.writes == writes)
+  #expect(try Set(fixture.files()) == files)
+  fixture.store.failReads(false)
+  #expect(try await vault.load(allowingInteraction: true) == records)
+  #expect(fixture.store.prompts == 2)
 }
 
 @Test func inaccessibleOrIncompleteKeychainDoesNotResetHistory() async throws {
@@ -147,13 +253,36 @@ private struct Fixture {
   try await vault.initialize(with: [entry])
   await #expect(throws: HistoryVault.Failure.alreadyExists) { try await fixture.vault.initialize(with: []) }
   await #expect(throws: HistoryVault.Failure.invalidRecord) { try await vault.save([entry, entry]) }
-  let recordAccount = try #require(fixture.store.accounts().first(where: { $0 != "history-v1" }))
-  fixture.store.remove(recordAccount)
+  let files = try Set(fixture.files())
+  fixture.store.remove()
   await #expect(throws: HistoryVault.Failure.missing) { try await vault.load() }
-  fixture.store.failReads()
-  await #expect(throws: Fault.unavailable) { try await vault.load() }
+  await #expect(throws: HistoryVault.Failure.alreadyExists) { try await fixture.vault.initialize(with: []) }
+  try fixture.store.create(Data(repeating: 0, count: 16))
+  await #expect(throws: HistoryVault.Failure.invalidRecord) { try await vault.load() }
+  fixture.store.remove()
+  try fixture.store.create(Data(repeating: 0, count: 32))
+  await #expect(throws: (any Error).self) { try await vault.load() }
   await #expect(throws: HistoryVault.Failure.notLoaded) { try await vault.save([]) }
-  #expect(fixture.store.accounts() == ["history-v1"])
+  #expect(try Set(fixture.files()) == files)
+}
+
+@Test func swappedOrMissingObjectsFailBeforeGarbageCollection() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  let vault = fixture.vault
+  try await vault.initialize(with: [fixture.record("one"), fixture.record("two")])
+  let files = try fixture.objects()
+  try #require(files.count == 2)
+  let orphan = fixture.directory.appendingPathComponent(UUID().uuidString)
+  try Data().write(to: orphan)
+  let first = try Data(contentsOf: files[0])
+  try Data(contentsOf: files[1]).write(to: files[0], options: .atomic)
+  await #expect(throws: (any Error).self) { try await vault.load() }
+  try first.write(to: files[0], options: .atomic)
+  try FileManager.default.removeItem(at: files[1])
+  await #expect(throws: (any Error).self) { try await vault.load() }
+  await #expect(throws: HistoryVault.Failure.notLoaded) { try await vault.save([]) }
+  #expect(FileManager.default.fileExists(atPath: orphan.path))
 }
 
 @Test func pruningAndDestroyRemoveAllRetiredObjects() async throws {
@@ -162,14 +291,14 @@ private struct Fixture {
   let vault = fixture.vault
   let entries = (0..<200).map { fixture.record(String($0), bytes: $0 == 3 ? 4_000 : 0) }
   try await vault.initialize(with: entries)
-  #expect(try fixture.files().count == 2) // encrypted index + one large clip
+  #expect(try fixture.files().count == 201)
   try await vault.save([entries[7]])
-  #expect(try fixture.files().isEmpty)
-  #expect(fixture.store.accounts().count == 2)
+  #expect(try fixture.files().count == 2)
   try await vault.save([])
-  #expect(fixture.store.accounts() == ["history-v1"])
+  #expect(try fixture.files().count == 1)
+  #expect(fixture.store.hasKey)
   try await vault.destroy()
-  #expect(fixture.store.accounts().isEmpty)
+  #expect(!fixture.store.hasKey)
   #expect(!FileManager.default.fileExists(atPath: fixture.directory.path))
 }
 
@@ -178,12 +307,11 @@ private struct Fixture {
   defer { fixture.clean() }
   let records = [fixture.record("kept")]
   try await fixture.vault.initialize(with: records)
-  try fixture.store.put(Data("leftover".utf8), for: UUID().uuidString)
   try Data().write(to: fixture.directory.appendingPathComponent(UUID().uuidString))
   let restored = try await fixture.vault.load()
   #expect(restored == records)
-  #expect(try fixture.files().isEmpty)
-  #expect(fixture.store.accounts().count == 2)
+  #expect(try fixture.files().count == 2)
+  #expect(fixture.store.hasKey)
 }
 
 @Test func migrationVerifiesMetadataAndDuplicateRepresentations() {
@@ -213,12 +341,12 @@ private struct Fixture {
   let kept = (0..<200).map { fixture.record("entry-\($0)") }
   try await vault.initialize(with: kept)
   let files = try Set(fixture.files())
-  let accounts = Set(fixture.store.accounts())
+  let keyWrites = fixture.store.writes
   let next = kept.dropFirst() + [fixture.record("replacement", bytes: 100_000)]
-  fixture.store.failNextCommit()
+  fixture.output.failNextCommit()
   await #expect(throws: Fault.unavailable) { try await vault.save(Array(next)) }
   #expect(try Set(fixture.files()) == files)
-  #expect(Set(fixture.store.accounts()) == accounts)
+  #expect(fixture.store.writes == keyWrites)
   let current = try await fixture.vault.load()
   #expect(current == kept)
 }
@@ -231,19 +359,19 @@ private struct Fixture {
     fixture.record("Sample \(index) 🗒", bytes: index.isMultiple(of: 125) ? 256 * 1024 : 0)
   }
   try await vault.initialize(with: records)
-  let accounts = Set(fixture.store.accounts())
+  let keyWrites = fixture.store.writes
   let files = try Set(fixture.files())
-  #expect(accounts.count == 1_000)
-  #expect(files.count == 9) // Eight encrypted records and the encrypted index.
+  #expect(keyWrites == 1)
+  #expect(files.count == 1_000) // One file per record and the encrypted index.
 
-  let writes = fixture.store.writes
+  let writes = fixture.output.writes
   records[27].title = "Edited"
   try await vault.save(records)
-  #expect(fixture.store.writes == writes + 2)
-  #expect(accounts.intersection(fixture.store.accounts()).count == 999)
-  #expect(try files.intersection(fixture.files()).count == 8)
+  #expect(fixture.output.writes == writes + 2)
+  #expect(fixture.store.writes == keyWrites)
+  #expect(try files.intersection(fixture.files()).count == 999)
   try await vault.save(records)
-  #expect(fixture.store.writes == writes + 2)
+  #expect(fixture.output.writes == writes + 2)
   let reopened = try await fixture.vault.load()
   #expect(ClipRecord.sameHistory(records, reopened))
 }

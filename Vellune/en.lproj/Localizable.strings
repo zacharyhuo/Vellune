@@ -87,12 +87,12 @@
 "Require Touch ID or Mac password" = "Require Touch ID or Mac password";
 "Hide windows from screen capture when supported" = "Hide windows from screen capture when supported";
 "Unlock is independent of storage. Modern screen recorders may ignore macOS window sharing restrictions. Close Vellune before sharing sensitive content." = "Unlock is independent of storage. Modern screen recorders may ignore macOS window sharing restrictions. Close Vellune before sharing sensitive content.";
-"Store history in the login Keychain" = "Store history in the login Keychain";
+"Encrypt history with the login Keychain" = "Encrypt history with the login Keychain";
 "Moving history…" = "Moving history…";
 "Retry" = "Retry";
 "The previous store has not been removed." = "The previous store has not been removed.";
 "Some changes could not be saved." = "Some changes could not be saved.";
-"Small records stay in Keychain. Larger records use local AES-GCM encryption with keys held in Keychain. No iCloud sync. Privacy options hide clipboard text in notifications and the menu bar." = "Small records stay in Keychain. Larger records use local AES-GCM encryption with keys held in Keychain. No iCloud sync. Privacy options hide clipboard text in notifications and the menu bar.";
+"Vellune encrypts history on this Mac with AES-GCM. The login Keychain holds one key. It does not sync to iCloud. Privacy options hide clipboard text in notifications and the menu bar." = "Vellune encrypts history on this Mac with AES-GCM. The login Keychain holds one key. It does not sync to iCloud. Privacy options hide clipboard text in notifications and the menu bar.";
 "Clear system clipboard" = "Clear system clipboard";
 "Off" = "Off";
 "After 15 seconds" = "After 15 seconds";
@@ -108,7 +108,7 @@
 "Automatic clearing" = "Automatic clearing";
 "System clearing applies only to the last recorded copy while Vellune runs. History expiry uses each item’s last copy time and may remove existing items immediately." = "System clearing applies only to the last recorded copy while Vellune runs. History expiry uses each item’s last copy time and may remove existing items immediately.";
 "Move history to an unencrypted local database?" = "Move history to an unencrypted local database?";
-"Move history to Keychain?" = "Move history to Keychain?";
+"Encrypt history on this Mac?" = "Encrypt history on this Mac?";
 "Move history" = "Move history";
 "Recording will pause during migration. The previous store is removed only after the new copy is verified. Existing backups are not erased." = "Recording will pause during migration. The previous store is removed only after the new copy is verified. Existing backups are not erased.";
 "Could not move history." = "Could not move history.";
@@ -118,6 +118,8 @@
 "No newer release is available." = "No newer release is available.";
 "Could not check for updates." = "Could not check for updates.";
 "View releases" = "View releases";
+"Unlock History…" = "Unlock History…";
+"Recording is paused. Unlock the history key in your login Keychain to continue." = "Recording is paused. Unlock the history key in your login Keychain to continue.";
 "Vellune could not open your history." = "Vellune could not open your history.";
 "Recording is paused. Check your login Keychain and storage access, then retry." = "Recording is paused. Check your login Keychain and storage access, then retry.";
 "Quit" = "Quit";

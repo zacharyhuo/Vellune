@@ -4,7 +4,7 @@
 
 Vellune runs in the macOS App Sandbox. It starts with a local SwiftData history, a limit of 200 unpinned items and both expiration timers off. It uses its own bundle identifier, `io.github.zacharyhuo.Vellune`. It does not import another clipboard manager’s preferences or history.
 
-On a new installation Vellune waits for **Finish** or **Use Defaults** before it starts recording. Anything on the clipboard at that point stays out of history. If you select encryption, Vellune creates and verifies an empty Keychain store before accepting the first copy. A setup error leaves recording off. Closing setup discards the draft. macOS retains permissions granted in System Settings.
+On a new installation Vellune waits for **Finish** or **Use Defaults** before it starts recording. Anything on the clipboard at that point stays out of history. If you select encryption, Vellune creates and verifies an empty encrypted store before accepting the first copy. A setup error leaves recording off. Closing setup discards the draft. macOS retains permissions granted in System Settings.
 
 ## Capture
 
@@ -22,16 +22,23 @@ App tabs filter existing history by its recorded source. Adding an app to a tab 
 
 By default, history is stored in a SwiftData database in the sandbox's Application Support directory. In a normal sandboxed installation the root is under `~/Library/Containers/io.github.zacharyhuo.Vellune/Data/Library/Application Support/Vellune/`. Preferences such as the app list, keyboard shortcuts, pin ordering and display choices use user defaults. They remain outside the encrypted history.
 
-Enabling **Privacy → Store history in the login Keychain** changes the storage backend.
+Enabling **Privacy → Encrypt history with the login Keychain** changes the storage backend.
 
-- SwiftData then runs in memory. Small serialized records of up to 3,000 bytes live in nonsynchronizing generic password items in the login Keychain. Account names and on-disk object names use opaque identifiers.
-- Larger records, including images and large indexes, are sealed locally with AES-256-GCM. Each immutable object has a fresh random key held in Keychain. Authentication binds it to the expected account. Files contain ciphertext, a nonce and an authentication tag. Their number, size and modification times can be visible.
-- Changes are written before replacing the Keychain index. The previous index remains authoritative until the switch. A successful load reclaims abandoned objects. An unavailable Keychain, missing object or invalid authentication tag stops loading. Resolve the problem and retry.
+- SwiftData runs in memory. The login Keychain holds a single randomly generated, nonsynchronizing 256-bit key for this history. Vellune reads it once on opening the store and keeps it in memory while the store is open. Editing and saving do not access Keychain.
+- The index and individual records are encrypted in Application Support with AES-256-GCM. Each write uses a fresh nonce and authenticates the file name. Object names are random identifiers. File counts, sizes and modification times may be visible.
+- Vellune writes changed objects before atomically replacing the encrypted index. It reclaims abandoned files only after a complete, authenticated load. A missing key, missing object or invalid authentication tag stops loading. It never silently starts an empty unencrypted history.
+- Opening an encrypted store at launch requests no system UI. If macOS requires permission, recording stays paused. Choose **Unlock History…** to request access to the key once. Denying or canceling leaves recording paused until you explicitly retry.
 - Changing modes pauses recording, stages a copy and reads it back before switching. The old store is retired after verification. If cleanup fails, Privacy shows a retry action. Existing backups, snapshots and data already exported to other apps cannot be erased by the switch.
 
-Keychain access depends on the macOS account and application signing identity. A different build can prompt for access or lose access entirely. Verify the identity before approving a prompt. For important pinned items, test with disposable content first. Keep the same trusted signature across upgrades. Removing the app can leave Keychain items behind. To remove the vault while retaining the app, clear all items including pins, disable Keychain storage and confirm that cleanup has completed.
+Keychain access depends on the macOS account and application signing identity. A different build can require permission again or lose access entirely. Verify the identity before approving a prompt. For important pinned items, test with disposable content first. Keep the same trusted signature across upgrades. Removing the app can leave Keychain items behind. To remove the vault while retaining the app, clear all items including pins, disable Keychain storage and confirm that cleanup has completed.
 
 Like any live clipboard manager, Vellune needs plaintext in memory to search, display and paste. Protection at rest does not cover a compromised session, malware with elevated privileges, accessibility clients, copies in other apps, the general pasteboard, OS-level Universal Clipboard or backups. Vellune never uploads clipboard history to a server.
+
+### Reset an old preview
+
+The earlier preview created a Keychain item for each record. This build does not import that format. Keep the original build and data if you need those clips. The app never resets them automatically.
+
+To **permanently delete all clips and pins in that old encrypted history**, quit Vellune, then run `swift Scripts/reset-legacy-history.swift` from the repository root. Review the store identifier and type `DELETE` to confirm. The script checks the sandbox manifest, directory contents and Keychain account names. It refuses a plain store, the current encrypted format or a pending migration. It leaves preferences alone. Relaunch to choose storage again.
 
 ## Authentication, capture and notifications
 
