@@ -148,7 +148,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       alert.addButton(withTitle: AppLanguage.text(needsAccess ? "Unlock History…" : "Retry"))
       alert.addButton(withTitle: AppLanguage.text("Quit"))
       if alert.runModal() == .alertFirstButtonReturn {
-        Task { await loadHistory(allowingKeychainInteraction: true) }
+        Task { await loadHistory(allowingKeychainInteraction: needsAccess) }
       } else {
         NSApp.terminate(nil)
       }

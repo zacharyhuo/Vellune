@@ -7,14 +7,16 @@ nonisolated struct KeychainStore: VaultKeyStore {
     let status: OSStatus
 
     var needsAccess: Bool {
-      status == errSecInteractionNotAllowed || status == errSecAuthFailed || status == errSecUserCanceled
+      status == errSecInteractionRequired || status == errSecInteractionNotAllowed
+        || status == errSecAuthFailed || status == errSecUserCanceled
     }
   }
 
   let id: UUID
 
-  // The file-based login Keychain uses a process-wide UI switch. Serialize
-  // these synchronous calls and restore its prior state before leaving.
+  // Login Keychain ACL prompts use the file-based API (see Apple TN3137).
+  // Serialize the process-wide UI switch and restore it before returning.
+  // Never hold it across an await or while opening the rest of the vault.
   private static let lock = NSLock()
 
   private func perform(allowingInteraction: Bool = false, _ operation: () -> OSStatus) throws -> OSStatus {

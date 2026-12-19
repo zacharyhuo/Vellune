@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Defaults
+import Security
 import SwiftData
 import SwiftUI
 import Testing
@@ -473,6 +474,57 @@ extension SharedStateTests {
       } catch StoreManifest.Failure.invalidTransition {
         #expect(!reopened.isProtected)
       }
+    }
+
+    @Test func onlyAccessFailuresOfferInteractiveUnlock() {
+      for status in [errSecInteractionRequired, errSecInteractionNotAllowed, errSecAuthFailed, errSecUserCanceled] {
+        #expect(KeychainStore.Failure(status: status).needsAccess)
+      }
+      for status in [errSecItemNotFound, errSecDecode, errSecNotAvailable] {
+        #expect(!KeychainStore.Failure(status: status).needsAccess)
+      }
+    }
+
+    @Test func untrustedKeyPausesStartupWithoutChangingKeychainUIState() async throws {
+      let files = FileManager.default
+      let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      defer { try? files.removeItem(at: root) }
+      let initial = try StoreManifest.open(in: root)
+      let state = try initial.staging(in: root).committing(in: root).cleaned(in: root)
+      let store = KeychainStore(id: state.active.id)
+
+      // An empty trusted-app list reproduces the ACL challenge after re-signing.
+      var access: SecAccess?
+      let status = SecAccessCreate("Vellune test" as CFString, [] as CFArray, &access)
+      try #require(status == errSecSuccess)
+      let acl = try #require(access)
+      let item: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "io.github.zacharyhuo.Vellune.history." + state.active.id.uuidString,
+        kSecAttrAccount as String: "history-key-v2",
+        kSecAttrAccess as String: acl,
+        kSecValueData as String: Data(repeating: 7, count: 32)
+      ]
+      let added = SecItemAdd(item as CFDictionary, nil)
+      try #require(added == errSecSuccess)
+      defer { try? store.remove() }
+
+      var before: DarwinBoolean = false
+      var after: DarwinBoolean = false
+      let original = SecKeychainGetUserInteractionAllowed(&before)
+      try #require(original == errSecSuccess)
+      let storage = Storage(root: root, temporary: false)
+      do {
+        try await storage.prepare()
+        Issue.record("An untrusted build must not open protected history silently")
+      } catch let failure as KeychainStore.Failure {
+        #expect(failure.needsAccess)
+      }
+      let restored = SecKeychainGetUserInteractionAllowed(&after)
+      try #require(restored == errSecSuccess)
+      #expect(before.boolValue == after.boolValue)
+      #expect(!storage.ready && !storage.canCapture && !storage.busy)
+      #expect(try StoreManifest.open(in: root) == state)
     }
 
     @Test func creatingAVaultNeverOverwritesAnExistingKey() throws {

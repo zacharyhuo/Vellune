@@ -53,6 +53,8 @@ func inspect(_ root: URL) throws -> (id: UUID, accounts: Set<String>) {
   let directory = root.appendingPathComponent(id.uuidString)
   let names = try files.contentsOfDirectory(atPath: root.path)
   guard Set(names) == [manifestName, id.uuidString],
+        files.isWritableFile(atPath: root.path), files.isWritableFile(atPath: directory.path),
+        files.isDeletableFile(atPath: url.path), files.isDeletableFile(atPath: directory.path),
         try files.attributesOfItem(atPath: root.path)[.type] as? FileAttributeType == .typeDirectory,
         try files.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType == .typeRegular,
         try files.attributesOfItem(atPath: directory.path)[.type] as? FileAttributeType == .typeDirectory else {
@@ -60,7 +62,7 @@ func inspect(_ root: URL) throws -> (id: UUID, accounts: Set<String>) {
   }
   let objects = try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
   for file in objects {
-    guard UUID(uuidString: file.lastPathComponent) != nil,
+    guard UUID(uuidString: file.lastPathComponent) != nil, files.isDeletableFile(atPath: file.path),
           try files.attributesOfItem(atPath: file.path)[.type] as? FileAttributeType == .typeRegular else {
       throw ResetError("New or unknown history format. Stopping.")
     }
@@ -105,9 +107,14 @@ func testReset() throws {
   let manifest = root.appendingPathComponent(manifestName)
   let json = #"{"active":{"id":"\#(id.uuidString)","protected":true}}"#
   try Data(json.utf8).write(to: manifest)
+  // The reset tool is a different executable from the one that wrote the clips.
+  var access: SecAccess?
+  let created = SecAccessCreate("Vellune test" as CFString, [] as CFArray, &access)
+  guard created == errSecSuccess, let access else { throw ResetError("Cannot set up the test ACL.") }
   for account in [legacyIndex, UUID().uuidString, UUID().uuidString] {
     var item = service(for: id)
     item[kSecAttrAccount as String] = account
+    item[kSecAttrAccess as String] = access
     item[kSecValueData as String] = Data("test".utf8)
     precondition(SecItemAdd(item as CFDictionary, nil) == errSecSuccess)
   }
