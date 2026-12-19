@@ -11,13 +11,16 @@ private final class TestStore: SecretStore, @unchecked Sendable {
   private var failIndex = false
   private var duplicateFirstObject = false
   private var writeCount = 0
+  private var readCount = 0
 
   func failReads() { lock.withLock { readFailure = true } }
   func failNextCommit() { lock.withLock { failIndex = true } }
   func repeatFirstObject() { lock.withLock { duplicateFirstObject = true } }
+  var reads: Int { lock.withLock { readCount } }
   var writes: Int { lock.withLock { writeCount } }
   func get(_ account: String) throws -> Data? {
     try lock.withLock {
+      readCount += 1
       if readFailure { throw Fault.unavailable }
       return storage[account]
     }
@@ -62,6 +65,28 @@ private struct Fixture {
     return ClipRecord(id: UUID(), application: "Example.app", firstCopiedAt: date,
                       lastCopiedAt: date + 12, numberOfCopies: 4, pin: "q", title: text, contents: contents)
   }
+}
+
+@Test func reopeningAtCapacityReadsOneSecretAndEditsNeverAskAgain() async throws {
+  let fixture = Fixture()
+  defer { fixture.clean() }
+  var records = (0..<999).map { fixture.record("clip-\($0)", bytes: $0 == 0 ? 16_000 : 0) }
+  try await fixture.vault.initialize(with: records)
+  let vault = fixture.vault
+  let reads = fixture.store.reads
+  let writes = fixture.store.writes
+  let restored = try await vault.load()
+  #expect(restored == records)
+  #expect(fixture.store.reads - reads == 1)
+  #expect(fixture.store.accounts().count == 1)
+
+  records[1].pin = nil
+  records.removeLast()
+  try await vault.save(records)
+  try await vault.save(records)
+  #expect(fixture.store.reads - reads == 1)
+  #expect(fixture.store.writes == writes)
+  #expect(try await fixture.vault.load() == records)
 }
 
 @Test func smallHistoryLivesInKeychainOnly() async throws {
