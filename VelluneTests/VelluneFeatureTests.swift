@@ -497,8 +497,8 @@ extension SharedStateTests {
       defer { try? secrets.remove() }
       #expect(active.protected && storage.isProtected && storage.canCapture)
       #expect(!files.fileExists(atPath: unused.path))
-      let key = try #require(secrets.read())
-      #expect(key.count == 32)
+      let key = try secrets.read()
+      try #require(key?.count == 32)
       let entry = HistoryItem()
       entry.title = "First private copy"
       storage.context.insert(entry)
